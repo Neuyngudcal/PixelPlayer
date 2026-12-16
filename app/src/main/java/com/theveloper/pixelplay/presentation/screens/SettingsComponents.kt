@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -388,7 +389,10 @@ fun ThemeSelectorItem(
                         .heightIn(max = 400.dp),
                     verticalArrangement = Arrangement.spacedBy(spacing.sm)
                 ) {
-                    items(options.entries.toList()) { (key, optionLabel) ->
+                    items(
+                        items = options.entries.toList(),
+                        key = { it.key }
+                    ) { (key, optionLabel) ->
                         val isSelected = key == selectedKey
                         val containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
                         val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -542,12 +546,12 @@ fun SearchableModelSelector(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search models...") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = "Search") },
+                    placeholder = { Text(stringResource(R.string.settings_search_models_placeholder)) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.common_search)) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear")
+                                Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.common_clear))
                             }
                         }
                     },
@@ -573,7 +577,11 @@ fun SearchableModelSelector(
                 }
 
                 Text(
-                    text = "${filteredModels.size} model${if (filteredModels.size != 1) "s" else ""} available",
+                    text = pluralStringResource(
+                        R.plurals.settings_models_available_count,
+                        filteredModels.size,
+                        filteredModels.size
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
@@ -619,7 +627,7 @@ fun SearchableModelSelector(
                                 if (isSelected) {
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "Selected",
+                                        contentDescription = stringResource(R.string.common_selected),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -853,8 +861,6 @@ private fun syncPhaseLabel(phase: SyncProgress.SyncPhase): String =
                     SyncProgress.SyncPhase.SCANNING_LRC -> R.string.settings_sync_phase_scanning_lrc
                     SyncProgress.SyncPhase.CLEANING_CACHE ->
                             R.string.settings_sync_phase_cleaning_cache
-                    SyncProgress.SyncPhase.SYNCING_CLOUD ->
-                            R.string.settings_sync_phase_syncing_cloud
                     SyncProgress.SyncPhase.COMPLETING -> R.string.settings_sync_phase_completing
                 }
         )

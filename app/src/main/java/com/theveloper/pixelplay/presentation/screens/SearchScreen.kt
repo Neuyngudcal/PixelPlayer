@@ -282,7 +282,8 @@ fun SearchScreen(
     }
 
     // Search debouncing is centralized in SearchStateHolder.
-    LaunchedEffect(searchQuery, currentFilter) {
+    var refreshTrigger by remember { mutableStateOf(0) }
+    LaunchedEffect(searchQuery, currentFilter, refreshTrigger) {
         if (searchQuery.isBlank() && searchUiState.searchResults.isEmpty()) return@LaunchedEffect
         playerViewModel.performSearch(searchQuery)
     }
@@ -499,8 +500,9 @@ fun SearchScreen(
                                 onGenreClick = { genre ->
                                     Timber.tag("SearchScreen")
                                         .d("Genre clicked: ${genre.name} (ID: ${genre.id})")
-                                    val encodedGenreId = java.net.URLEncoder.encode(genre.id, "UTF-8")
-                                    navController.navigateSafely(Screen.GenreDetail.createRoute(encodedGenreId))
+                                    if (genre.id.isNotBlank()) {
+                                        navController.navigateSafely(Screen.GenreDetail.createRoute(genre.id))
+                                    }
                                 },
                                 playerViewModel = playerViewModel,
                                 modifier = Modifier.padding(top = 12.dp),
@@ -760,9 +762,9 @@ fun SearchScreen(
                 currentSong?.let { favoriteSongIds.contains(it.id) }
             }
         }.value ?: false
-        val removeFromListTrigger = remember(currentSong) {
+        val removeFromListTrigger: () -> Unit = remember(currentSong) {
             {
-                searchQuery = "$searchQuery "
+                refreshTrigger += 1
             }
         }
 
@@ -810,8 +812,8 @@ fun SearchScreen(
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {
-                    currentSong.genre?.let {
-                        navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                    currentSong.genre?.takeIf { it.isNotBlank() }?.let {
+                        navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                     }
                     showSongInfoBottomSheet = false
                 },
@@ -1260,11 +1262,11 @@ fun SearchResultsList(
                 item(key = "header_${filterType.name}") {
                     SearchResultSectionHeader(
                         title = when (filterType) {
-                            SearchFilterType.SONGS -> "Songs"
-                            SearchFilterType.ALBUMS -> "Albums"
-                            SearchFilterType.ARTISTS -> "Artists"
-                            SearchFilterType.PLAYLISTS -> "Playlists"
-                            else -> "Results"
+                            SearchFilterType.SONGS -> stringResource(R.string.library_tab_songs)
+                            SearchFilterType.ALBUMS -> stringResource(R.string.library_tab_albums)
+                            SearchFilterType.ARTISTS -> stringResource(R.string.library_tab_artists)
+                            SearchFilterType.PLAYLISTS -> stringResource(R.string.library_tab_playlists)
+                            else -> stringResource(R.string.search_results_header)
                         }
                     )
                 }
@@ -1376,6 +1378,7 @@ fun SearchResultsList(
                                     playerViewModel.observeSongs(item.playlist.songIds)
                                 }.collectAsStateWithLifecycle(initialValue = emptyList())
                                 val coroutineScope = rememberCoroutineScope()
+                                val emptyPlaylistMessage = stringResource(R.string.search_toast_empty_playlist)
                                 val onPlayClick: () -> Unit = {
                                     coroutineScope.launch {
                                         val songs = playerViewModel.getSongs(item.playlist.songIds)
@@ -1387,7 +1390,7 @@ fun SearchResultsList(
                                             )
                                             if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
                                         } else {
-                                            playerViewModel.sendToast("Empty playlist")
+                                            playerViewModel.sendToast(emptyPlaylistMessage)
                                         }
                                         onItemSelected()
                                     }
@@ -1499,7 +1502,7 @@ fun SearchResultAlbumItem(
             ) {
                 SmartImage(
                     model = album.albumArtUriString,
-                    contentDescription = "Album Art: ${album.title}",
+                    contentDescription = stringResource(R.string.common_album_art_for_title, album.title),
                     targetSize = SmartImageListTargetSize,
                     modifier = Modifier
                         .size(56.dp)
@@ -1598,7 +1601,7 @@ fun SearchResultArtistItem(
             if (!artist.effectiveImageUrl.isNullOrBlank()) {
                 SmartImage(
                     model = artist.effectiveImageUrl,
-                    contentDescription = "Artist: ${artist.name}",
+                    contentDescription = stringResource(R.string.search_cd_artist_named, artist.name),
                     targetSize = SmartImageListTargetSize,
                     modifier = Modifier
                         .size(56.dp)
@@ -1607,7 +1610,7 @@ fun SearchResultArtistItem(
             } else {
                 Icon(
                     painter = painterResource(id = R.drawable.rounded_artist_24),
-                    contentDescription = "Artist",
+                    contentDescription = stringResource(R.string.common_artist),
                     modifier = Modifier
                         .size(56.dp)
                         .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
@@ -1639,7 +1642,7 @@ fun SearchResultArtistItem(
                     contentColor = MaterialTheme.colorScheme.onTertiary
                 )
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = "Play Artist", modifier = Modifier.size(24.dp))
+                Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.search_cd_play_artist), modifier = Modifier.size(24.dp))
             }
         }
     }
@@ -1749,7 +1752,7 @@ fun SearchResultPlaylistItem(
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Play Playlist", modifier = Modifier.size(24.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.search_cd_play_playlist), modifier = Modifier.size(24.dp))
                 }
             }
             if (isSelectionMode && isSelected) {
@@ -1815,7 +1818,7 @@ fun SearchFilterChip(
              {
                  Icon(
                      painter = painterResource(R.drawable.rounded_check_circle_24),
-                     contentDescription = "Selected",
+                     contentDescription = stringResource(R.string.common_selected),
                      tint = MaterialTheme.colorScheme.onPrimary,
                      modifier = Modifier.size(FilterChipDefaults.IconSize)
                  )

@@ -28,10 +28,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -174,7 +176,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
      */
     fun generatePerformanceReport() {
         if (_state.value.isGeneratingReport) return
-        _state.value = _state.value.copy(isGeneratingReport = true)
+        _state.update { it.copy(isGeneratingReport = true) }
         viewModelScope.launch {
             val text = try {
                 val report = reportCollector.generate()
@@ -184,12 +186,15 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                     append(report.toJson())
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 "Failed to generate performance report: ${e.message}"
             }
-            _state.value = _state.value.copy(
-                isGeneratingReport = false,
-                performanceReport = text
-            )
+            _state.update {
+                it.copy(
+                    isGeneratingReport = false,
+                    performanceReport = text
+                )
+            }
         }
     }
 
@@ -211,10 +216,12 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                 if (!active && settings.enabled) {
                     userPreferencesRepository.disableExpiredAdvancedPerformanceDiagnostics()
                 }
-                _state.value = _state.value.copy(
-                    advancedDiagnosticsEnabled = active,
-                    advancedDiagnosticsExpiresAtEpochMs = settings.expiresAtEpochMs.takeIf { active }
-                )
+                _state.update {
+                    it.copy(
+                        advancedDiagnosticsEnabled = active,
+                        advancedDiagnosticsExpiresAtEpochMs = settings.expiresAtEpochMs.takeIf { active }
+                    )
+                }
             }
         }
     }
@@ -222,7 +229,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
     private fun loadCapabilities() {
         viewModelScope.launch {
             val exoInfo = getExoPlayerInfo()
-            val loadedState = withContext(Dispatchers.IO) {
+            val loaded = withContext(Dispatchers.IO) {
                 val deviceInfo = getDeviceInfo()
                 val audioCaps = getAudioCapabilities()
                 val libraryRows = musicDao.getDeviceCapabilitySongRows()
@@ -232,26 +239,42 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                 val memorySummary = getMemorySummary()
                 val decoderInfo = engine.activeDecoderInfo.value
 
-                val current = _state.value
-                DeviceCapabilitiesState(
+                LoadedDeviceCapabilities(
                     deviceInfo = deviceInfo,
                     audioCapabilities = audioCaps,
-                    exoPlayerInfo = exoInfo,
                     storageSummary = storage,
                     playbackCompatibility = playback,
                     formatSupport = formatSupport,
                     memorySummary = memorySummary,
-                    decoderInfo = decoderInfo,
-                    advancedDiagnosticsEnabled = current.advancedDiagnosticsEnabled,
-                    advancedDiagnosticsExpiresAtEpochMs = current.advancedDiagnosticsExpiresAtEpochMs,
-                    performanceReport = current.performanceReport,
-                    isLoading = false
+                    decoderInfo = decoderInfo
                 )
             }
 
-            _state.value = loadedState
+            _state.update { current ->
+                current.copy(
+                    deviceInfo = loaded.deviceInfo,
+                    audioCapabilities = loaded.audioCapabilities,
+                    exoPlayerInfo = exoInfo,
+                    storageSummary = loaded.storageSummary,
+                    playbackCompatibility = loaded.playbackCompatibility,
+                    formatSupport = loaded.formatSupport,
+                    memorySummary = loaded.memorySummary,
+                    decoderInfo = loaded.decoderInfo,
+                    isLoading = false
+                )
+            }
         }
     }
+
+    private data class LoadedDeviceCapabilities(
+        val deviceInfo: Map<String, String>,
+        val audioCapabilities: AudioCapabilities,
+        val storageSummary: LocalMusicStorageSummary,
+        val playbackCompatibility: PlaybackCompatibilitySummary,
+        val formatSupport: List<FormatSupportInfo>,
+        val memorySummary: MemorySummary,
+        val decoderInfo: ActiveDecoderInfo?
+    )
 
     private fun getDeviceInfo(): Map<String, String> {
         return mapOf(

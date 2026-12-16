@@ -48,7 +48,7 @@ class WearMainActivity : FragmentActivity() {
                 seedColorArgb = paletteSeedArgb,
                 themePalette = themePalette,
             ) {
-                WearNavigation()
+                WearNavigation(playerViewModel = playerViewModel)
             }
         }
     }

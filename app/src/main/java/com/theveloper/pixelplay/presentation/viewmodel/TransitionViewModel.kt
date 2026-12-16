@@ -135,20 +135,30 @@ class TransitionViewModel @Inject constructor(
 
     fun saveSettings() {
         viewModelScope.launch {
-            val ruleToSave = _uiState.value.rule
+            val stateSnapshot = _uiState.value
+            val ruleToSave = stateSnapshot.rule
+            var resetToGlobal = stateSnapshot.useGlobalDefaults
 
             if (playlistId != null) {
                 when {
-                    _uiState.value.useGlobalDefaults -> transitionRepository.deletePlaylistDefaultRule(playlistId)
-                    ruleToSave != null && ruleToSave.settings.mode == TransitionMode.NONE ->
+                    stateSnapshot.useGlobalDefaults -> transitionRepository.deletePlaylistDefaultRule(playlistId)
+                    ruleToSave != null && ruleToSave.settings.mode == TransitionMode.NONE -> {
                         transitionRepository.deletePlaylistDefaultRule(playlistId)
+                        resetToGlobal = true
+                    }
                     ruleToSave != null -> transitionRepository.saveRule(ruleToSave)
                 }
             } else {
                 transitionRepository.saveGlobalSettings(getCurrentSettings())
             }
-            loadSettings()
-            _uiState.update { it.copy(isSaved = true) }
+            _uiState.update {
+                it.copy(
+                    rule = if (resetToGlobal) null else it.rule,
+                    useGlobalDefaults = resetToGlobal,
+                    isLoading = false,
+                    isSaved = true
+                )
+            }
         }
     }
 }

@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -84,6 +86,7 @@ class WearLocalPlayerRepository @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val json = Json { ignoreUnknownKeys = true }
+    private val controllerConnectMutex = Mutex()
     private var mediaController: MediaController? = null
 
     private val _localPlayerState = MutableStateFlow(WearLocalPlayerState())
@@ -163,30 +166,32 @@ class WearLocalPlayerRepository @Inject constructor(
      */
     private suspend fun getOrConnectController(): MediaController {
         mediaController?.let { return it }
-        return withContext(Dispatchers.Main) {
-            mediaController?.let { return@withContext it }
-            val token = SessionToken(
-                application,
-                ComponentName(application, WearPlaybackService::class.java),
-            )
-            val controller = suspendCancellableCoroutine<MediaController> { continuation ->
-                val future = MediaController.Builder(application, token).buildAsync()
-                future.addListener(
-                    {
-                        try {
-                            continuation.resume(future.get())
-                        } catch (e: Exception) {
-                            continuation.resumeWithException(e)
-                        }
-                    },
-                    ContextCompat.getMainExecutor(application),
+        return controllerConnectMutex.withLock {
+            withContext(Dispatchers.Main) {
+                mediaController?.let { return@withContext it }
+                val token = SessionToken(
+                    application,
+                    ComponentName(application, WearPlaybackService::class.java),
                 )
-                continuation.invokeOnCancellation { MediaController.releaseFuture(future) }
+                val controller = suspendCancellableCoroutine<MediaController> { continuation ->
+                    val future = MediaController.Builder(application, token).buildAsync()
+                    future.addListener(
+                        {
+                            try {
+                                continuation.resume(future.get())
+                            } catch (e: Exception) {
+                                continuation.resumeWithException(e)
+                            }
+                        },
+                        ContextCompat.getMainExecutor(application),
+                    )
+                    continuation.invokeOnCancellation { MediaController.releaseFuture(future) }
+                }
+                mediaController = controller
+                controller.addListener(playerListener)
+                Timber.tag(TAG).d("MediaController connected to WearPlaybackService")
+                controller
             }
-            mediaController = controller
-            controller.addListener(playerListener)
-            Timber.tag(TAG).d("MediaController connected to WearPlaybackService")
-            controller
         }
     }
 

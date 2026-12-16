@@ -27,15 +27,15 @@ class AdaptiveLayoutTest {
     }
 
     @Test
-    fun `samsung split-screen 620x924 resolves to Medium rail single-pane settings`() {
+    fun `samsung split-screen 620x924 resolves to Medium rail and two-pane settings at 620dp`() {
         val info = computePixelPlayWindowInfo(widthDp = 620, heightDp = 924)
         val spacing = spacingForWidthTier(info.widthTier)
 
         assertThat(info.widthTier).isEqualTo(WindowWidthTier.MEDIUM)
         assertThat(info.useNavigationRail).isTrue()
         assertThat(info.supportsExpandableWideRail).isFalse()
-        assertThat(info.useTwoPaneSettings).isFalse()
-        assertThat(info.useTwoPaneDetail).isFalse()
+        assertThat(info.useTwoPaneSettings).isTrue()
+        assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnPlayer).isFalse()
         assertThat(info.miniPlayerMaxWidth).isEqualTo(560.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(20.dp)
@@ -55,7 +55,7 @@ class AdaptiveLayoutTest {
         assertThat(info.useTwoColumnStats).isTrue()
         // Portrait aspect (924 / 1480 < 0.9) keeps vertical full-player layout
         assertThat(info.useTwoColumnPlayer).isFalse()
-        assertThat(info.settingsListPanePreferredWidth).isEqualTo(340.dp)
+        assertThat(info.settingsListPanePreferredWidth).isEqualTo(296.dp)
         assertThat(info.mediaGridMinCellSize).isEqualTo(176.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(24.dp)
         assertThat(spacing.maxReadableContentWidth).isEqualTo(840.dp)
@@ -75,8 +75,8 @@ class AdaptiveLayoutTest {
         assertThat(info.useTwoColumnPlayer).isTrue()
         assertThat(info.useTwoColumnHome).isTrue()
         assertThat(info.useTwoColumnStats).isTrue()
-        assertThat(info.settingsListPanePreferredWidth).isEqualTo(360.dp)
-        assertThat(info.detailHeroPaneWidth).isEqualTo(380.dp)
+        assertThat(info.settingsListPanePreferredWidth).isEqualTo(320.dp)
+        assertThat(info.detailHeroPaneWidth).isEqualTo(324.dp)
         assertThat(info.mediaGridMinCellSize).isEqualTo(192.dp)
         assertThat(info.miniPlayerMaxWidth).isEqualTo(560.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(24.dp)
@@ -95,7 +95,7 @@ class AdaptiveLayoutTest {
         assertThat(info.useTwoPaneSettings).isTrue()
         assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnPlayer).isTrue()
-        assertThat(info.settingsListPanePreferredWidth).isEqualTo(380.dp)
+        assertThat(info.settingsListPanePreferredWidth).isEqualTo(340.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(32.dp)
         assertThat(spacing.maxReadableContentWidth).isEqualTo(920.dp)
     }

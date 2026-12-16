@@ -42,13 +42,15 @@ internal fun decodeWidgetAlbumArtBitmap(
         return null
     }
 
+    val safeTargetWidthPx = targetWidthPx.coerceAtLeast(1)
+    val safeTargetHeightPx = targetHeightPx.coerceAtLeast(1)
     var inSampleSize = 1
-    if (bounds.outHeight > targetHeightPx || bounds.outWidth > targetWidthPx) {
+    if (bounds.outHeight > safeTargetHeightPx || bounds.outWidth > safeTargetWidthPx) {
         val halfHeight = bounds.outHeight / 2
         val halfWidth = bounds.outWidth / 2
         while (
-            halfHeight / inSampleSize >= targetHeightPx &&
-            halfWidth / inSampleSize >= targetWidthPx
+            halfHeight / inSampleSize >= safeTargetHeightPx &&
+            halfWidth / inSampleSize >= safeTargetWidthPx
         ) {
             inSampleSize *= 2
         }

@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.BlurOff
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MusicNote
@@ -1397,6 +1398,31 @@ fun SettingsCategoryScreen(
                             }
                         }
                         SettingsCategory.BACKUP_RESTORE -> {
+                            SettingsSubsection(title = stringResource(R.string.settings_google_sync_section)) {
+                                SettingsItem(
+                                    title = stringResource(R.string.settings_google_sync_title),
+                                    subtitle = stringResource(R.string.settings_google_sync_subtitle),
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CloudSync,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ChevronRight,
+                                            contentDescription = stringResource(R.string.settings_cd_open),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    },
+                                    onClick = {
+                                        onOpenSubDestination?.invoke(SettingsDetailDestination.GoogleSync)
+                                            ?: navController.navigateSafely(Screen.GoogleSync.route)
+                                    }
+                                )
+                            }
+
                             if (!uiState.backupInfoDismissed) {
                                 BackupInfoNoticeCard(
                                     onDismiss = { settingsViewModel.setBackupInfoDismissed(true) }

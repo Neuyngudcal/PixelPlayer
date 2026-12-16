@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.presentation
 
 import androidx.compose.runtime.Composable
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
@@ -16,7 +17,7 @@ import com.theveloper.pixelplay.presentation.screens.QueueScreen
 import com.theveloper.pixelplay.presentation.screens.SongListScreen
 import com.theveloper.pixelplay.presentation.screens.TimerScreen
 import com.theveloper.pixelplay.presentation.screens.VolumeScreen
-import java.net.URLDecoder
+import com.theveloper.pixelplay.presentation.viewmodel.WearPlayerViewModel
 import java.net.URLEncoder
 
 /**
@@ -40,17 +41,29 @@ object WearScreens {
     const val LIBRARY_LIST = "library_list/{browseType}/{title}"
     const val SONG_LIST = "song_list/{browseType}/{contextId}/{title}"
 
+    internal fun encodeRouteArg(value: String, fallback: String = "%20"): String =
+        URLEncoder.encode(value, "UTF-8")
+            .replace("+", "%20")
+            .ifEmpty { fallback }
+
     fun libraryListRoute(browseType: String, title: String): String {
-        return "library_list/$browseType/${URLEncoder.encode(title, "UTF-8")}"
+        val safeBrowseType = encodeRouteArg(browseType.ifBlank { "albums" })
+        val safeTitle = encodeRouteArg(title.ifBlank { " " })
+        return "library_list/$safeBrowseType/$safeTitle"
     }
 
     fun songListRoute(browseType: String, contextId: String, title: String): String {
-        return "song_list/$browseType/$contextId/${URLEncoder.encode(title, "UTF-8")}"
+        val safeBrowseType = encodeRouteArg(browseType.ifBlank { "all_songs" })
+        val safeContextId = encodeRouteArg(contextId.ifBlank { "none" })
+        val safeTitle = encodeRouteArg(title.ifBlank { " " })
+        return "song_list/$safeBrowseType/$safeContextId/$safeTitle"
     }
 }
 
 @Composable
-fun WearNavigation() {
+fun WearNavigation(
+    playerViewModel: WearPlayerViewModel = hiltViewModel(),
+) {
     val navController = rememberSwipeDismissableNavController()
     val navigateToBrowseCategory: (browseType: String, title: String) -> Unit = { browseType, title ->
         when (browseType) {
@@ -97,15 +110,16 @@ fun WearNavigation() {
                         launchSingleTop = true
                     }
                 },
+                viewModel = playerViewModel,
             )
         }
 
         composable(WearScreens.VOLUME) {
-            VolumeScreen()
+            VolumeScreen(viewModel = playerViewModel)
         }
 
         composable(WearScreens.OUTPUT) {
-            OutputScreen()
+            OutputScreen(viewModel = playerViewModel)
         }
 
         composable(WearScreens.MORE) {
@@ -120,6 +134,7 @@ fun WearNavigation() {
                         launchSingleTop = true
                     }
                 },
+                playerViewModel = playerViewModel,
             )
         }
 
@@ -130,15 +145,16 @@ fun WearNavigation() {
                         launchSingleTop = true
                     }
                 },
+                viewModel = playerViewModel,
             )
         }
 
         composable(WearScreens.TIMER) {
-            TimerScreen()
+            TimerScreen(viewModel = playerViewModel)
         }
 
         composable(WearScreens.DOWNLOADS) {
-            DownloadsScreen()
+            DownloadsScreen(playerViewModel = playerViewModel)
         }
 
         composable(WearScreens.BROWSE) {
@@ -155,15 +171,18 @@ fun WearNavigation() {
             ),
         ) { backStackEntry ->
             val browseType = backStackEntry.arguments?.getString("browseType") ?: ""
-            val title = URLDecoder.decode(
-                backStackEntry.arguments?.getString("title") ?: "", "UTF-8"
-            )
+            val rawTitle = backStackEntry.arguments?.getString("title") ?: ""
+            val title = if (rawTitle.isBlank()) "" else rawTitle
             LibraryListScreen(
                 browseType = browseType,
                 title = title,
                 onItemClick = { item, subBrowseType, itemTitle ->
                     navController.navigate(
-                        WearScreens.songListRoute(subBrowseType, item.id, itemTitle)
+                        WearScreens.songListRoute(
+                            browseType = subBrowseType,
+                            contextId = item.id.ifBlank { "none" },
+                            title = itemTitle.ifBlank { " " },
+                        )
                     )
                 },
             )
@@ -178,14 +197,14 @@ fun WearNavigation() {
             ),
         ) { backStackEntry ->
             val browseType = backStackEntry.arguments?.getString("browseType") ?: ""
-            val contextId = backStackEntry.arguments?.getString("contextId")
-            val title = URLDecoder.decode(
-                backStackEntry.arguments?.getString("title") ?: "", "UTF-8"
-            )
+            val contextId = backStackEntry.arguments?.getString("contextId")?.takeIf { it.isNotBlank() }
+            val rawTitle = backStackEntry.arguments?.getString("title") ?: ""
+            val title = if (rawTitle.isBlank()) "" else rawTitle
             SongListScreen(
                 browseType = browseType,
                 contextId = contextId,
                 title = title,
+                playerViewModel = playerViewModel,
             )
         }
     }

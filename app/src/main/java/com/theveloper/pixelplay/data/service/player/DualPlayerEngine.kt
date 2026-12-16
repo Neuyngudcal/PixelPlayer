@@ -39,7 +39,6 @@ import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.flac.FlacExtractor
 import com.theveloper.pixelplay.data.diagnostics.PerformanceMetrics
 import com.theveloper.pixelplay.data.model.TransitionSettings
-import com.theveloper.pixelplay.data.telegram.TelegramRepository
 import com.theveloper.pixelplay.utils.envelope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -52,7 +51,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,9 +60,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 
-import com.theveloper.pixelplay.data.netease.NeteaseStreamProxy
-import com.theveloper.pixelplay.data.navidrome.NavidromeStreamProxy
-import com.theveloper.pixelplay.data.qqmusic.QqMusicStreamProxy
 import androidx.core.net.toUri
 import com.theveloper.pixelplay.data.diagnostics.AdvancedPerformanceDiagnostics
 
@@ -311,16 +306,7 @@ internal fun loadControlBufferProfileFor(isLowRamDevice: Boolean): LoadControlBu
 @OptIn(UnstableApi::class)
 @Singleton
 class DualPlayerEngine @Inject constructor(
-    @param:ApplicationContext private val context: Context,
-    private val telegramRepository: TelegramRepository,
-    private val telegramStreamProxy: com.theveloper.pixelplay.data.telegram.TelegramStreamProxy,
-    private val neteaseStreamProxy: NeteaseStreamProxy,
-    private val qqMusicStreamProxy: QqMusicStreamProxy,
-    private val navidromeStreamProxy: NavidromeStreamProxy,
-    private val jellyfinStreamProxy: com.theveloper.pixelplay.data.jellyfin.JellyfinStreamProxy,
-    private val gdriveStreamProxy: com.theveloper.pixelplay.data.gdrive.GDriveStreamProxy,
-    private val telegramCacheManager: com.theveloper.pixelplay.data.telegram.TelegramCacheManager,
-    private val connectivityStateHolder: com.theveloper.pixelplay.presentation.viewmodel.ConnectivityStateHolder
+    @param:ApplicationContext private val context: Context
 ) {
     private companion object {
         private const val AUDIO_OFFLOAD_STALL_FALLBACK_MS = 4_000L
@@ -331,13 +317,9 @@ class DualPlayerEngine @Inject constructor(
         // for the whole session (losing the battery saving) and rebuild the player (an
         // audible glitch right after the fade). This keeps offload enabled across crossfades.
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
-        private const val CLOUD_DATA_SPEC_RESOLVE_TIMEOUT_MS = 8_000L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = 200
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
-        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "telegram", "netease", "qqmusic", "navidrome", "jellyfin", "gdrive")
-        // Subset of REMOTE_MEDIA_SCHEMES: schemes that need proxy resolution.
-        // http/https resolve directly and must NOT enter the resolvedUriCache lookup path.
-        private val CLOUD_PROXY_SCHEMES = emptySet<String>()
+        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https")
     }
 
     data class TransitionTarget(
@@ -354,9 +336,13 @@ class DualPlayerEngine @Inject constructor(
     private var bufferingFallbackJob: Job? = null
     private var transitionRunning = false
     private var preResolutionJob: Job? = null
+    @Volatile
     private var queueSnapshot: List<MediaItem> = emptyList()
+    @Volatile
     private var activeWindowStartIndex = 0
+    @Volatile
     private var activePlayerUsesWindowedQueue = false
+    @Volatile
     private var isExpandingWindowedQueue = false
     private var preparedWindowStartIndex = 0
     private var preparedPlayerUsesWindowedQueue = false
@@ -367,6 +353,7 @@ class DualPlayerEngine @Inject constructor(
     private val onPlayerSwappedListeners = mutableListOf<(Player) -> Unit>()
     private val onTransitionDisplayPlayerListeners = mutableListOf<(Player) -> Unit>()
     private val onTransitionFinishedListeners = mutableListOf<() -> Unit>()
+    private val onCrossfadeCompletedListeners = mutableListOf<(Player) -> Unit>()
 
     private var onPlayerAboutToBeReleasedListener: ((Player) -> Unit)? = null
 
@@ -631,9 +618,6 @@ class DualPlayerEngine @Inject constructor(
             }
 
             applyWakeModeForCurrentItem()
-
-            // --- Pre-Resolve Next/Prev Tracks cleanly (next track immediately, prev debounced) ---
-            scheduleAdjacentPreResolution(includeAllRemoteSchemes = false)
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -784,6 +768,14 @@ class DualPlayerEngine @Inject constructor(
         onTransitionFinishedListeners.remove(listener)
     }
 
+    fun addCrossfadeCompletedListener(listener: (Player) -> Unit) {
+        onCrossfadeCompletedListeners.add(listener)
+    }
+
+    fun removeCrossfadeCompletedListener(listener: (Player) -> Unit) {
+        onCrossfadeCompletedListeners.remove(listener)
+    }
+
     val masterPlayer: Player
         get() {
             initialize()
@@ -812,49 +804,11 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
-    fun triggerAdjacentPreResolution() {
-        scheduleAdjacentPreResolution(includeAllRemoteSchemes = true)
-    }
-
-    private fun scheduleAdjacentPreResolution(includeAllRemoteSchemes: Boolean) {
-        if (!::playerA.isInitialized) return
-        preResolutionJob?.cancel()
-        val currentIndex = playerA.currentMediaItemIndex
-        if (currentIndex == C.INDEX_UNSET) return
-
-        val allowedSchemes = if (includeAllRemoteSchemes) REMOTE_MEDIA_SCHEMES else CLOUD_PROXY_SCHEMES
-        val nextUri = if (currentIndex + 1 < playerA.mediaItemCount) {
-            playerA.getMediaItemAt(currentIndex + 1).localConfiguration?.uri
-                ?.takeIf { it.scheme in allowedSchemes }
-        } else null
-        val prevUri = if (currentIndex - 1 >= 0) {
-            playerA.getMediaItemAt(currentIndex - 1).localConfiguration?.uri
-                ?.takeIf { it.scheme in allowedSchemes }
-        } else null
-
-        if (nextUri == null && prevUri == null) return
-
-        preResolutionJob = scope.launch {
-            try {
-                // Warm next track promptly after a tiny yield so rapid multi-skips cancel before network work.
-                if (nextUri != null) {
-                    delay(50L)
-                    resolveCloudUri(nextUri)
-                }
-                if (prevUri != null) {
-                    delay(400L)
-                    resolveCloudUri(prevUri)
-                }
-            } catch (e: Exception) {
-                Timber.tag("DualPlayerEngine").w(e, "Error during adjacent pre-resolution")
-            }
-        }
-    }
+    fun triggerAdjacentPreResolution() = Unit
 
     fun getAudioSessionId(): Int = if (::playerA.isInitialized) playerA.audioSessionId else 0
 
     private var isReleased = false
-    private val resolvedUriCache = CloudUriResolverCache()
 
     // Whether the OS classifies this as a low-RAM device. Used to cap the player's max
     // prefetch depth so hi-res/lossless buffering (and the second player during a crossfade)
@@ -983,16 +937,16 @@ class DualPlayerEngine @Inject constructor(
 
     private var currentWakeMode: Int = C.WAKE_MODE_LOCAL
 
-    private fun applyWakeModeForCurrentItem() {
+    private fun applyWakeModeForCurrentItem(force: Boolean = false) {
         if (!::playerA.isInitialized) return
         val mode = wakeModeFor(playerA.currentMediaItem)
-        if (currentWakeMode == mode) return
+        if (!force && currentWakeMode == mode) return
         
         try {
             playerA.setWakeMode(mode)
             playerB?.setWakeMode(mode)
             currentWakeMode = mode
-            Timber.tag("DualPlayerEngine").d("Wake mode updated to %d", mode)
+            Timber.tag("DualPlayerEngine").d("Wake mode updated to %d (force=%b)", mode, force)
         } catch (e: Exception) {
             Timber.tag("DualPlayerEngine").w(e, "Failed to update wake mode")
         }
@@ -1024,6 +978,9 @@ class DualPlayerEngine @Inject constructor(
 
     private fun rebuildPlayersPreservingMasterState(logMessage: String) {
         cancelAudioOffloadFallback()
+        // Cancel any active or prepared crossfade BEFORE snapshotting or releasing players
+        // so the overlap coroutine cannot mutate or promote a released ExoPlayer.
+        cancelNext()
         AdvancedPerformanceDiagnostics.recordEventIfEnabled(
             type = AdvancedPerformanceDiagnostics.EventTypes.PLAYBACK,
             name = "player_rebuild_start"
@@ -1082,7 +1039,7 @@ class DualPlayerEngine @Inject constructor(
             playerA.shuffleModeEnabled = shuffleMode
             playerA.prepare()
             playerA.playWhenReady = desiredPlayWhenReady
-            applyWakeModeForCurrentItem()
+            applyWakeModeForCurrentItem(force = true)
         }
 
         _activeAudioSessionId.value = playerA.audioSessionId
@@ -1249,40 +1206,7 @@ class DualPlayerEngine @Inject constructor(
             .setUsage(C.USAGE_MEDIA)
             .build()
             
-        val resolver = object : ResolvingDataSource.Resolver {
-            override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
-                val uri = dataSpec.uri
-                val scheme = uri.scheme
-                if (scheme != null && scheme in CLOUD_PROXY_SCHEMES) {
-                    val originalUri = uri.toString()
-                    val cached = resolvedUriCache.peekValid(scheme, originalUri)
-                    if (cached != null) {
-                        return dataSpec.buildUpon().setUri(cached.toUri()).build()
-                    }
-                    // Synchronously resolve on ExoPlayer loader thread (never block Main Looper).
-                    if (Looper.myLooper() != Looper.getMainLooper()) {
-                        val resolved = try {
-                            runBlocking(Dispatchers.IO) {
-                                withTimeoutOrNull(CLOUD_DATA_SPEC_RESOLVE_TIMEOUT_MS) {
-                                    resolveCloudUri(uri)
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Timber.tag("DualPlayerEngine").w(e, "resolveDataSpec: Synchronous resolution failed for %s", scheme)
-                            null
-                        }
-                        if (resolved != null && resolved.toString() != originalUri) {
-                            return dataSpec.buildUpon().setUri(resolved).build()
-                        }
-                    }
-                    Timber.tag("DualPlayerEngine").d("resolveDataSpec: Unresolved cache miss for %s — using original URI", scheme)
-                }
-                return dataSpec
-            }
-        }
-        
         val dataSourceFactory = DefaultDataSource.Factory(context)
-        val resolvingFactory = ResolvingDataSource.Factory(dataSourceFactory, resolver)
         val extractorsFactory = DefaultExtractorsFactory()
             // FLAG_WORKAROUND_IGNORE_EDIT_LISTS intentionally removed: it breaks Opus files
             // by discarding the edit list that encodes the pre-skip (encoder delay), causing
@@ -1296,7 +1220,7 @@ class DualPlayerEngine @Inject constructor(
         val loadControl = buildAdaptiveLoadControl()
 
         return ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(resolvingFactory, extractorsFactory))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory))
             .setLoadControl(loadControl)
             .build().apply {
             setAudioAttributes(audioAttributes, false)
@@ -1372,90 +1296,13 @@ class DualPlayerEngine @Inject constructor(
             return
         }
         hiFiModeEnabled = enabled
+        if (!::playerA.isInitialized) return
         rebuildPlayersPreservingMasterState("Hi-Fi mode set to $enabled")
     }
 
-    suspend fun resolveCloudUri(uri: Uri): Uri = withContext(Dispatchers.IO) {
-        val uriString = uri.toString()
-        val scheme = uri.scheme ?: return@withContext uri
-        val resolvedString = resolvedUriCache.resolveWithCoalescing(scheme, uriString) {
-            when (scheme) {
-                "telegram" -> resolveTelegramUriAsync(uri, uriString)
-                "netease" -> resolveNeteaseUriAsync(uriString)
-                "qqmusic" -> resolveQqMusicUriAsync(uriString)
-                "navidrome" -> resolveNavidromeUriAsync(uriString)
-                "jellyfin" -> resolveJellyfinUriAsync(uriString)
-                "gdrive" -> resolveGDriveUriAsync(uriString)
-                else -> null
-            }?.toString()
-        }
-        resolvedString?.toUri() ?: uri
-    }
+    suspend fun resolveCloudUri(uri: Uri): Uri = uri
 
-    private suspend fun resolveTelegramUriAsync(uri: Uri, uriString: String): Uri? = withContext(Dispatchers.IO) {
-        val pathSegments = uri.pathSegments
-        val fileId = if (pathSegments.isNotEmpty()) {
-            telegramRepository.resolveTelegramUri(uriString)?.first
-        } else {
-            uri.host?.toIntOrNull()
-        } ?: return@withContext null
-
-        val fileInfo = telegramRepository.getFile(fileId)
-        if (fileInfo?.local?.isDownloadingCompleted == true && fileInfo.local.path.isNotEmpty()) {
-            return@withContext Uri.fromFile(File(fileInfo.local.path))
-        }
-
-        if (!connectivityStateHolder.isOnline.value) {
-            connectivityStateHolder.triggerOfflineBlockedEvent()
-            return@withContext null
-        }
-
-        if (!telegramStreamProxy.ensureReady(5_000L)) return@withContext null
-        val proxyUrl = telegramStreamProxy.getProxyUrl(fileId, 0L)
-        if (proxyUrl.isNotEmpty()) Uri.parse(proxyUrl) else null
-    }
-
-    private suspend fun resolveNeteaseUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!neteaseStreamProxy.ensureReady(5_000L)) return@withContext null
-        neteaseStreamProxy.resolveNeteaseUri(uriString)?.let { Uri.parse(it) }
-    }
-
-    private suspend fun resolveQqMusicUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!qqMusicStreamProxy.ensureReady(5_000L)) return@withContext null
-        qqMusicStreamProxy.warmUpStreamUrl(uriString)
-        qqMusicStreamProxy.resolveQqMusicUri(uriString)?.let { Uri.parse(it) }
-    }
-
-    private suspend fun resolveNavidromeUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!navidromeStreamProxy.ensureReady(5_000L)) return@withContext null
-        navidromeStreamProxy.warmUpStreamUrl(uriString)
-        navidromeStreamProxy.resolveNavidromeUri(uriString)?.toUri()
-    }
-
-    private suspend fun resolveJellyfinUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!jellyfinStreamProxy.ensureReady(5_000L)) return@withContext null
-        jellyfinStreamProxy.warmUpStreamUrl(uriString)
-        jellyfinStreamProxy.resolveJellyfinUri(uriString)?.toUri()
-    }
-
-    private suspend fun resolveGDriveUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!connectivityStateHolder.isOnline.value) {
-            connectivityStateHolder.triggerOfflineBlockedEvent()
-            return@withContext null
-        }
-        if (!gdriveStreamProxy.ensureReady(5_000L)) return@withContext null
-        gdriveStreamProxy.resolveGDriveUri(uriString)?.toUri()
-    }
-
-    suspend fun resolveMediaItem(mediaItem: MediaItem): MediaItem {
-        val uri = mediaItem.localConfiguration?.uri ?: return mediaItem
-        val scheme = uri.scheme
-        // Use CLOUD_PROXY_SCHEMES: http/https resolve directly via ExoPlayer and never
-        // reach resolveCloudUri, so checking them wastes an IO dispatch.
-        if (scheme !in CLOUD_PROXY_SCHEMES) return mediaItem
-        val resolvedUri = resolveCloudUri(uri)
-        return if (resolvedUri == uri) mediaItem else mediaItem.buildUpon().setUri(resolvedUri).build()
-    }
+    suspend fun resolveMediaItem(mediaItem: MediaItem): MediaItem = mediaItem
 
     suspend fun prepareNext(target: TransitionTarget, startPositionMs: Long = 0L) {
         prepareNext(target.mediaItem, target.absoluteIndex, startPositionMs)
@@ -1537,18 +1384,30 @@ class DualPlayerEngine @Inject constructor(
         transitionJob?.cancel()
         transitionRunning = true
         transitionStartedAtMs = SystemClock.elapsedRealtime()
-        transitionJob = scope.launch {
+        lateinit var launchedJob: Job
+        launchedJob = scope.launch {
             try {
                 performOverlapTransition(settings)
             } catch (e: Exception) {
-                if (e !is kotlinx.coroutines.CancellationException) {
-                    Timber.tag("TransitionDebug").e(e, "Error performing transition")
+                if (e is kotlinx.coroutines.CancellationException) {
+                    throw e
                 }
-                playerA.volume = 1f
-                setPauseAtEndOfMediaItems(false)
-                playerB?.stop()
+                Timber.tag("TransitionDebug").e(e, "Error performing transition")
+                if (::playerA.isInitialized) {
+                    playerA.volume = 1f
+                    setPauseAtEndOfMediaItems(false)
+                    onPlayerSwappedListeners.forEach { it(playerA) }
+                }
+                playerB?.let { auxiliaryPlayer ->
+                    runCatching {
+                        auxiliaryPlayer.stop()
+                        auxiliaryPlayer.clearMediaItems()
+                    }
+                }
             } finally {
-                transitionRunning = false
+                if (transitionJob === launchedJob) {
+                    transitionRunning = false
+                }
                 lastTransitionFinishedAtMs = SystemClock.elapsedRealtime()
                 if (transitionStartedAtMs > 0L) {
                     PerformanceMetrics.recordTiming(
@@ -1560,6 +1419,7 @@ class DualPlayerEngine @Inject constructor(
                 onTransitionFinishedListeners.forEach { it() }
             }
         }
+        transitionJob = launchedJob
     }
 
     private suspend fun performOverlapTransition(settings: TransitionSettings) {
@@ -1626,14 +1486,18 @@ class DualPlayerEngine @Inject constructor(
         playerA.pauseAtEndOfMediaItems = false
         playerB?.pauseAtEndOfMediaItems = false
         addMasterPlayerListeners(playerA)
+        playerA.setWakeMode(currentWakeMode)
+        applyWakeModeForCurrentItem(force = true)
         if (playerA.playWhenReady) requestAudioFocus()
 
         onPlayerSwappedListeners.forEach { it(playerA) }
+        onCrossfadeCompletedListeners.forEach { it(playerA) }
         _activeAudioSessionId.value = playerA.audioSessionId
 
         playerB?.pause()
         playerB?.stop()
         playerB?.clearMediaItems()
+        playerB?.setWakeMode(C.WAKE_MODE_NONE)
 
         setPauseAtEndOfMediaItems(false)
     }
@@ -1724,8 +1588,21 @@ class DualPlayerEngine @Inject constructor(
      * Expands an active windowed timeline back to the full [queueSnapshot] so external queue
      * mutations or out-of-window seeks operate on accurate absolute indices.
      */
-    fun expandWindowedQueueIfNeeded(): Boolean {
+    suspend fun expandWindowedQueueIfNeeded(
+        mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
+    ): Boolean {
+        if (!activePlayerUsesWindowedQueue) return false
+        return withContext(mainDispatcher) {
+            expandWindowedQueueOnMain()
+        }
+    }
+
+    private fun expandWindowedQueueOnMain(): Boolean {
         if (!::playerA.isInitialized || !activePlayerUsesWindowedQueue) return false
+        if (transitionRunning || (playerB?.mediaItemCount ?: 0) > 0) {
+            cancelNext()
+        }
+        if (!activePlayerUsesWindowedQueue) return false
         val fullSnapshot = queueSnapshot.toList()
         if (fullSnapshot.size <= playerA.mediaItemCount) {
             activeWindowStartIndex = 0
@@ -1762,8 +1639,6 @@ class DualPlayerEngine @Inject constructor(
 
     fun release() {
         transitionJob?.cancel()
-        preResolutionJob?.cancel()
-        resolvedUriCache.clear()
         cancelAudioOffloadFallback()
         scope.coroutineContext[Job]?.cancel()
         abandonAudioFocus()

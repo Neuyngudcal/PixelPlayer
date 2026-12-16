@@ -144,4 +144,26 @@ class ModuleSchemaValidatorTest {
         val result = validator.validate(BackupSection.FAVORITES, payload)
         assertTrue(result.isValid())
     }
+
+    @Test
+    fun `quick fill and equalizer reject non-array JSON payloads`() {
+        val objectPayload = """{"key": "value"}"""
+        val nullPayload = "null"
+
+        listOf(BackupSection.QUICK_FILL, BackupSection.EQUALIZER).forEach { section ->
+            val objectResult = validator.validate(section, objectPayload)
+            assertTrue(objectResult is BackupValidationResult.Invalid)
+            assertTrue(
+                (objectResult as BackupValidationResult.Invalid).fatalErrors.any { it.code == "NOT_ARRAY" },
+                "Expected NOT_ARRAY for $section object payload"
+            )
+
+            val nullResult = validator.validate(section, nullPayload)
+            assertTrue(nullResult is BackupValidationResult.Invalid)
+            assertTrue(
+                (nullResult as BackupValidationResult.Invalid).fatalErrors.any { it.code == "NOT_ARRAY" },
+                "Expected NOT_ARRAY for $section null payload"
+            )
+        }
+    }
 }

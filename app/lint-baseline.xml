@@ -1,62 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <issues format="6" by="lint 9.2.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.2.1)" variant="all" version="9.2.1">
 
-    <issue id="MissingDefaultResource" message="The plurals &quot;sharing_playlists_message&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;sharing_playlists_message&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="3" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;exported_playlists_message&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;exported_playlists_message&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="11" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_songs_added_to_queue&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_songs_added_to_queue&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="19" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_songs_will_play_next&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_songs_will_play_next&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="27" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_songs_added_to_favorites&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_songs_added_to_favorites&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="35" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_songs_removed_from_favorites&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_songs_removed_from_favorites&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="43" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_files_deleted&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_files_deleted&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="51" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;delete_songs_confirmation_title&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;delete_songs_confirmation_title&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="59" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;n_tracks_selected&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;n_tracks_selected&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/plurals.xml" line="67" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;presentation_batch_b_songs_dot_duration&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;presentation_batch_b_songs_dot_duration&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/strings_presentation_batch_b.xml" line="80" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;presentation_batch_e_queue_tracks_lined_up&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;presentation_batch_e_queue_tracks_lined_up&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/strings_presentation_batch_e.xml" line="31" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;presentation_batch_e_n_songs_selected&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;presentation_batch_e_n_songs_selected&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/strings_presentation_batch_e.xml" line="39" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;presentation_batch_f_n_songs&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;presentation_batch_f_n_songs&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/strings_presentation_batch_f.xml" line="223" column="14" />
-    </issue>
-
-    <issue id="MissingDefaultResource" message="The plurals &quot;presentation_batch_f_n_topics&quot; in values-ar has no declaration in the base `values` folder; this can lead to crashes when the resource is queried in a configuration that does not match this qualifier" errorLine1="    &lt;plurals name=&quot;presentation_batch_f_n_topics&quot;&gt;" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/res/values-ar/strings_presentation_batch_f.xml" line="231" column="14" />
-    </issue>
-
     <issue id="ExtraTranslation" message="&quot;do_not_show_again&quot; is translated here but not found in default locale" errorLine1="    &lt;string name=&quot;do_not_show_again&quot;&gt;لا تظهره مرة أخرى&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/values-ar/strings.xml" line="5" column="13" />
     </issue>

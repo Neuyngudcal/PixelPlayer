@@ -41,6 +41,7 @@ class TransitionController @Inject constructor(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var transitionListener: Player.Listener? = null
     private var transitionSchedulerJob: Job? = null
+    private var swapScheduleJob: Job? = null
     private var currentObservedPlayer: Player? = null
 
     private fun ensureActiveScope() {
@@ -60,20 +61,20 @@ class TransitionController @Inject constructor(
             // and currentPosition stabilizes. Without this, scheduleTransitionFor reads
             // C.TIME_UNSET for duration, waits, then finds currentPosition already past
             // transitionPoint and fires another crossfade immediately on the new track.
-            if (newPlayer.isPlaying) {
+            swapScheduleJob?.cancel()
+            if (newPlayer.isPlaying && newPlayer.playWhenReady) {
                 val item = newPlayer.currentMediaItem
                 if (item != null) {
                     ensureActiveScope()
-                    scope.launch {
+                    swapScheduleJob = scope.launch {
                         delay(1_000L)
-                        // Re-check both that this is still the observed player AND that the
-                        // track hasn't changed during the delay. If the user skipped while
-                        // we were waiting, currentMediaItem will differ from the captured
-                        // item and we must not schedule a transition for the stale track.
-                        // onMediaItemTransition will have already fired for the new track,
-                        // so we can safely drop this work.
+                        // Re-check that this is still the observed player, the track hasn't
+                        // changed, AND playback wasn't paused during the delay (e.g. by
+                        // counted-play completion or user pause).
                         if (currentObservedPlayer === newPlayer &&
-                            newPlayer.currentMediaItem?.mediaId == item.mediaId
+                            newPlayer.currentMediaItem?.mediaId == item.mediaId &&
+                            newPlayer.isPlaying &&
+                            newPlayer.playWhenReady
                         ) {
                             scheduleTransitionFor(item)
                         }
@@ -106,6 +107,7 @@ class TransitionController @Inject constructor(
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isPlaying) {
                     // Cancel transition job while paused to prevent spinning coroutine loops on Main
+                    swapScheduleJob?.cancel()
                     transitionSchedulerJob?.cancel()
                     if (!engine.isTransitionRunning()) {
                         engine.cancelNext()
@@ -144,6 +146,11 @@ class TransitionController @Inject constructor(
         currentObservedPlayer = engine.masterPlayer
         currentObservedPlayer?.addListener(transitionListener!!)
         engine.addPlayerSwapListener(swapListener)
+    }
+
+    private fun cancelPendingSchedulerForPause() {
+        transitionSchedulerJob?.cancel()
+        transitionSchedulerJob = null
     }
 
     private fun scheduleTransitionFor(currentMediaItem: MediaItem) {
@@ -235,7 +242,10 @@ class TransitionController @Inject constructor(
                 // Wait for the player to report a valid duration.
                 var duration = player.duration
                 while ((duration == C.TIME_UNSET || duration <= 0) && isActive) {
-                    if (!player.isPlaying && !player.playWhenReady) return@collectLatest
+                    if (!player.isPlaying && !player.playWhenReady) {
+                        cancelPendingSchedulerForPause()
+                        return@collectLatest
+                    }
                     delay(500)
                     duration = player.duration
                     Timber.tag("TransitionDebug").v("Waiting for duration... (%d)", duration)
@@ -284,7 +294,10 @@ class TransitionController @Inject constructor(
                 // Instantiating playerB and buffering up to 200 items at the start of a song
                 // wastes memory, codecs, and battery while the first track plays.
                 while (transitionPoint - player.currentPosition > 15_000L && isActive) {
-                    if (!player.isPlaying) return@collectLatest
+                    if (!player.isPlaying) {
+                        cancelPendingSchedulerForPause()
+                        return@collectLatest
+                    }
                     val distance = transitionPoint - player.currentPosition - 15_000L
                     val sleep = when {
                         distance > 10_000L -> 5000L
@@ -309,6 +322,7 @@ class TransitionController @Inject constructor(
                     if (!player.isPlaying) {
                         engine.cancelNext()
                         engine.setPauseAtEndOfMediaItems(shouldPause = false)
+                        cancelPendingSchedulerForPause()
                         return@collectLatest
                     }
                     val remaining = transitionPoint - player.currentPosition
@@ -348,6 +362,8 @@ class TransitionController @Inject constructor(
      */
     fun release() {
         Timber.tag("TransitionDebug").d("Releasing controller.")
+        swapScheduleJob?.cancel()
+        swapScheduleJob = null
         transitionSchedulerJob?.cancel()
         transitionSchedulerJob = null
         engine.removePlayerSwapListener(swapListener)

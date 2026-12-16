@@ -15,7 +15,9 @@ private const val TAG = "BenchmarkEnvironment"
 private const val DEFAULT_FOREGROUND_TIMEOUT_MS = 15_000L
 
 internal fun benchmarkTargetPackageName(): String =
-    InstrumentationRegistry.getArguments().getString("targetAppId") ?: TARGET_APP_ID
+    InstrumentationRegistry.getArguments().getString("targetAppId")
+        ?.takeIf { it.isNotBlank() }
+        ?: TARGET_APP_ID
 
 internal fun MacrobenchmarkScope.setupBenchmarkPermissions(packageName: String = benchmarkTargetPackageName()) {
     val deniedPermissions = requiredRuntimePermissions().mapNotNull { permission ->

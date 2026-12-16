@@ -76,13 +76,4 @@
 
     <!-- GenreDetailScreen -->
     <string name="presentation_batch_b_genre_shuffle_label">تشغيل %1$s عشوائياً</string>
-
-    <plurals name="presentation_batch_b_songs_dot_duration">
-        <item quantity="zero">لا توجد أغانٍ • %2$s</item>
-        <item quantity="one">أغنية واحدة • %2$s</item>
-        <item quantity="two">أغنيتان • %2$s</item>
-        <item quantity="few">%1$d أغانٍ • %2$s</item>
-        <item quantity="many">%1$d أغنية • %2$s</item>
-        <item quantity="other">%1$d أغنية • %2$s</item>
-    </plurals>
 </resources>

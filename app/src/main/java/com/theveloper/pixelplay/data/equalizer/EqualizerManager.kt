@@ -57,7 +57,9 @@ class EqualizerManager @Inject constructor() {
     internal var loudnessEnhancerFactory: (Int) -> LoudnessEnhancer = { sessionId -> LoudnessEnhancer(sessionId) }
 
     val isAttached: Boolean
-        get() = equalizer != null && currentAudioSessionId != 0
+        get() = synchronized(effectHandleLock) {
+            equalizer != null && currentAudioSessionId != 0
+        }
 
     val hasAnyEnabledEffects: Boolean
         get() = _isEnabled.value ||
@@ -393,13 +395,15 @@ class EqualizerManager @Inject constructor() {
      */
     fun setEnabled(enabled: Boolean) {
         _isEnabled.value = enabled
-        try {
-            equalizer?.enabled = enabled
-            Timber.tag(TAG).d("Equalizer enabled: $enabled")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set equalizer enabled state")
+        synchronized(effectHandleLock) {
+            try {
+                equalizer?.enabled = enabled
+                Timber.tag(TAG).d("Equalizer enabled: $enabled")
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set equalizer enabled state")
+            }
+            releaseIfUnused()
         }
-        releaseIfUnused()
     }
     
     /**
@@ -441,12 +445,14 @@ class EqualizerManager @Inject constructor() {
             return
         }
         _bassBoostEnabled.value = enabled
-        try {
-            bassBoost?.enabled = enabled
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set bass boost enabled")
+        synchronized(effectHandleLock) {
+            try {
+                bassBoost?.enabled = enabled
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set bass boost enabled")
+            }
+            releaseIfUnused()
         }
-        releaseIfUnused()
     }
     
     /**
@@ -458,15 +464,17 @@ class EqualizerManager @Inject constructor() {
         val clampedStrength = strength.coerceIn(0, 1000)
         _bassBoostStrength.value = clampedStrength
         
-        try {
-            bassBoost?.apply {
-                if (strengthSupported) {
-                    setStrength(clampedStrength.toShort())
+        synchronized(effectHandleLock) {
+            try {
+                bassBoost?.apply {
+                    if (strengthSupported) {
+                        setStrength(clampedStrength.toShort())
+                    }
                 }
+                Timber.tag(TAG).d("Bass boost strength: $clampedStrength")
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set bass boost")
             }
-            Timber.tag(TAG).d("Bass boost strength: $clampedStrength")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set bass boost")
         }
     }
 
@@ -480,12 +488,14 @@ class EqualizerManager @Inject constructor() {
             return
         }
         _virtualizerEnabled.value = enabled
-        try {
-            virtualizer?.enabled = enabled
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set virtualizer enabled")
+        synchronized(effectHandleLock) {
+            try {
+                virtualizer?.enabled = enabled
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set virtualizer enabled")
+            }
+            releaseIfUnused()
         }
-        releaseIfUnused()
     }
     
     /**
@@ -497,15 +507,17 @@ class EqualizerManager @Inject constructor() {
         val clampedStrength = strength.coerceIn(0, 1000)
         _virtualizerStrength.value = clampedStrength
         
-        try {
-            virtualizer?.apply {
-                if (strengthSupported) {
-                    setStrength(clampedStrength.toShort())
+        synchronized(effectHandleLock) {
+            try {
+                virtualizer?.apply {
+                    if (strengthSupported) {
+                        setStrength(clampedStrength.toShort())
+                    }
                 }
+                Timber.tag(TAG).d("Virtualizer strength: $clampedStrength")
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set virtualizer")
             }
-            Timber.tag(TAG).d("Virtualizer strength: $clampedStrength")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set virtualizer")
         }
     }
 
@@ -514,12 +526,14 @@ class EqualizerManager @Inject constructor() {
      */
     fun setLoudnessEnhancerEnabled(enabled: Boolean) {
         _loudnessEnhancerEnabled.value = enabled
-        try {
-            loudnessEnhancer?.enabled = enabled
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set loudness enhancer enabled")
+        synchronized(effectHandleLock) {
+            try {
+                loudnessEnhancer?.enabled = enabled
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set loudness enhancer enabled")
+            }
+            releaseIfUnused()
         }
-        releaseIfUnused()
     }
 
     /**
@@ -530,11 +544,13 @@ class EqualizerManager @Inject constructor() {
         val clampedStrength = strength.coerceIn(0, MAX_LOUDNESS_GAIN_MB)
         _loudnessEnhancerStrength.value = clampedStrength
 
-        try {
-            loudnessEnhancer?.setTargetGain(clampedStrength)
-            Timber.tag(TAG).d("Loudness enhancer strength: $clampedStrength")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set loudness enhancer")
+        synchronized(effectHandleLock) {
+            try {
+                loudnessEnhancer?.setTargetGain(clampedStrength)
+                Timber.tag(TAG).d("Loudness enhancer strength: $clampedStrength")
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set loudness enhancer")
+            }
         }
     }
     
@@ -570,111 +586,130 @@ class EqualizerManager @Inject constructor() {
         _bandLevels.value = preset.bandLevels
         
         // Apply if already attached
-        if (equalizer != null) {
-            if (!hasAnyEnabledEffects) {
-                releaseIfUnused()
-                return
+        synchronized(effectHandleLock) {
+            if (equalizer != null) {
+                if (!hasAnyEnabledEffects) {
+                    releaseIfUnused()
+                    return
+                }
+                try {
+                    equalizer?.enabled = enabled
+                } catch (e: Exception) {
+                    Timber.tag(TAG).e(e, "Failed to set equalizer enabled state during restoreState")
+                }
+                applyBandLevels(preset.bandLevels)
+                applyCurrentEffectStateToAttachedEffects()
             }
-            equalizer?.enabled = enabled
-            applyBandLevels(preset.bandLevels)
-            applyCurrentEffectStateToAttachedEffects()
         }
     }
 
     private fun releaseIfUnused() {
-        if (!hasAnyEnabledEffects && isAttached) {
-            Timber.tag(TAG).d("Releasing audio effects because all effect toggles are disabled")
-            release()
+        synchronized(effectHandleLock) {
+            if (!hasAnyEnabledEffects && isAttached) {
+                Timber.tag(TAG).d("Releasing audio effects because all effect toggles are disabled")
+                release()
+            }
         }
     }
 
     private fun applyCurrentEffectStateToAttachedEffects() {
-        try {
-            bassBoost?.apply {
-                enabled = _bassBoostEnabled.value
-                if (strengthSupported) {
-                    setStrength(_bassBoostStrength.value.coerceIn(0, 1000).toShort())
+        synchronized(effectHandleLock) {
+            try {
+                bassBoost?.apply {
+                    enabled = _bassBoostEnabled.value
+                    if (strengthSupported) {
+                        setStrength(_bassBoostStrength.value.coerceIn(0, 1000).toShort())
+                    }
                 }
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed applying bass boost state")
             }
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed applying bass boost state")
-        }
 
-        try {
-            virtualizer?.apply {
-                enabled = _virtualizerEnabled.value
-                if (strengthSupported) {
-                    setStrength(_virtualizerStrength.value.coerceIn(0, 1000).toShort())
+            try {
+                virtualizer?.apply {
+                    enabled = _virtualizerEnabled.value
+                    if (strengthSupported) {
+                        setStrength(_virtualizerStrength.value.coerceIn(0, 1000).toShort())
+                    }
                 }
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed applying virtualizer state")
             }
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed applying virtualizer state")
-        }
 
-        try {
-            loudnessEnhancer?.apply {
-                setTargetGain(_loudnessEnhancerStrength.value.coerceIn(0, MAX_LOUDNESS_GAIN_MB))
-                enabled = _loudnessEnhancerEnabled.value
+            try {
+                loudnessEnhancer?.apply {
+                    setTargetGain(_loudnessEnhancerStrength.value.coerceIn(0, MAX_LOUDNESS_GAIN_MB))
+                    enabled = _loudnessEnhancerEnabled.value
+                }
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed applying loudness state")
             }
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed applying loudness state")
         }
     }
     
     private fun applyBandLevels(levels: List<Int>) {
-        val eq = equalizer ?: return
-        val deviceBandCount = eq.numberOfBands.toInt()
-        
-        if (deviceBandCount <= 0) return
-        
-        // Map UI bands (10) to device bands (typically 5)
-        // If device has fewer bands than UI, we need to average/map appropriately
-        val uiBandCount = levels.size
-        
-        if (deviceBandCount >= uiBandCount) {
-            // Device has same or more bands than UI - apply directly
-            levels.forEachIndexed { index, level ->
-                applyBandLevelDirect(index, level)
+        synchronized(effectHandleLock) {
+            val eq = equalizer ?: return
+            val deviceBandCount = try {
+                eq.numberOfBands.toInt()
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to query equalizer numberOfBands")
+                return
             }
-        } else {
-            // Device has fewer bands than UI - map UI bands to device bands
-            // Calculate how many UI bands map to each device band
-            val ratio = uiBandCount.toFloat() / deviceBandCount.toFloat()
-            
-            for (deviceBand in 0 until deviceBandCount) {
-                // Calculate which UI bands this device band covers
-                val startUiBand = (deviceBand * ratio).toInt()
-                val endUiBand = ((deviceBand + 1) * ratio).toInt().coerceAtMost(uiBandCount)
-                
-                // Average the UI band levels for this device band
-                var sum = 0
-                var count = 0
-                for (uiBand in startUiBand until endUiBand) {
-                    if (uiBand < levels.size) {
-                        sum += levels[uiBand]
-                        count++
-                    }
+
+            if (deviceBandCount <= 0) return
+
+            // Map UI bands (10) to device bands (typically 5)
+            // If device has fewer bands than UI, we need to average/map appropriately
+            val uiBandCount = levels.size
+
+            if (deviceBandCount >= uiBandCount) {
+                // Device has same or more bands than UI - apply directly
+                levels.forEachIndexed { index, level ->
+                    applyBandLevelDirect(index, level)
                 }
-                
-                val averageLevel = if (count > 0) sum / count else 0
-                applyBandLevelDirect(deviceBand, averageLevel)
+            } else {
+                // Device has fewer bands than UI - map UI bands to device bands
+                // Calculate how many UI bands map to each device band
+                val ratio = uiBandCount.toFloat() / deviceBandCount.toFloat()
+
+                for (deviceBand in 0 until deviceBandCount) {
+                    // Calculate which UI bands this device band covers
+                    val startUiBand = (deviceBand * ratio).toInt()
+                    val endUiBand = ((deviceBand + 1) * ratio).toInt().coerceAtMost(uiBandCount)
+
+                    // Average the UI band levels for this device band
+                    var sum = 0
+                    var count = 0
+                    for (uiBand in startUiBand until endUiBand) {
+                        if (uiBand < levels.size) {
+                            sum += levels[uiBand]
+                            count++
+                        }
+                    }
+
+                    val averageLevel = if (count > 0) sum / count else 0
+                    applyBandLevelDirect(deviceBand, averageLevel)
+                }
             }
         }
     }
-    
+
     private fun applyBandLevelDirect(bandIndex: Int, normalizedLevel: Int) {
-        val eq = equalizer ?: return
-        if (bandIndex >= eq.numberOfBands) return
-        
-        // Convert normalized level (-15 to +15) to device millibel range
-        val range = maxEqLevel - minEqLevel
-        val millibelLevel = (minEqLevel + (normalizedLevel + 15) * range / 30).toShort()
-        
-        try {
-            eq.setBandLevel(bandIndex.toShort(), millibelLevel)
-            Timber.tag(TAG).v("Set band $bandIndex to $millibelLevel mB (normalized: $normalizedLevel)")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set band $bandIndex level")
+        synchronized(effectHandleLock) {
+            val eq = equalizer ?: return
+            try {
+                if (bandIndex >= eq.numberOfBands) return
+
+                // Convert normalized level (-15 to +15) to device millibel range
+                val range = maxEqLevel - minEqLevel
+                val millibelLevel = (minEqLevel + (normalizedLevel + 15) * range / 30).toShort()
+
+                eq.setBandLevel(bandIndex.toShort(), millibelLevel)
+                Timber.tag(TAG).v("Set band $bandIndex to $millibelLevel mB (normalized: $normalizedLevel)")
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to set band $bandIndex level")
+            }
         }
     }
     
@@ -691,9 +726,17 @@ class EqualizerManager @Inject constructor() {
      * Gets the center frequencies for all bands.
      */
     fun getBandFrequencies(): List<Int> {
-        val eq = equalizer ?: return listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
-        return (0 until eq.numberOfBands).map { band ->
-            eq.getCenterFreq(band.toShort()) / 1000 // Convert milliHz to Hz
+        val defaultFrequencies = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        return synchronized(effectHandleLock) {
+            val eq = equalizer ?: return@synchronized defaultFrequencies
+            try {
+                (0 until eq.numberOfBands).map { band ->
+                    eq.getCenterFreq(band.toShort()) / 1000 // Convert milliHz to Hz
+                }
+            } catch (e: Exception) {
+                Timber.tag(TAG).e(e, "Failed to query equalizer band frequencies")
+                defaultFrequencies
+            }
         }
     }
     

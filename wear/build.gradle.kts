@@ -91,6 +91,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 kotlin {
@@ -196,6 +200,16 @@ dependencies {
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.mediarouter)
 
+    // Testing (Unit)
+    testImplementation(libs.junit.jupiter.api)
+    testImplementation(libs.junit.jupiter.params)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junitplatformlauncher)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
+    testImplementation(libs.truth)
+
     constraints {
         // Fix vulnerabilities in transitive dependencies
         implementation(libs.netty.common)
@@ -209,4 +223,8 @@ dependencies {
         implementation(libs.jose4j)
         implementation(libs.apache.httpclient)
     }
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
 }

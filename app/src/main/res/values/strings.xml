@@ -125,4 +125,11 @@
     <string name="common_play_album">Play album</string>
     <string name="common_shuffle_play_album">Shuffle play album</string>
     <string name="common_album_art_for_title">Album art for %1$s</string>
+
+    <!-- Network & Offline State -->
+    <string name="no_internet_dialog_title">No internet connection</string>
+    <string name="no_internet_dialog_message">This content requires an internet connection. Please check your network settings and try again.</string>
+    <string name="offline_screen_title">You\'re offline</string>
+    <string name="offline_screen_message">Please check your internet connection and try again to access this content.</string>
+    <string name="auth_web_retry_action">Retry</string>
 </resources>

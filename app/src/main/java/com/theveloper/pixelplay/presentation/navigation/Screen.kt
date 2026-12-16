@@ -23,7 +23,10 @@ sealed class Screen(val route: String) {
     object RecentlyPlayed : Screen("recently_played")
     object Stats : Screen("stats")
     object GenreDetail : Screen("genre_detail/{genreId}") { // New screen
-        fun createRoute(genreId: String) = "genre_detail/$genreId"
+        fun createRoute(genreId: String): String {
+            val encodedGenreId = java.net.URLEncoder.encode(genreId, "UTF-8").replace("+", "%20")
+            return "genre_detail/$encodedGenreId"
+        }
     }
     object DJSpace : Screen("dj_space")
     // La ruta base es "album_detail". La ruta completa con el argumento se define en AppNavigation.
@@ -51,5 +54,6 @@ sealed class Screen(val route: String) {
     object Equalizer : Screen("equalizer")
     object DeviceCapabilities : Screen("device_capabilities")
     object OfflineModelHub : Screen("offline_model_hub")
+    object GoogleSync : Screen("google_sync")
 
 }

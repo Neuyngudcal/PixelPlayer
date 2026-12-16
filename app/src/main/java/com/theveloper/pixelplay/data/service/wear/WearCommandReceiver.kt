@@ -6,11 +6,14 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import com.google.common.util.concurrent.ListenableFuture
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.session.SessionCommand
@@ -24,15 +27,23 @@ import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
 import com.theveloper.pixelplay.shared.WearBrowseRequest
 import com.theveloper.pixelplay.shared.WearBrowseResponse
 import com.theveloper.pixelplay.shared.WearDataPaths
+import com.theveloper.pixelplay.shared.WearFavoriteStateEntry
+import com.theveloper.pixelplay.shared.WearFavoriteSyncRequest
+import com.theveloper.pixelplay.shared.WearFavoriteSyncResponse
 import com.theveloper.pixelplay.shared.WearLibraryItem
+import com.theveloper.pixelplay.shared.WearLibraryState
 import com.theveloper.pixelplay.shared.WearPlaybackCommand
+import com.theveloper.pixelplay.shared.WearPlaybackResult
 import com.theveloper.pixelplay.shared.WearTransferMetadata
 import com.theveloper.pixelplay.shared.WearTransferProgress
 import com.theveloper.pixelplay.shared.WearTransferRequest
 import com.theveloper.pixelplay.shared.WearVolumeCommand
+import com.theveloper.pixelplay.shared.WearVolumeState
 import com.theveloper.pixelplay.utils.MediaItemBuilder
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,7 +84,21 @@ class WearCommandReceiver : WearableListenerService() {
     private var mediaController: MediaController? = null
     private var mediaControllerFuture: ListenableFuture<MediaController>? = null
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    internal var messageSender: (suspend (nodeId: String, path: String, payload: ByteArray) -> Unit)? = null
+    internal var audioManagerProvider: () -> AudioManager = {
+        getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    internal var controllerInvoker: (((MediaController) -> Unit, ((Throwable) -> Unit)?) -> Unit)? = null
+    internal var customCommandDispatcher: (
+        controller: MediaController,
+        action: String,
+        populateExtras: ((Bundle) -> Unit)?,
+    ) -> Unit = { controller, action, populateExtras ->
+        val args = if (populateExtras != null) Bundle().apply(populateExtras) else Bundle.EMPTY
+        controller.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+    }
+    private val scope by lazy { CoroutineScope(SupervisorJob() + ioDispatcher) }
 
     /** Set of requestIds that have been cancelled by the watch */
     private val cancelledTransfers = ConcurrentHashMap.newKeySet<String>()
@@ -86,6 +111,28 @@ class WearCommandReceiver : WearableListenerService() {
         private const val MAX_QUEUE_ITEMS = 20
         private const val TRANSFER_CHUNK_SIZE = 8192
         private const val PROGRESS_UPDATE_INTERVAL_BYTES = 65536L
+        private val CLOUD_ONLY_SCHEMES = setOf(
+            "telegram://",
+            "netease://",
+            "gdrive://",
+            "qqmusic://",
+            "navidrome://",
+            "jellyfin://",
+        )
+
+        internal fun isSongEligibleForWatchSave(song: Song): Boolean {
+            val contentUri = song.contentUriString.trim()
+            val lowerUri = contentUri.lowercase()
+            if (CLOUD_ONLY_SCHEMES.any { lowerUri.startsWith(it) }) {
+                return false
+            }
+            if (song.path.isNotBlank()) {
+                return true
+            }
+            return lowerUri.startsWith("content://") ||
+                lowerUri.startsWith("file://") ||
+                contentUri.startsWith("/")
+        }
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
@@ -97,6 +144,9 @@ class WearCommandReceiver : WearableListenerService() {
             WearDataPaths.BROWSE_REQUEST -> handleBrowseRequest(messageEvent)
             WearDataPaths.TRANSFER_REQUEST -> handleTransferRequest(messageEvent)
             WearDataPaths.TRANSFER_CANCEL -> handleTransferCancel(messageEvent)
+            WearDataPaths.WATCH_LIBRARY_STATE -> handleWatchLibraryState(messageEvent)
+            WearDataPaths.TRANSFER_PROGRESS -> handleTransferProgress(messageEvent)
+            WearDataPaths.FAVORITES_SYNC_REQUEST -> handleFavoritesSyncRequest(messageEvent)
             else -> Timber.tag(TAG).w("Unknown message path: ${messageEvent.path}")
         }
     }
@@ -115,6 +165,18 @@ class WearCommandReceiver : WearableListenerService() {
         when (command.action) {
             WearPlaybackCommand.PLAY_FROM_CONTEXT -> {
                 handlePlayFromContext(command)
+            }
+            WearPlaybackCommand.PLAY_ITEM -> {
+                handlePlayItem(command, messageEvent.sourceNodeId)
+            }
+            WearPlaybackCommand.PLAY_NEXT_FROM_CONTEXT -> {
+                handleQueueContextInsertion(command, insertNext = true)
+            }
+            WearPlaybackCommand.ADD_TO_QUEUE_FROM_CONTEXT -> {
+                handleQueueContextInsertion(command, insertNext = false)
+            }
+            WearPlaybackCommand.TOGGLE_FAVORITE -> {
+                handleToggleFavorite(command, messageEvent.sourceNodeId)
             }
             else -> {
                 getOrBuildMediaController { controller ->
@@ -142,46 +204,294 @@ class WearCommandReceiver : WearableListenerService() {
                             }
                         }
                         WearPlaybackCommand.TOGGLE_SHUFFLE -> {
-                            controller.sendCustomCommand(
-                                SessionCommand(
-                                    MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE,
-                                    Bundle.EMPTY
-                                ),
-                                Bundle.EMPTY
+                            customCommandDispatcher(
+                                controller,
+                                MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE,
+                                null,
                             )
                         }
                         WearPlaybackCommand.CYCLE_REPEAT -> {
-                            controller.sendCustomCommand(
-                                SessionCommand(
-                                    MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE,
-                                    Bundle.EMPTY
-                                ),
-                                Bundle.EMPTY
+                            customCommandDispatcher(
+                                controller,
+                                MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE,
+                                null,
                             )
                         }
-                        WearPlaybackCommand.TOGGLE_FAVORITE -> {
-                            val targetEnabled = command.targetEnabled
-                            if (targetEnabled == null) {
-                                val sessionCommand = SessionCommand(
-                                    MusicNotificationProvider.CUSTOM_COMMAND_LIKE,
-                                    Bundle.EMPTY
-                                )
-                                controller.sendCustomCommand(sessionCommand, Bundle.EMPTY)
+                        WearPlaybackCommand.SET_SLEEP_TIMER_DURATION -> {
+                            val durationMinutes = command.durationMinutes ?: 0
+                            if (durationMinutes <= 0) {
+                                Timber.tag(TAG).w("SET_SLEEP_TIMER_DURATION invalid durationMinutes=%s", command.durationMinutes)
                             } else {
-                                val args = Bundle().apply {
-                                    putBoolean(MusicNotificationProvider.EXTRA_FAVORITE_ENABLED, targetEnabled)
+                                customCommandDispatcher(
+                                    controller,
+                                    MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
+                                ) { args ->
+                                    args.putInt(MusicNotificationProvider.EXTRA_SLEEP_TIMER_MINUTES, durationMinutes)
                                 }
-                                val sessionCommand = SessionCommand(
-                                    MusicNotificationProvider.CUSTOM_COMMAND_SET_FAVORITE_STATE,
-                                    Bundle.EMPTY
-                                )
-                                controller.sendCustomCommand(sessionCommand, args)
                             }
+                        }
+                        WearPlaybackCommand.SET_SLEEP_TIMER_END_OF_TRACK -> {
+                            val enabled = command.targetEnabled ?: true
+                            customCommandDispatcher(
+                                controller,
+                                MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
+                            ) { args ->
+                                args.putBoolean(MusicNotificationProvider.EXTRA_END_OF_TRACK_ENABLED, enabled)
+                            }
+                        }
+                        WearPlaybackCommand.CANCEL_SLEEP_TIMER -> {
+                            customCommandDispatcher(
+                                controller,
+                                MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
+                                null,
+                            )
                         }
                         else -> Timber.tag(TAG).w("Unknown playback action: ${command.action}")
                     }
                 }
             }
+        }
+    }
+
+    private fun handlePlayItem(command: WearPlaybackCommand, sourceNodeId: String) {
+        val songId = command.songId?.takeIf { it.isNotBlank() }
+        if (songId == null) {
+            Timber.tag(TAG).w("PLAY_ITEM missing songId")
+            sendPlaybackResultAsync(
+                nodeId = sourceNodeId,
+                requestId = command.requestId,
+                action = command.action,
+                songId = command.songId,
+                success = false,
+                error = "Missing song ID",
+            )
+            return
+        }
+
+        scope.launch {
+            try {
+                val song = musicRepository.getSongsByIds(listOf(songId)).first().firstOrNull()
+                if (song == null) {
+                    Timber.tag(TAG).w("PLAY_ITEM song not found: %s", songId)
+                    sendPlaybackResult(
+                        nodeId = sourceNodeId,
+                        requestId = command.requestId,
+                        action = command.action,
+                        songId = songId,
+                        success = false,
+                        error = "Song not found on phone",
+                    )
+                    return@launch
+                }
+
+                val resolvedItem = dualPlayerEngine.resolveMediaItem(MediaItemBuilder.build(song))
+                getOrBuildMediaController(
+                    onError = { error ->
+                        sendPlaybackResultAsync(
+                            nodeId = sourceNodeId,
+                            requestId = command.requestId,
+                            action = command.action,
+                            songId = songId,
+                            success = false,
+                            error = error.message ?: "Failed to connect to player",
+                        )
+                    }
+                ) { controller ->
+                    controller.setMediaItem(resolvedItem)
+                    controller.prepare()
+                    controller.play()
+                    sendPlaybackResultAsync(
+                        nodeId = sourceNodeId,
+                        requestId = command.requestId,
+                        action = command.action,
+                        songId = songId,
+                        success = true,
+                    )
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.tag(TAG).e(e, "Failed to handle PLAY_ITEM for songId=%s", songId)
+                sendPlaybackResult(
+                    nodeId = sourceNodeId,
+                    requestId = command.requestId,
+                    action = command.action,
+                    songId = songId,
+                    success = false,
+                    error = e.message ?: "Failed to play song on phone",
+                )
+            }
+        }
+    }
+
+    private fun handleQueueContextInsertion(command: WearPlaybackCommand, insertNext: Boolean) {
+        val songId = command.songId?.takeIf { it.isNotBlank() }
+        if (songId == null) {
+            Timber.tag(TAG).w("%s missing songId", command.action)
+            return
+        }
+
+        scope.launch {
+            try {
+                val song = musicRepository.getSongsByIds(listOf(songId)).first().firstOrNull()
+                    ?: command.contextType?.let { ctxType ->
+                        getSongsForContext(ctxType, command.contextId).firstOrNull { it.id == songId }
+                    }
+                if (song == null) {
+                    Timber.tag(TAG).w("%s song not found: %s", command.action, songId)
+                    return@launch
+                }
+
+                val resolvedItem = dualPlayerEngine.resolveMediaItem(MediaItemBuilder.build(song))
+                getOrBuildMediaController { controller ->
+                    if (controller.mediaItemCount == 0) {
+                        controller.setMediaItem(resolvedItem)
+                        controller.prepare()
+                        controller.play()
+                    } else if (insertNext) {
+                        val insertIndex = (controller.currentMediaItemIndex + 1)
+                            .coerceIn(0, controller.mediaItemCount)
+                        controller.addMediaItem(insertIndex, resolvedItem)
+                    } else {
+                        controller.addMediaItem(resolvedItem)
+                    }
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.tag(TAG).e(e, "Failed to handle %s for songId=%s", command.action, songId)
+            }
+        }
+    }
+
+    private fun handleToggleFavorite(command: WearPlaybackCommand, sourceNodeId: String) {
+        val targetSongId = command.songId?.takeIf { it.isNotBlank() }
+        if (targetSongId == null) {
+            getOrBuildMediaController(
+                onError = { error ->
+                    sendPlaybackResultAsync(
+                        nodeId = sourceNodeId,
+                        requestId = command.requestId,
+                        action = command.action,
+                        songId = null,
+                        success = false,
+                        error = error.message ?: "Failed to connect to player",
+                    )
+                }
+            ) { controller ->
+                val targetEnabled = command.targetEnabled
+                if (targetEnabled == null) {
+                    customCommandDispatcher(
+                        controller,
+                        MusicNotificationProvider.CUSTOM_COMMAND_LIKE,
+                        null,
+                    )
+                } else {
+                    customCommandDispatcher(
+                        controller,
+                        MusicNotificationProvider.CUSTOM_COMMAND_SET_FAVORITE_STATE,
+                    ) { args ->
+                        args.putBoolean(MusicNotificationProvider.EXTRA_FAVORITE_ENABLED, targetEnabled)
+                    }
+                }
+                sendPlaybackResultAsync(
+                    nodeId = sourceNodeId,
+                    requestId = command.requestId,
+                    action = command.action,
+                    songId = controller.currentMediaItem?.mediaId,
+                    success = true,
+                )
+            }
+            return
+        }
+
+        scope.launch {
+            try {
+                val resolvedFavoriteState = if (command.targetEnabled != null) {
+                    val desired = command.targetEnabled ?: false
+                    musicRepository.setFavoriteStatus(targetSongId, desired)
+                    desired
+                } else {
+                    musicRepository.toggleFavoriteStatus(targetSongId)
+                }
+
+                getOrBuildMediaController { controller ->
+                    if (controller.currentMediaItem?.mediaId == targetSongId) {
+                        customCommandDispatcher(
+                            controller,
+                            MusicNotificationProvider.CUSTOM_COMMAND_SET_FAVORITE_STATE,
+                        ) { args ->
+                            args.putBoolean(MusicNotificationProvider.EXTRA_FAVORITE_ENABLED, resolvedFavoriteState)
+                        }
+                    }
+                }
+
+                sendPlaybackResult(
+                    nodeId = sourceNodeId,
+                    requestId = command.requestId,
+                    action = command.action,
+                    songId = targetSongId,
+                    success = true,
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.tag(TAG).e(e, "Failed to handle TOGGLE_FAVORITE for songId=%s", targetSongId)
+                sendPlaybackResult(
+                    nodeId = sourceNodeId,
+                    requestId = command.requestId,
+                    action = command.action,
+                    songId = targetSongId,
+                    success = false,
+                    error = e.message ?: "Failed to update favorite state",
+                )
+            }
+        }
+    }
+
+    private fun sendPlaybackResultAsync(
+        nodeId: String,
+        requestId: String?,
+        action: String,
+        songId: String?,
+        success: Boolean,
+        error: String? = null,
+    ) {
+        if (requestId.isNullOrBlank()) return
+        scope.launch {
+            sendPlaybackResult(
+                nodeId = nodeId,
+                requestId = requestId,
+                action = action,
+                songId = songId,
+                success = success,
+                error = error,
+            )
+        }
+    }
+
+    private suspend fun sendPlaybackResult(
+        nodeId: String,
+        requestId: String?,
+        action: String,
+        songId: String?,
+        success: Boolean,
+        error: String? = null,
+    ) {
+        if (requestId.isNullOrBlank()) return
+        val result = WearPlaybackResult(
+            requestId = requestId,
+            action = action,
+            songId = songId,
+            success = success,
+            error = error,
+        )
+        runCatching {
+            sendMessageToNode(
+                nodeId = nodeId,
+                path = WearDataPaths.PLAYBACK_RESULT,
+                payload = json.encodeToString(result).toByteArray(Charsets.UTF_8),
+            )
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            Timber.tag(TAG).w(err, "Failed to send playback result for requestId=%s", requestId)
         }
     }
 
@@ -219,6 +529,7 @@ class WearCommandReceiver : WearableListenerService() {
                     )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.tag(TAG).e(e, "Failed to handle PLAY_FROM_CONTEXT")
             }
         }
@@ -277,6 +588,7 @@ class WearCommandReceiver : WearableListenerService() {
                 val items = getBrowseItems(request.browseType, request.contextId)
                 WearBrowseResponse(requestId = request.requestId, items = items)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.tag(TAG).e(e, "Failed to process browse request")
                 WearBrowseResponse(
                     requestId = request.requestId,
@@ -287,16 +599,16 @@ class WearCommandReceiver : WearableListenerService() {
             // Send response back to the watch
             try {
                 val responseBytes = json.encodeToString(response).toByteArray(Charsets.UTF_8)
-                val messageClient = Wearable.getMessageClient(this@WearCommandReceiver)
-                messageClient.sendMessage(
-                    messageEvent.sourceNodeId,
-                    WearDataPaths.BROWSE_RESPONSE,
-                    responseBytes
-                ).await()
+                sendMessageToNode(
+                    nodeId = messageEvent.sourceNodeId,
+                    path = WearDataPaths.BROWSE_RESPONSE,
+                    payload = responseBytes,
+                )
                 Timber.tag(TAG).d(
                     "Sent browse response: ${response.items.size} items for ${request.browseType}"
                 )
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.tag(TAG).e(e, "Failed to send browse response")
             }
         }
@@ -407,6 +719,7 @@ class WearCommandReceiver : WearableListenerService() {
             title = title,
             subtitle = displayArtist,
             type = WearLibraryItem.TYPE_SONG,
+            canSaveToWatch = isSongEligibleForWatchSave(this),
         )
     }
 
@@ -478,13 +791,17 @@ class WearCommandReceiver : WearableListenerService() {
 
         Timber.tag(TAG).d("Volume command: direction=${command.direction}, value=${command.value}")
 
-        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val audioManager = audioManagerProvider()
+        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(0)
 
         val absoluteValue = command.value
         if (absoluteValue != null) {
             // Set absolute volume (scaled from 0-100 to device range)
-            val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            val targetVolume = (absoluteValue * maxVolume / 100).coerceIn(0, maxVolume)
+            val targetVolume = if (maxVolume > 0) {
+                (absoluteValue.coerceIn(0, 100) * maxVolume / 100).coerceIn(0, maxVolume)
+            } else {
+                0
+            }
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
         } else {
             when (command.direction) {
@@ -498,8 +815,126 @@ class WearCommandReceiver : WearableListenerService() {
                     AudioManager.ADJUST_LOWER,
                     0
                 )
+                WearVolumeCommand.QUERY -> {
+                    // No volume mutation; fall through to emit current volume state.
+                }
             }
         }
+
+        val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            .coerceIn(0, maxVolume)
+        val volumeState = WearVolumeState(
+            level = currentVolume,
+            max = maxVolume,
+        )
+        scope.launch {
+            runCatching {
+                sendMessageToNode(
+                    nodeId = messageEvent.sourceNodeId,
+                    path = WearDataPaths.VOLUME_STATE,
+                    payload = json.encodeToString(volumeState).toByteArray(Charsets.UTF_8),
+                )
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Timber.tag(TAG).w(error, "Failed to send Wear volume state")
+            }
+        }
+    }
+
+    // ---- Watch library, transfer progress, and favorites sync ----
+
+    private fun handleWatchLibraryState(messageEvent: MessageEvent) {
+        val payloadJson = String(messageEvent.data, Charsets.UTF_8)
+        val state = try {
+            json.decodeFromString<WearLibraryState>(payloadJson)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Failed to parse watch library state")
+            return
+        }
+        transferStateStore.updateWatchSongIds(
+            nodeId = messageEvent.sourceNodeId,
+            songIds = state.songIds.toSet(),
+        )
+        Timber.tag(TAG).d(
+            "Updated watch library state for node=%s (%d songs)",
+            messageEvent.sourceNodeId,
+            state.songIds.size,
+        )
+    }
+
+    private fun handleTransferProgress(messageEvent: MessageEvent) {
+        val progressJson = String(messageEvent.data, Charsets.UTF_8)
+        val progress = try {
+            json.decodeFromString<WearTransferProgress>(progressJson)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Failed to parse transfer progress")
+            return
+        }
+
+        transferStateStore.markProgress(
+            requestId = progress.requestId,
+            songId = progress.songId,
+            bytesTransferred = progress.bytesTransferred,
+            totalBytes = progress.totalBytes,
+            status = progress.status,
+            error = progress.error,
+        )
+        if (
+            progress.status == WearTransferProgress.STATUS_COMPLETED ||
+            progress.error == WearTransferProgress.ERROR_ALREADY_ON_WATCH
+        ) {
+            transferStateStore.markSongPresentOnWatch(
+                nodeId = messageEvent.sourceNodeId,
+                songId = progress.songId,
+            )
+        }
+    }
+
+    private fun handleFavoritesSyncRequest(messageEvent: MessageEvent) {
+        val requestJson = String(messageEvent.data, Charsets.UTF_8)
+        val request = try {
+            json.decodeFromString<WearFavoriteSyncRequest>(requestJson)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Failed to parse favorites sync request")
+            return
+        }
+
+        scope.launch {
+            try {
+                val favoriteIds = musicRepository.getFavoriteSongIdsOnce()
+                val states = request.songIds
+                    .asSequence()
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .map { songId ->
+                        WearFavoriteStateEntry(
+                            songId = songId,
+                            isFavorite = songId in favoriteIds,
+                        )
+                    }
+                    .toList()
+                val response = WearFavoriteSyncResponse(states = states)
+                sendMessageToNode(
+                    nodeId = messageEvent.sourceNodeId,
+                    path = WearDataPaths.FAVORITES_SYNC_STATE,
+                    payload = json.encodeToString(response).toByteArray(Charsets.UTF_8),
+                )
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.tag(TAG).e(e, "Failed to handle favorites sync request")
+            }
+        }
+    }
+
+    private suspend fun sendMessageToNode(nodeId: String, path: String, payload: ByteArray) {
+        val overrideSender = messageSender
+        if (overrideSender != null) {
+            overrideSender(nodeId, path, payload)
+            return
+        }
+        Wearable.getMessageClient(this@WearCommandReceiver)
+            .sendMessage(nodeId, path, payload)
+            .await()
     }
 
     // ---- Transfer handling ----
@@ -719,11 +1154,26 @@ class WearCommandReceiver : WearableListenerService() {
     /**
      * Get existing MediaController or build a new one, then execute the action.
      */
-    private fun getOrBuildMediaController(action: (MediaController) -> Unit) {
+    @OptIn(UnstableApi::class)
+    private fun getOrBuildMediaController(
+        onError: ((Throwable) -> Unit)? = null,
+        action: (MediaController) -> Unit,
+    ) {
+        val overrideInvoker = controllerInvoker
+        if (overrideInvoker != null) {
+            overrideInvoker(action, onError)
+            return
+        }
         runOnMainThread {
             val existing = mediaController
             if (existing != null && existing.isConnected) {
-                action(existing)
+                try {
+                    action(existing)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Timber.tag(TAG).e(e, "Failed to execute action on connected MediaController")
+                    onError?.invoke(e)
+                }
                 return@runOnMainThread
             }
 
@@ -735,6 +1185,7 @@ class WearCommandReceiver : WearableListenerService() {
                             action(inFlight.get())
                         } catch (e: Exception) {
                             Timber.tag(TAG).e(e, "Failed to reuse pending MediaController")
+                            onError?.invoke(e)
                         }
                     },
                     ContextCompat.getMainExecutor(this)
@@ -758,6 +1209,7 @@ class WearCommandReceiver : WearableListenerService() {
                         action(controller)
                     } catch (e: Exception) {
                         Timber.tag(TAG).e(e, "Failed to build MediaController")
+                        onError?.invoke(e)
                     }
                 },
                 ContextCompat.getMainExecutor(this)

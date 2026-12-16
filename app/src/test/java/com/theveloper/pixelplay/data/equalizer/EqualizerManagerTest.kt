@@ -1,12 +1,15 @@
 package com.theveloper.pixelplay.data.equalizer
 
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -83,5 +86,86 @@ class EqualizerManagerTest {
             runCatching { verify(atLeast = 1) { eq.release() } }.isSuccess
         }
         assertTrue(releasedCount >= createdBySession.size - 1)
+    }
+
+    @Test
+    fun `invalidated native equalizer does not crash getBandFrequencies or restoreState`() = runTest {
+        val flakyEq = mockk<Equalizer>(relaxed = true).apply {
+            every { bandLevelRange } returns shortArrayOf(-1500, 1500)
+            every { numberOfBands } throws IllegalStateException("AudioEffect released")
+            every { enabled = any() } throws IllegalStateException("AudioEffect released")
+        }
+
+        val manager = EqualizerManager().apply {
+            equalizerFactory = { flakyEq }
+            bassBoostFactory = { throw UnsupportedOperationException("No BassBoost") }
+            virtualizerFactory = { throw UnsupportedOperationException("No Virtualizer") }
+            loudnessEnhancerFactory = { throw UnsupportedOperationException("No Loudness") }
+        }
+
+        manager.attachToAudioSession(30)
+
+        // getBandFrequencies must fall back cleanly instead of throwing IllegalStateException.
+        val frequencies = manager.getBandFrequencies()
+        assertTrue(frequencies.size == 10)
+
+        // restoreState must not crash even when native Equalizer throws on enabled / numberOfBands.
+        manager.restoreState(
+            enabled = true,
+            presetName = "rock",
+            customBands = List(10) { 2 },
+            bassBoostEnabled = false,
+            bassBoostStrength = 0,
+            virtualizerEnabled = false,
+            virtualizerStrength = 0,
+            loudnessEnabled = false,
+            loudnessStrength = 0
+        )
+        assertTrue(manager.isEnabled.value)
+    }
+
+    @Test
+    fun `concurrent release and effect setters serialize safely via effectHandleLock`() = runTest {
+        val eq = mockk<Equalizer>(relaxed = true).apply {
+            every { bandLevelRange } returns shortArrayOf(-1500, 1500)
+            every { numberOfBands } returns 5.toShort()
+        }
+        val loudness = mockk<LoudnessEnhancer>(relaxed = true)
+
+        val manager = EqualizerManager().apply {
+            equalizerFactory = { eq }
+            bassBoostFactory = { throw UnsupportedOperationException("No BassBoost") }
+            virtualizerFactory = { throw UnsupportedOperationException("No Virtualizer") }
+            loudnessEnhancerFactory = { loudness }
+        }
+
+        manager.setEnabled(true)
+        manager.setLoudnessEnhancerEnabled(true)
+        manager.attachToAudioSession(42)
+
+        withContext(Dispatchers.Default) {
+            val jobs = listOf(
+                async {
+                    repeat(50) {
+                        manager.setEnabled(true)
+                        manager.setLoudnessEnhancerEnabled(true)
+                        manager.setLoudnessEnhancerStrength(500)
+                        manager.setBassBoostEnabled(true)
+                        manager.setBassBoostStrength(400)
+                        manager.setVirtualizerEnabled(true)
+                        manager.setVirtualizerStrength(300)
+                    }
+                },
+                async {
+                    repeat(50) {
+                        manager.release()
+                    }
+                }
+            )
+            jobs.awaitAll()
+        }
+
+        manager.release()
+        assertFalse(manager.isAttached)
     }
 }

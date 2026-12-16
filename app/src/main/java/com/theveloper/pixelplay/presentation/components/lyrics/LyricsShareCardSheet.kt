@@ -16,6 +16,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,6 +79,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,9 +88,11 @@ import androidx.core.content.FileProvider
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,11 +101,11 @@ import java.io.FileOutputStream
 
 const val LYRICS_SHARE_MAX_LINES = 5
 
-enum class LyricsShareTemplate(val id: String, val label: String) {
-    ARTWORK("artwork", "Ảnh bìa"),
-    COLOR("color", "Bảng màu"),
-    DARK("dark", "Tối"),
-    LIGHT("light", "Sáng")
+enum class LyricsShareTemplate(val id: String, @StringRes val labelRes: Int) {
+    ARTWORK("artwork", R.string.lyrics_share_template_artwork),
+    COLOR("color", R.string.lyrics_share_template_color),
+    DARK("dark", R.string.lyrics_share_template_dark),
+    LIGHT("light", R.string.lyrics_share_template_light)
 }
 
 data class ShareableLyricLine(
@@ -214,6 +218,9 @@ fun LyricsShareCardSheet(
     }
 
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val brandPillText = stringResource(R.string.lyrics_share_brand_pill)
+    val maxLinesToastText = stringResource(R.string.lyrics_share_max_lines_toast, LYRICS_SHARE_MAX_LINES)
+    val exportFailedTemplate = stringResource(R.string.lyrics_share_export_failed, "%s")
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -239,19 +246,19 @@ fun LyricsShareCardSheet(
                     IconButton(onClick = onDismissRequest) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close"
+                            contentDescription = stringResource(R.string.common_close)
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                     Column {
                         Text(
-                            text = "Chia sẻ thẻ lời bài hát",
+                            text = stringResource(R.string.lyrics_share_card_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = GoogleSansRounded,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Chọn tối đa $LYRICS_SHARE_MAX_LINES câu lời để tạo thẻ",
+                            text = stringResource(R.string.lyrics_share_card_subtitle, LYRICS_SHARE_MAX_LINES),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -272,7 +279,8 @@ fun LyricsShareCardSheet(
                                         includeSublines = includeSublines,
                                         template = selectedTemplate,
                                         accentColorArgb = accentColor.toArgb(),
-                                        artworkBitmap = loadedArtworkBitmap
+                                        artworkBitmap = loadedArtworkBitmap,
+                                        brandPillText = brandPillText
                                     )
                                     val outFile = File(context.cacheDir, "pixelplay_lyrics_card.png")
                                     FileOutputStream(outFile).use { fos ->
@@ -283,9 +291,10 @@ fun LyricsShareCardSheet(
                                 }
                                 shareLyricsCardFile(context, file, songTitle, artistName)
                             } catch (e: Exception) {
+                                if (e is CancellationException) throw e
                                 Toast.makeText(
                                     context,
-                                    "Không thể xuất thẻ lời bài hát: ${e.message}",
+                                    exportFailedTemplate.replace("%s", e.message ?: ""),
                                     Toast.LENGTH_SHORT
                                 ).show()
                             } finally {
@@ -310,7 +319,7 @@ fun LyricsShareCardSheet(
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Chia sẻ")
+                    Text(stringResource(R.string.common_share))
                 }
             }
 
@@ -345,16 +354,19 @@ fun LyricsShareCardSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                items(LyricsShareTemplate.entries) { template ->
+                items(
+                    items = LyricsShareTemplate.entries,
+                    key = { it.id }
+                ) { template ->
                     FilterChip(
                         selected = selectedTemplate == template,
                         onClick = { selectedTemplate = template },
-                        label = { Text(template.label) },
+                        label = { Text(stringResource(template.labelRes)) },
                         shape = RoundedCornerShape(50)
                     )
                 }
                 if (hasAnySublines) {
-                    item {
+                    item(key = "sublines_toggle") {
                         FilterChip(
                             selected = includeSublines,
                             onClick = { includeSublines = !includeSublines },
@@ -365,7 +377,7 @@ fun LyricsShareCardSheet(
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
-                            label = { Text("Kèm dịch/phiên âm") },
+                            label = { Text(stringResource(R.string.lyrics_share_include_sublines)) },
                             shape = RoundedCornerShape(50)
                         )
                     }
@@ -382,7 +394,7 @@ fun LyricsShareCardSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Chọn câu lời",
+                        text = stringResource(R.string.lyrics_share_pick_lines),
                         style = MaterialTheme.typography.titleSmall,
                         fontFamily = GoogleSansRounded,
                         fontWeight = FontWeight.Bold
@@ -407,7 +419,7 @@ fun LyricsShareCardSheet(
 
                 if (selectedLineIndices.isNotEmpty()) {
                     TextButton(onClick = { selectedLineIndices.clear() }) {
-                        Text("Bỏ chọn hết")
+                        Text(stringResource(R.string.lyrics_share_clear_selection))
                     }
                 }
             }
@@ -451,7 +463,7 @@ fun LyricsShareCardSheet(
                                     Toast
                                         .makeText(
                                             context,
-                                            "Chỉ được chọn tối đa $LYRICS_SHARE_MAX_LINES câu lời",
+                                            maxLinesToastText,
                                             Toast.LENGTH_SHORT
                                         )
                                         .show()
@@ -698,7 +710,7 @@ private fun LyricsCardLivePreview(
                 // Selected Lyrics
                 if (selectedLines.isEmpty()) {
                     Text(
-                        text = "Chạm vào các câu lời bên dưới để thêm vào thẻ...",
+                        text = stringResource(R.string.lyrics_share_preview_empty_hint),
                         color = subColor,
                         fontSize = 9.sp,
                         fontFamily = GoogleSansRounded
@@ -753,7 +765,7 @@ private fun LyricsCardLivePreview(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "PixelPlay",
+                    text = stringResource(R.string.app_name),
                     color = fgColor.copy(alpha = 0.85f),
                     fontSize = 7.5.sp,
                     fontFamily = GoogleSansRounded,
@@ -775,7 +787,8 @@ private fun renderLyricsShareCardBitmap(
     includeSublines: Boolean,
     template: LyricsShareTemplate,
     accentColorArgb: Int,
-    artworkBitmap: Bitmap?
+    artworkBitmap: Bitmap?,
+    brandPillText: String
 ): Bitmap {
     val width = 1080
     val height = 1920
@@ -1008,7 +1021,7 @@ private fun renderLyricsShareCardBitmap(
     canvas.restoreToCount(clipSave)
 
     // 6. Draw Bottom Brand Pill ("♪ PixelPlay")
-    val pillText = "♪  PixelPlay"
+    val pillText = brandPillText
     val pillTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = fgColor
         textSize = 34f
@@ -1137,6 +1150,6 @@ private fun shareLyricsCardFile(
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     context.startActivity(
-        Intent.createChooser(shareIntent, "Chia sẻ thẻ lời bài hát")
+        Intent.createChooser(shareIntent, context.getString(R.string.lyrics_share_card_title))
     )
 }

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PixelPlayer</string>
+    <string name="app_tagline">Trình phát nhạc</string>
+
+    <!-- Navigation Bar Labels -->
+    <string name="nav_bar_home">Trang chủ</string>
+    <string name="nav_bar_search">Tìm kiếm</string>
+    <string name="nav_bar_library">Thư viện</string>
+
+    <!-- Common Text & Labels -->
+    <string name="common_back">Quay lại</string>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_dismiss">Đóng</string>
+    <string name="common_error">Lỗi</string>
+    <string name="common_search">Tìm kiếm</string>
+    <string name="common_clear_search">Xóa tìm kiếm</string>
+    <string name="common_all">Tất cả</string>
+    <string name="common_confirm">Xác nhận</string>
+    <string name="common_saved">Đã lưu!</string>
+    <string name="common_selected">Đã chọn</string>
+    <string name="common_select_all">Chọn tất cả</string>
+    <string name="common_clear">Xóa</string>
+    <string name="common_error_unknown">Lỗi không xác định</string>
+    <string name="common_save">Lưu</string>
+    <string name="common_done">Xong</string>
+    <string name="common_reset">Đặt lại</string>
+    <string name="common_apply">Áp dụng</string>
+    <string name="common_shuffle">Trộn bài</string>
+    <string name="common_copy">Sao chép</string>
+    <string name="common_share">Chia sẻ</string>
+    <string name="common_undo">Hoàn tác</string>
+    <string name="common_import">Nhập</string>
+    <string name="common_delete">Xóa</string>
+    <string name="common_export">Xuất</string>
+    <string name="common_settings">Cài đặt</string>
+    <string name="common_close">Đóng</string>
+
+    <!-- Network & Offline State -->
+    <string name="no_internet_dialog_title">Không có kết nối Internet</string>
+    <string name="no_internet_dialog_message">Nội dung này cần có kết nối mạng. Vui lòng kiểm tra lại cài đặt mạng rồi thử lại.</string>
+    <string name="offline_screen_title">Bạn đang ngoại tuyến</string>
+    <string name="offline_screen_message">Vui lòng kiểm tra kết nối Internet và thử lại để truy cập nội dung này.</string>
+    <string name="auth_web_retry_action">Thử lại</string>
+</resources>

@@ -15,6 +15,10 @@ import com.theveloper.pixelplay.data.playlist.M3uManager
 import com.theveloper.pixelplay.data.preferences.PlaylistPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -32,7 +36,6 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.Build
 import android.provider.MediaStore
-import com.theveloper.pixelplay.data.preferences.TelegramTopicDisplayMode
 import com.theveloper.pixelplay.data.ai.AiPlaylistGenerator
 import com.theveloper.pixelplay.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,8 +48,6 @@ import javax.inject.Inject
 
 data class PlaylistUiState(
     val playlists: List<Playlist> = emptyList(),
-    val showTelegramCloudPlaylists: Boolean = true,
-    val telegramTopicDisplayMode: TelegramTopicDisplayMode = TelegramTopicDisplayMode.CHANNELS_AND_TOPICS,
     val currentPlaylistSongs: List<Song> = emptyList(),
     val currentPlaylistDetails: Playlist? = null,
     val isLoading: Boolean = false,
@@ -87,6 +88,9 @@ class PlaylistViewModel @Inject constructor(
     )
     val playlistCreationEvent: SharedFlow<Boolean> = _playlistCreationEvent.asSharedFlow()
 
+    private var loadPlaylistDetailsJob: Job? = null
+    private val playlistMutationMutex = Mutex()
+
     companion object {
         const val FOLDER_PLAYLIST_PREFIX = "folder_playlist:"
         private const val MANUAL_ORDER_MODE = "manual"
@@ -109,8 +113,6 @@ class PlaylistViewModel @Inject constructor(
 
     init {
         loadPlaylistsAndInitialSortOption()
-        observeTelegramCloudPlaylistVisibility()
-        observeTelegramTopicDisplayMode()
         observePlaylistOrderModes()
     }
 
@@ -152,31 +154,9 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    private fun observeTelegramCloudPlaylistVisibility() {
-        viewModelScope.launch {
-            playlistPreferencesRepository.showTelegramCloudPlaylistsFlow.collect { show ->
-                _uiState.update { it.copy(showTelegramCloudPlaylists = show) }
-            }
-        }
-    }
-
-    private fun observeTelegramTopicDisplayMode() {
-        viewModelScope.launch {
-            playlistPreferencesRepository.telegramTopicDisplayModeFlow.collect { mode ->
-                _uiState.update { it.copy(telegramTopicDisplayMode = mode) }
-            }
-        }
-    }
-
-    fun setTelegramTopicDisplayMode(mode: TelegramTopicDisplayMode) { // Simplified
-        _uiState.update { it.copy(telegramTopicDisplayMode = mode) }
-        viewModelScope.launch {
-            playlistPreferencesRepository.setTelegramTopicDisplayMode(mode)
-        }
-    }
-
     fun loadPlaylistDetails(playlistId: String) {
-        viewModelScope.launch {
+        loadPlaylistDetailsJob?.cancel()
+        loadPlaylistDetailsJob = viewModelScope.launch {
             val shouldKeepExisting = _uiState.value.currentPlaylistDetails?.id == playlistId
             _uiState.update {
                 it.copy(
@@ -273,6 +253,7 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("PlaylistVM", "Error loading playlist details for id $playlistId", e)
                 _uiState.update {
                     it.copy(
@@ -547,14 +528,17 @@ class PlaylistViewModel @Inject constructor(
     fun exportM3u(playlist: Playlist, uri: Uri, context: android.content.Context) {
         viewModelScope.launch {
             try {
-                val songs = musicRepository.getSongsByIds(playlist.songIds).first()
-                val m3uContent = m3uManager.generateM3u(playlist, songs)
-                context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                    OutputStreamWriter(outputStream).use { writer ->
-                        writer.write(m3uContent)
+                withContext(Dispatchers.IO) {
+                    val songs = musicRepository.getSongsByIds(playlist.songIds).first()
+                    val m3uContent = m3uManager.generateM3u(playlist, songs)
+                    context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        OutputStreamWriter(outputStream).use { writer ->
+                            writer.write(m3uContent)
+                        }
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("PlaylistViewModel", "Error exporting M3U", e)
             }
         }
@@ -690,10 +674,35 @@ class PlaylistViewModel @Inject constructor(
     fun removeSongFromPlaylist(playlistId: String, songIdToRemove: String) {
         if (isFolderPlaylistId(playlistId)) return
         viewModelScope.launch {
-            playlistPreferencesRepository.removeSongFromPlaylist(playlistId, songIdToRemove)
-            if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
-                _uiState.update {
-                    it.copy(currentPlaylistSongs = it.currentPlaylistSongs.filterNot { s -> s.id == songIdToRemove })
+            playlistMutationMutex.withLock {
+                playlistPreferencesRepository.removeSongFromPlaylist(playlistId, songIdToRemove)
+                if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
+                    _uiState.update {
+                        it.copy(currentPlaylistSongs = it.currentPlaylistSongs.filterNot { s -> s.id == songIdToRemove })
+                    }
+                }
+            }
+        }
+    }
+
+    fun removeSongFromPlaylistAt(playlistId: String, index: Int, songIdToRemove: String) {
+        if (isFolderPlaylistId(playlistId)) return
+        viewModelScope.launch {
+            playlistMutationMutex.withLock {
+                playlistPreferencesRepository.removeSongFromPlaylistAt(playlistId, index, songIdToRemove)
+                if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
+                    _uiState.update { state ->
+                        val updatedSongs = state.currentPlaylistSongs.toMutableList()
+                        if (updatedSongs.getOrNull(index)?.id == songIdToRemove) {
+                            updatedSongs.removeAt(index)
+                        } else {
+                            val fallbackIndex = updatedSongs.indexOfFirst { it.id == songIdToRemove }
+                            if (fallbackIndex >= 0) {
+                                updatedSongs.removeAt(fallbackIndex)
+                            }
+                        }
+                        state.copy(currentPlaylistSongs = updatedSongs)
+                    }
                 }
             }
         }
@@ -702,23 +711,25 @@ class PlaylistViewModel @Inject constructor(
     fun reorderSongsInPlaylist(playlistId: String, fromIndex: Int, toIndex: Int) {
         if (isFolderPlaylistId(playlistId)) return
         viewModelScope.launch {
-            val currentSongs = _uiState.value.currentPlaylistSongs.toMutableList()
-            if (fromIndex in currentSongs.indices && toIndex in currentSongs.indices) {
-                val item = currentSongs.removeAt(fromIndex)
-                currentSongs.add(toIndex, item)
-                val newSongOrderIds = currentSongs.map { it.id }
-                playlistPreferencesRepository.reorderSongsInPlaylist(playlistId, newSongOrderIds)
-                playlistPreferencesRepository.setPlaylistSongOrderMode(
-                    playlistId,
-                    MANUAL_ORDER_MODE
-                )
-                _uiState.update {
-                    val updatedModes = it.playlistOrderModes + (playlistId to PlaylistSongsOrderMode.Manual)
-                    it.copy(
-                        currentPlaylistSongs = currentSongs,
-                        playlistSongsOrderMode = PlaylistSongsOrderMode.Manual,
-                        playlistOrderModes = updatedModes
+            playlistMutationMutex.withLock {
+                val currentSongs = _uiState.value.currentPlaylistSongs.toMutableList()
+                if (fromIndex in currentSongs.indices && toIndex in currentSongs.indices) {
+                    val item = currentSongs.removeAt(fromIndex)
+                    currentSongs.add(toIndex, item)
+                    val newSongOrderIds = currentSongs.map { it.id }
+                    playlistPreferencesRepository.reorderSongsInPlaylist(playlistId, newSongOrderIds)
+                    playlistPreferencesRepository.setPlaylistSongOrderMode(
+                        playlistId,
+                        MANUAL_ORDER_MODE
                     )
+                    _uiState.update {
+                        val updatedModes = it.playlistOrderModes + (playlistId to PlaylistSongsOrderMode.Manual)
+                        it.copy(
+                            currentPlaylistSongs = currentSongs,
+                            playlistSongsOrderMode = PlaylistSongsOrderMode.Manual,
+                            playlistOrderModes = updatedModes
+                        )
+                    }
                 }
             }
         }
@@ -739,15 +750,6 @@ class PlaylistViewModel @Inject constructor(
 
         viewModelScope.launch {
             playlistPreferencesRepository.setPlaylistsSortOption(sortOption.storageKey)
-        }
-    }
-
-    fun setShowTelegramCloudPlaylists(show: Boolean) {
-        if (_uiState.value.showTelegramCloudPlaylists == show) return
-
-        _uiState.update { it.copy(showTelegramCloudPlaylists = show) }
-        viewModelScope.launch {
-            playlistPreferencesRepository.setShowTelegramCloudPlaylists(show)
         }
     }
 
@@ -1022,11 +1024,14 @@ class PlaylistViewModel @Inject constructor(
     suspend fun getPlaylistsWithSongs(playlistIds: List<String>): List<Pair<Playlist, List<Song>>> {
         return try {
             val selectedPlaylists = _uiState.value.playlists.filter { it.id in playlistIds }
-            selectedPlaylists.map { playlist ->
-                val songs = musicRepository.getSongsByIds(playlist.songIds).first()
-                playlist to songs
+            withContext(Dispatchers.IO) {
+                selectedPlaylists.map { playlist ->
+                    val songs = musicRepository.getSongsByIds(playlist.songIds).first()
+                    playlist to songs
+                }
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e("PlaylistViewModel", "Error getting playlists with songs", e)
             emptyList()
         }
@@ -1053,50 +1058,46 @@ class PlaylistViewModel @Inject constructor(
                     return@launch
                 }
 
-                val shareFile: File
-                val shareFileName: String
-                val shareMimeType: String
+                val (shareFile, shareFileName, shareMimeType) = withContext(Dispatchers.IO) {
+                    if (playlistsWithSongs.size == 1) {
+                        // Single playlist: share M3U file directly
+                        val (playlist, songs) = playlistsWithSongs.first()
+                        val m3uContent = m3uManager.generateM3u(playlist, songs)
+                        val sanitizedName = sanitizeFileName(playlist.name)
+                        val fileName = "$sanitizedName.m3u"
+                        val file = File(context.cacheDir, fileName)
+                        file.writeText(m3uContent)
+                        Log.d("PlaylistViewModel", "Created M3U file: ${file.absolutePath}, size: ${file.length()} bytes")
+                        Triple(file, fileName, "audio/mpegurl")
+                    } else {
+                        // Multiple playlists: create ZIP file
+                        val firstPlaylistName = sanitizeFileName(playlistsWithSongs.first().first.name)
+                        val zipFileName = "Playlists_${firstPlaylistName}_and_${playlistsWithSongs.size - 1}_more.zip"
+                        val file = File(context.cacheDir, zipFileName)
+                        FileOutputStream(file).use { outputStream ->
+                            java.util.zip.ZipOutputStream(outputStream).use { zipOut ->
+                                val usedNames = mutableSetOf<String>()
+                                playlistsWithSongs.forEach { (playlist, songs) ->
+                                    val m3uContent = m3uManager.generateM3u(playlist, songs)
+                                    val baseName = sanitizeFileName(playlist.name)
+                                    var entryName = "$baseName.m3u"
+                                    var counter = 1
+                                    while (usedNames.contains(entryName)) {
+                                        entryName = "${baseName}_$counter.m3u"
+                                        counter++
+                                    }
+                                    usedNames.add(entryName)
 
-                if (playlistsWithSongs.size == 1) {
-                    // Single playlist: share M3U file directly
-                    val (playlist, songs) = playlistsWithSongs.first()
-                    val m3uContent = m3uManager.generateM3u(playlist, songs)
-                    val sanitizedName = sanitizeFileName(playlist.name)
-                    shareFileName = "$sanitizedName.m3u"
-                    shareFile = File(context.cacheDir, shareFileName)
-                    shareFile.writeText(m3uContent)
-                    shareMimeType = "audio/mpegurl"
-                    Log.d("PlaylistViewModel", "Created M3U file: ${shareFile.absolutePath}, size: ${shareFile.length()} bytes")
-                } else {
-                    // Multiple playlists: create ZIP file
-                    val firstPlaylistName = sanitizeFileName(playlistsWithSongs.first().first.name)
-                    val zipFileName = "Playlists_${firstPlaylistName}_and_${playlistsWithSongs.size - 1}_more.zip"
-                    shareFile = File(context.cacheDir, zipFileName)
-                    val outputStream = FileOutputStream(shareFile)
-
-                    java.util.zip.ZipOutputStream(outputStream).use { zipOut ->
-                        val usedNames = mutableSetOf<String>()
-                        playlistsWithSongs.forEach { (playlist, songs) ->
-                            val m3uContent = m3uManager.generateM3u(playlist, songs)
-                            val baseName = sanitizeFileName(playlist.name)
-                            var entryName = "$baseName.m3u"
-                            var counter = 1
-                            while (usedNames.contains(entryName)) {
-                                entryName = "${baseName}_$counter.m3u"
-                                counter++
+                                    val entry = java.util.zip.ZipEntry(entryName)
+                                    zipOut.putNextEntry(entry)
+                                    zipOut.write(m3uContent.toByteArray())
+                                    zipOut.closeEntry()
+                                }
                             }
-                            usedNames.add(entryName)
-
-                            val entry = java.util.zip.ZipEntry(entryName)
-                            zipOut.putNextEntry(entry)
-                            zipOut.write(m3uContent.toByteArray())
-                            zipOut.closeEntry()
                         }
+                        Log.d("PlaylistViewModel", "Created ZIP file: ${file.absolutePath}, size: ${file.length()} bytes")
+                        Triple(file, zipFileName, "application/zip")
                     }
-
-                    shareFileName = zipFileName
-                    shareMimeType = "application/zip"
-                    Log.d("PlaylistViewModel", "Created ZIP file: ${shareFile.absolutePath}, size: ${shareFile.length()} bytes")
                 }
 
                 // Share the file
@@ -1119,6 +1120,7 @@ class PlaylistViewModel @Inject constructor(
                 Toast.makeText(context, sharingMsg, Toast.LENGTH_SHORT).show()
 
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("PlaylistViewModel", "Error sharing playlists", e)
                 Toast.makeText(context, context.getString(R.string.playlist_view_model_share_failed, e.message ?: ""), Toast.LENGTH_LONG).show()
             }
@@ -1182,16 +1184,6 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 Log.d("PlaylistViewModel", "Starting export of ${playlistIds.size} playlists")
-                val musicDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC)
-                if (!musicDir.exists()) {
-                    musicDir.mkdirs()
-                }
-
-                val exportDir = File(musicDir, "PixelPlayer Exports")
-                if (!exportDir.exists()) {
-                    exportDir.mkdirs()
-                }
-
                 val playlistsWithSongs = getPlaylistsWithSongs(playlistIds)
                 if (playlistsWithSongs.isEmpty()) {
                     Log.w("PlaylistViewModel", "No playlists found to export")
@@ -1199,17 +1191,30 @@ class PlaylistViewModel @Inject constructor(
                     return@launch
                 }
 
-                playlistsWithSongs.forEach { (playlist, songs) ->
-                    val m3uContent = m3uManager.generateM3u(playlist, songs)
-                    val baseName = sanitizeFileName(playlist.name)
-                    var file = File(exportDir, "$baseName.m3u")
-                    var counter = 1
-                    while (file.exists()) {
-                        file = File(exportDir, "${baseName}_$counter.m3u")
-                        counter++
+                val exportDir = withContext(Dispatchers.IO) {
+                    val musicDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC)
+                    if (!musicDir.exists()) {
+                        musicDir.mkdirs()
                     }
-                    file.writeText(m3uContent)
-                    Log.d("PlaylistViewModel", "Exported playlist '${playlist.name}' to ${file.absolutePath}")
+
+                    val targetDir = File(musicDir, "PixelPlayer Exports")
+                    if (!targetDir.exists()) {
+                        targetDir.mkdirs()
+                    }
+
+                    playlistsWithSongs.forEach { (playlist, songs) ->
+                        val m3uContent = m3uManager.generateM3u(playlist, songs)
+                        val baseName = sanitizeFileName(playlist.name)
+                        var file = File(targetDir, "$baseName.m3u")
+                        var counter = 1
+                        while (file.exists()) {
+                            file = File(targetDir, "${baseName}_$counter.m3u")
+                            counter++
+                        }
+                        file.writeText(m3uContent)
+                        Log.d("PlaylistViewModel", "Exported playlist '${playlist.name}' to ${file.absolutePath}")
+                    }
+                    targetDir
                 }
 
                 Log.d("PlaylistViewModel", "Successfully exported ${playlistIds.size} playlists to $exportDir")
@@ -1219,6 +1224,7 @@ class PlaylistViewModel @Inject constructor(
                 Toast.makeText(context, exportedMsg, Toast.LENGTH_SHORT).show()
 
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e("PlaylistViewModel", "Error exporting playlists", e)
                 Toast.makeText(context, context.getString(R.string.playlist_view_model_export_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
             }

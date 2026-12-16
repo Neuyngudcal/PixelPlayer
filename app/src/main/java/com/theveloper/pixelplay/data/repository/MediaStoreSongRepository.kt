@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.filter
 import androidx.paging.map
 import com.theveloper.pixelplay.data.database.MusicDao
 import com.theveloper.pixelplay.data.database.FavoritesDao
@@ -502,19 +503,27 @@ class MediaStoreSongRepository @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getPaginatedSongs(sortOption: com.theveloper.pixelplay.data.model.SortOption, storageFilter: com.theveloper.pixelplay.data.model.StorageFilter): Flow<PagingData<Song>> {
         return directoryFilterFlow.flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+            val filterInMemory = applyDirectoryFilter &&
+                allowedParentDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT
+            val allowedDirSet = if (filterInMemory) allowedParentDirs.toHashSet() else emptySet()
             androidx.paging.Pager(
                 config = defaultPagingConfig,
                 pagingSourceFactory = {
                     musicDao.getSongsPaginated(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
+                        allowedParentDirs = if (filterInMemory) emptyList() else allowedParentDirs,
+                        applyDirectoryFilter = applyDirectoryFilter && !filterInMemory,
                         sortOrder = sortOption.storageKey,
                         filterMode = storageFilter.value
                     )
                 }
-            ).flow
-        }.map { pagingData ->
-            pagingData.map { entity -> entity.toSong() }
+            ).flow.map { pagingData ->
+                val filtered = if (filterInMemory) {
+                    pagingData.filter { entity -> entity.id < 0 || entity.parentDirectoryPath in allowedDirSet }
+                } else {
+                    pagingData
+                }
+                filtered.map { entity -> entity.toSong() }
+            }
         }
     }
 
@@ -524,19 +533,27 @@ class MediaStoreSongRepository @Inject constructor(
         storageFilter: com.theveloper.pixelplay.data.model.StorageFilter
     ): Flow<PagingData<Song>> {
         return directoryFilterFlow.flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+            val filterInMemory = applyDirectoryFilter &&
+                allowedParentDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT
+            val allowedDirSet = if (filterInMemory) allowedParentDirs.toHashSet() else emptySet()
             androidx.paging.Pager(
                 config = defaultPagingConfig,
                 pagingSourceFactory = {
                     musicDao.getFavoriteSongsPaginated(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
+                        allowedParentDirs = if (filterInMemory) emptyList() else allowedParentDirs,
+                        applyDirectoryFilter = applyDirectoryFilter && !filterInMemory,
                         sortOrder = sortOption.storageKey,
                         filterMode = storageFilter.value
                     )
                 }
-            ).flow
-        }.map { pagingData ->
-            pagingData.map { entity -> entity.toSong().copy(isFavorite = true) }
+            ).flow.map { pagingData ->
+                val filtered = if (filterInMemory) {
+                    pagingData.filter { entity -> entity.id < 0 || entity.parentDirectoryPath in allowedDirSet }
+                } else {
+                    pagingData
+                }
+                filtered.map { entity -> entity.toSong().copy(isFavorite = true) }
+            }
         }
     }
 
@@ -547,12 +564,20 @@ class MediaStoreSongRepository @Inject constructor(
         val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
         val (allowedParentDirs, applyDirectoryFilter) =
             computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getFavoriteSongsList(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
+        val filterInMemory = applyDirectoryFilter &&
+            allowedParentDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT
+        val entities = musicDao.getFavoriteSongsList(
+            allowedParentDirs = if (filterInMemory) emptyList() else allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter && !filterInMemory,
             filterMode = storageFilter.value
         )
-            .map { entity -> entity.toSong().copy(isFavorite = true) }
+        val filtered = if (filterInMemory) {
+            val allowedDirSet = allowedParentDirs.toHashSet()
+            entities.filter { it.id < 0 || it.parentDirectoryPath in allowedDirSet }
+        } else {
+            entities
+        }
+        filtered.map { entity -> entity.toSong().copy(isFavorite = true) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -560,11 +585,18 @@ class MediaStoreSongRepository @Inject constructor(
         storageFilter: com.theveloper.pixelplay.data.model.StorageFilter
     ): Flow<Int> {
         return directoryFilterFlow.flatMapLatest { (allowedDirs, applyFilter) ->
-            musicDao.getFavoriteSongCount(
-                allowedParentDirs = allowedDirs,
-                applyDirectoryFilter = applyFilter,
-                filterMode = storageFilter.value
-            )
+            if (applyFilter && allowedDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT) {
+                val allowedDirSet = allowedDirs.toHashSet()
+                musicDao.getFavoriteSongsFlowRaw(filterMode = storageFilter.value).map { entities ->
+                    entities.count { it.id < 0 || it.parentDirectoryPath in allowedDirSet }
+                }
+            } else {
+                musicDao.getFavoriteSongCount(
+                    allowedParentDirs = allowedDirs,
+                    applyDirectoryFilter = applyFilter,
+                    filterMode = storageFilter.value
+                )
+            }
         }
     }
 }

@@ -16,8 +16,6 @@ import com.kyant.taglib.TagLib
 import com.theveloper.pixelplay.data.database.ArtistEntity
 import com.theveloper.pixelplay.data.database.MusicDao
 import com.theveloper.pixelplay.data.database.SongArtistCrossRef
-import com.theveloper.pixelplay.data.database.TelegramDao // Added
-import com.theveloper.pixelplay.data.database.TelegramSongEntity // Added
 import com.theveloper.pixelplay.data.database.serializeArtistRefs
 import com.theveloper.pixelplay.data.model.ArtistRef
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
@@ -86,7 +84,6 @@ private sealed interface ReplayGainUpdate {
 class SongMetadataEditor(
     private val context: Context,
     private val musicDao: MusicDao,
-    private val telegramDao: TelegramDao, // Added
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
 
@@ -286,14 +283,9 @@ class SongMetadataEditor(
                 )
             }
 
-            val isTelegramSong = songId < 0
-            val filePath = if (isTelegramSong) {
-                musicDao.getSongById(songId).first()?.filePath
-            } else {
-                getFilePathFromMediaStore(songId)
-            }
+            val filePath = getFilePathFromMediaStore(songId)
 
-            if (filePath.isNullOrBlank() && !isTelegramSong) {
+            if (filePath.isNullOrBlank()) {
                 Timber.tag(TAG).e("Could not get file path for songId: $songId")
                 return@withContext SongMetadataEditResult(
                     success = false,
@@ -306,7 +298,7 @@ class SongMetadataEditor(
             // Write permission is now handled upstream via MediaStore.createWriteRequest()
             // before this method is called. No File.canWrite() check needed.
 
-            val finalFilePath = filePath ?: ""
+            val finalFilePath = filePath
             val extension = finalFilePath.substringAfterLast('.', "").lowercase(Locale.ROOT)
             val detectedContainer = if (finalFilePath.isNotBlank() && File(finalFilePath).exists()) {
                 detectContainerFormat(finalFilePath)
@@ -417,14 +409,8 @@ class SongMetadataEditor(
             }
 
             val fileUpdateSuccess = if (!fileExists) {
-                if (isTelegramSong) {
-                    Timber.tag(TAG)
-                        .w("METADATA_EDIT: Telegram file not found (streaming?). Skipping file tags, updating DB only.")
-                    true
-                } else {
-                    Timber.tag(TAG).e("METADATA_EDIT: File does not exist: $finalFilePath")
-                    false
-                }
+                Timber.tag(TAG).e("METADATA_EDIT: File does not exist: $finalFilePath")
+                false
             } else {
                 val tempFile = File(
                     context.cacheDir,
@@ -449,17 +435,22 @@ class SongMetadataEditor(
                                 writeBackSuccess = true
                                 Timber.tag(TAG).d("Successfully wrote metadata directly to raw file path")
                             } else {
-                                val uri = if (!isTelegramSong) MediaStorePermissionHelper.getMediaStoreUri(context, songId) else null
+                                val uri = MediaStorePermissionHelper.getMediaStoreUri(context, songId)
                                 if (uri != null) {
-                                    context.contentResolver.openFileDescriptor(uri, "rwt")?.use { pfd ->
-                                        FileOutputStream(pfd.fileDescriptor).use { output ->
-                                            tempFile.inputStream().use { input ->
-                                                input.copyTo(output)
+                                    val pfd = context.contentResolver.openFileDescriptor(uri, "rwt")
+                                    if (pfd != null) {
+                                        pfd.use { descriptor ->
+                                            FileOutputStream(descriptor.fileDescriptor).use { output ->
+                                                tempFile.inputStream().use { input ->
+                                                    input.copyTo(output)
+                                                }
                                             }
                                         }
+                                        writeBackSuccess = true
+                                        Timber.tag(TAG).d("Successfully wrote metadata via ContentResolver (rwt)")
+                                    } else {
+                                        Timber.tag(TAG).e("Cannot write back: ContentResolver.openFileDescriptor returned null for $uri")
                                     }
-                                    writeBackSuccess = true
-                                    Timber.tag(TAG).d("Successfully wrote metadata via ContentResolver (rwt)")
                                 } else {
                                     Timber.tag(TAG).e("Cannot write back: file is not writeable and no MediaStore URI resolved")
                                 }
@@ -491,34 +482,18 @@ class SongMetadataEditor(
                 )
             }
 
-            if (isTelegramSong) {
-                val songEntity = musicDao.getSongById(songId).first()
-                if (songEntity?.telegramChatId != null && songEntity.telegramFileId != null) {
-                    val telegramId = "${songEntity.telegramChatId}_${songEntity.telegramFileId}"
-                    val telegramSong = telegramDao.getSongsByIds(listOf(telegramId)).first().firstOrNull()
-                    if (telegramSong != null) {
-                        val updatedTelegramSong = telegramSong.copy(
-                            title = newTitle,
-                            artist = newArtist,
-                        )
-                        telegramDao.insertSongs(listOf(updatedTelegramSong))
-                        Timber.d("Updated TelegramDao for song: $telegramId")
-                    }
-                }
-            } else {
-                val mediaStoreSuccess = updateMediaStoreMetadata(
-                    songId = songId,
-                    title = newTitle,
-                    artist = newArtist,
-                    album = newAlbum,
-                    albumArtist = newAlbumArtist,
-                    genre = trimmedGenre,
-                    trackNumber = newTrackNumber,
-                    discNumber = newDiscNumber
-                )
-                if (!mediaStoreSuccess) {
-                    Timber.w("MediaStore update failed, but file was updated for songId: $songId")
-                }
+            val mediaStoreSuccess = updateMediaStoreMetadata(
+                songId = songId,
+                title = newTitle,
+                artist = newArtist,
+                album = newAlbum,
+                albumArtist = newAlbumArtist,
+                genre = trimmedGenre,
+                trackNumber = newTrackNumber,
+                discNumber = newDiscNumber
+            )
+            if (!mediaStoreSuccess) {
+                Timber.w("MediaStore update failed, but file was updated for songId: $songId")
             }
 
             var storedCoverArtUri: String? = null
@@ -1376,6 +1351,7 @@ data class CoverArtUpdate(
 
         if (!bytes.contentEquals(other.bytes)) return false
         if (mimeType != other.mimeType) return false
+        if (isDeletion != other.isDeletion) return false
 
         return true
     }
@@ -1383,6 +1359,7 @@ data class CoverArtUpdate(
     override fun hashCode(): Int {
         var result = bytes.contentHashCode()
         result = 31 * result + mimeType.hashCode()
+        result = 31 * result + isDeletion.hashCode()
         return result
     }
 }

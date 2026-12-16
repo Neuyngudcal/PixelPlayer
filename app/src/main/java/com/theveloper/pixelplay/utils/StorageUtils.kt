@@ -49,7 +49,7 @@ object StorageUtils {
 
             val path = getVolumePath(volume) ?: continue
 
-            val storageType = determineStorageType(volume)
+            val storageType = determineStorageType(context, volume)
             val displayName = when (storageType) {
                 StorageType.INTERNAL -> "Internal Storage"
                 StorageType.SD_CARD -> "SD Card"
@@ -95,7 +95,7 @@ object StorageUtils {
     /**
      * Determine the storage type based on StorageVolume properties
      */
-    private fun determineStorageType(volume: StorageVolume): StorageType {
+    internal fun determineStorageType(context: Context, volume: StorageVolume): StorageType {
         // Primary storage is always internal
         if (volume.isPrimary) {
             return StorageType.INTERNAL
@@ -108,7 +108,7 @@ object StorageUtils {
 
         // Try to determine if it's SD card or USB
         // SD cards typically have specific descriptions or are emulated
-        val description = volume.getDescription(null)?.lowercase() ?: ""
+        val description = volume.getDescription(context)?.lowercase() ?: ""
         
         return when {
             description.contains("usb") -> StorageType.USB

@@ -6,14 +6,18 @@ import android.graphics.Color as AndroidColor
 import android.media.AudioManager
 import android.net.Uri
 import androidx.core.graphics.ColorUtils
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.android.gms.wearable.Asset
+import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.material.color.utilities.Hct
 import com.theveloper.pixelplay.data.preferences.dataStore
 import com.theveloper.pixelplay.data.model.PlayerInfo
+import com.theveloper.pixelplay.data.stream.CloudStreamSecurity
 import com.theveloper.pixelplay.shared.WearDataPaths
 import com.theveloper.pixelplay.shared.WearLyrics
 import com.theveloper.pixelplay.shared.WearPlayerState
@@ -21,11 +25,15 @@ import com.theveloper.pixelplay.shared.WearSyncedLyricLine
 import com.theveloper.pixelplay.shared.WearThemePalette
 import com.theveloper.pixelplay.utils.AlbumArtUtils
 import com.theveloper.pixelplay.utils.ArtworkTransportSanitizer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -40,15 +48,32 @@ import javax.inject.Singleton
  * Album art is sent as a bounded-size JPEG Asset for full-screen quality on watch.
  */
 @Singleton
-class WearStatePublisher @Inject constructor(
+class WearStatePublisher internal constructor(
     private val application: Application,
+    ioDispatcher: CoroutineDispatcher,
+    private val connectionFactory: (URL) -> HttpURLConnection?,
+    private val dataClientProvider: () -> DataClient,
+    private val audioManagerProvider: () -> AudioManager,
+    private val preferencesProvider: suspend () -> Preferences,
 ) {
-    private val dataClient by lazy { Wearable.getDataClient(application) }
-    private val audioManager by lazy {
-        application.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    constructor(application: Application) : this(
+        application = application,
+        ioDispatcher = Dispatchers.IO,
+        connectionFactory = { url -> url.openConnection() as? HttpURLConnection },
+        dataClientProvider = { Wearable.getDataClient(application) },
+        audioManagerProvider = { application.getSystemService(Context.AUDIO_SERVICE) as AudioManager },
+        preferencesProvider = { application.dataStore.data.first() },
+    )
+
+    private val dataClient by lazy { dataClientProvider() }
+    private val audioManager by lazy { audioManagerProvider() }
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val json = Json { ignoreUnknownKeys = true }
+
+    private val publishStateLock = Any()
+    private var pendingPublish: Pair<String?, PlayerInfo>? = null
+    private var activePublishJob: Job? = null
 
     private val artworkCacheLock = Any()
     private var lastArtworkUri: String? = null
@@ -70,27 +95,69 @@ class WearStatePublisher @Inject constructor(
     companion object {
         private const val TAG = "WearStatePublisher"
         private const val MAX_WEAR_LYRIC_LINES = 180
+        private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
     }
 
     /**
-     * Wear OS support has been removed; state publishing is now a no-op.
+     * Publishes player state to the Wear Data Layer using latest-wins serialization
+     * so rapid updates cannot overwrite newer state out of order.
      */
-    @Suppress("UNUSED_PARAMETER")
     fun publishState(songId: String?, playerInfo: PlayerInfo) {
-        // Wear OS integration disabled.
+        synchronized(publishStateLock) {
+            pendingPublish = songId to playerInfo
+            if (activePublishJob?.isActive == true) {
+                return
+            }
+            activePublishJob = scope.launch {
+                drainPendingPublishes()
+            }
+        }
     }
 
     /**
-     * Wear OS support has been removed; clearing state is now a no-op.
+     * Clears the artwork cache, cancels pending state publishes, and deletes `/player_state`.
      */
     fun clearState() {
+        synchronized(publishStateLock) {
+            pendingPublish = null
+            activePublishJob?.cancel()
+            activePublishJob = null
+        }
         clearCache()
+        scope.launch {
+            runCatching {
+                dataClient.deleteDataItems(Uri.parse("wear://*${WearDataPaths.PLAYER_STATE}")).await()
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Timber.tag(TAG).w(error, "Failed to clear Wear player state DataItem")
+            }
+        }
+    }
+
+    private suspend fun drainPendingPublishes() {
+        while (true) {
+            val next = synchronized(publishStateLock) {
+                val pending = pendingPublish
+                pendingPublish = null
+                if (pending == null) {
+                    activePublishJob = null
+                }
+                pending
+            } ?: return
+
+            runCatching {
+                publishStateInternal(next.first, next.second)
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                Timber.tag(TAG).w(error, "Failed to publish Wear player state")
+            }
+        }
     }
 
     private suspend fun publishStateInternal(songId: String?, playerInfo: PlayerInfo) {
         // Read lyrics display preferences from DataStore so the watch respects
         // the same translation/romanization visibility as the phone UI.
-        val prefs = application.dataStore.data.first()
+        val prefs = runCatching { preferencesProvider() }.getOrElse { emptyPreferences() }
         val showLyricsTranslation = prefs[booleanPreferencesKey("show_lyrics_translation")] ?: true
         val showLyricsRomanization = prefs[booleanPreferencesKey("show_lyrics_romanization")] ?: true
         val lyricsSyncOffsetMs = if (!songId.isNullOrBlank()) {
@@ -141,7 +208,7 @@ class WearStatePublisher @Inject constructor(
             }
         }.asPutDataRequest().setUrgent()
 
-        dataClient.putDataItem(request)
+        dataClient.putDataItem(request).await()
         Timber.tag(TAG).d("Published state to Wear: ${wearState.songTitle} (playing=${wearState.isPlaying})")
     }
 
@@ -216,28 +283,68 @@ class WearStatePublisher @Inject constructor(
     }
 
     private fun downloadAndSanitizeRemoteArtwork(uriString: String): ByteArray? {
-        var connection: HttpURLConnection? = null
         return try {
-            connection = (URL(uriString).openConnection() as? HttpURLConnection)
-                ?: return null
-            connection.connectTimeout = 4_000
-            connection.readTimeout = 6_000
-            connection.instanceFollowRedirects = true
-            connection.doInput = true
-            connection.inputStream.use { input ->
-                readBytesCapped(input, ArtworkTransportSanitizer.WEAR_CONFIG.sourceBytesLimit)
-                    ?.let { bytes ->
-                        ArtworkTransportSanitizer.sanitizeEncodedBytes(
-                            data = bytes,
-                            config = ArtworkTransportSanitizer.WEAR_CONFIG,
-                        )
-                    }
-            }
+            val bytes = downloadRemoteArtworkBytes(uriString) ?: return null
+            ArtworkTransportSanitizer.sanitizeEncodedBytes(
+                data = bytes,
+                config = ArtworkTransportSanitizer.WEAR_CONFIG,
+            )
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to download remote artwork for Wear: %s", uriString)
             null
-        } finally {
-            connection?.disconnect()
+        }
+    }
+
+    internal fun downloadRemoteArtworkBytes(uriString: String): ByteArray? {
+        var currentUrl = runCatching { URL(uriString) }.getOrNull() ?: return null
+        for (hop in 0..CloudStreamSecurity.MAX_VALIDATED_REDIRECT_HOPS) {
+            if (!isAllowedRemoteArtworkUrl(currentUrl)) {
+                Timber.tag(TAG).w(
+                    "Rejected remote artwork URL on hop %d (cleartext http is restricted to local/private hosts): %s",
+                    hop,
+                    currentUrl,
+                )
+                return null
+            }
+
+            var connection: HttpURLConnection? = null
+            var nextUrl: URL? = null
+            try {
+                connection = connectionFactory(currentUrl) ?: return null
+                connection.connectTimeout = 4_000
+                connection.readTimeout = 6_000
+                connection.instanceFollowRedirects = false
+                connection.doInput = true
+
+                val responseCode = connection.responseCode
+                if (responseCode in REDIRECT_STATUS_CODES) {
+                    val location = connection.getHeaderField("Location")?.takeIf { it.isNotBlank() }
+                        ?: return null
+                    nextUrl = runCatching { URL(currentUrl, location) }.getOrNull() ?: return null
+                } else {
+                    if (responseCode !in 200..299) {
+                        Timber.tag(TAG).w("Remote artwork download failed with HTTP %d for %s", responseCode, currentUrl)
+                        return null
+                    }
+                    return connection.inputStream.use { input ->
+                        readBytesCapped(input, ArtworkTransportSanitizer.WEAR_CONFIG.sourceBytesLimit)
+                    }
+                }
+            } finally {
+                connection?.disconnect()
+            }
+
+            currentUrl = nextUrl
+        }
+        Timber.tag(TAG).w("Too many redirects downloading remote artwork for Wear: %s", uriString)
+        return null
+    }
+
+    internal fun isAllowedRemoteArtworkUrl(url: URL): Boolean {
+        return when (url.protocol.lowercase()) {
+            "https" -> true
+            "http" -> CloudStreamSecurity.isLocalOrPrivateHost(url.host)
+            else -> false
         }
     }
 

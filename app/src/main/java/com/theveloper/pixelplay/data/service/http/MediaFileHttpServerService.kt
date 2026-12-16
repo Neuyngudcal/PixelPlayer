@@ -56,6 +56,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.head
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -225,6 +226,101 @@ internal fun downmixAndDecimatePcm16(
     return outFrames * frameBytesOut
 }
 
+internal data class TranscodeCacheEvictionCandidate(
+    val songId: String,
+    val sizeBytes: Long,
+    val isProtectedInSession: Boolean,
+    val isEvictable: Boolean
+)
+
+internal fun isTranscodeEntryEvictable(
+    isExcluded: Boolean,
+    isDone: Boolean,
+    isFailed: Boolean,
+    activeConsumers: Int
+): Boolean = !isExcluded && (isDone || isFailed) && activeConsumers <= 0
+
+internal fun selectTranscodeCacheEvictions(
+    candidatesInLruOrder: List<TranscodeCacheEvictionCandidate>,
+    maxEntries: Int,
+    maxTotalBytes: Long
+): List<String> {
+    if (candidatesInLruOrder.isEmpty()) return emptyList()
+
+    var currentCount = candidatesInLruOrder.size
+    var currentBytes = candidatesInLruOrder.sumOf { it.sizeBytes.coerceAtLeast(0L) }
+    if (currentCount <= maxEntries && currentBytes <= maxTotalBytes) {
+        return emptyList()
+    }
+
+    val evictedIds = mutableListOf<String>()
+    val evictedSet = HashSet<String>()
+
+    fun tryEvictPass(allowProtected: Boolean) {
+        for (candidate in candidatesInLruOrder) {
+            if (currentCount <= maxEntries && currentBytes <= maxTotalBytes) break
+            if (!candidate.isEvictable || candidate.songId in evictedSet) continue
+            if (!allowProtected && candidate.isProtectedInSession) continue
+            evictedIds += candidate.songId
+            evictedSet += candidate.songId
+            currentCount -= 1
+            currentBytes -= candidate.sizeBytes.coerceAtLeast(0L)
+        }
+    }
+
+    tryEvictPass(allowProtected = false)
+    if (currentCount > maxEntries || currentBytes > maxTotalBytes) {
+        tryEvictPass(allowProtected = true)
+    }
+    return evictedIds
+}
+
+internal suspend fun copyGrowingFileToStream(
+    file: File,
+    isDone: () -> Boolean,
+    isFailed: () -> Boolean,
+    out: OutputStream,
+    idleTimeoutMs: Long,
+    pollDelayMs: Long = 50L
+) {
+    val buf = ByteArray(16384)
+    var lastProgressAtMs = System.currentTimeMillis()
+
+    while (
+        coroutineContext.isActive &&
+        !file.exists() &&
+        !isFailed() &&
+        System.currentTimeMillis() - lastProgressAtMs < idleTimeoutMs
+    ) {
+        delay(pollDelayMs)
+    }
+    if (!coroutineContext.isActive || !file.exists() || isFailed()) return
+
+    FileInputStream(file).use { fis ->
+        while (coroutineContext.isActive) {
+            val n = fis.read(buf)
+            when {
+                n > 0 -> {
+                    out.write(buf, 0, n)
+                    lastProgressAtMs = System.currentTimeMillis()
+                }
+                isDone() -> {
+                    // Drain any trailing bytes written between the previous -1 read and fos.close()/done=true.
+                    while (coroutineContext.isActive) {
+                        val tailRead = fis.read(buf)
+                        if (tailRead <= 0) break
+                        out.write(buf, 0, tailRead)
+                    }
+                    break
+                }
+                isFailed() -> break
+                System.currentTimeMillis() - lastProgressAtMs >= idleTimeoutMs -> break
+                else -> delay(pollDelayMs)
+            }
+        }
+    }
+}
+
 @AndroidEntryPoint
 class MediaFileHttpServerService : Service() {
 
@@ -265,10 +361,13 @@ class MediaFileHttpServerService : Service() {
         @Volatile var done: Boolean = false,
         /** True when transcode failed (temp file may be partial). */
         @Volatile var failed: Boolean = false,
+        /** Number of HTTP handlers currently awaiting [latch] or reading [tempFile]. Guarded by [transcodeStartLock]. */
+        var activeConsumers: Int = 0,
         /** Other requests wait on this until done|failed is set. */
         val latch: CountDownLatch = CountDownLatch(1)
     )
     private val transcodeCache = ConcurrentHashMap<String, TranscodeEntry>()
+    private val transcodeCacheLruOrder = ArrayList<String>()
 
     private val transparentPng1x1: ByteArray by lazy {
         byteArrayOf(
@@ -309,6 +408,8 @@ class MediaFileHttpServerService : Service() {
         private const val MAX_PROBE_CACHE_ENTRIES = 512
         private const val TRANSCODE_RANGE_WAIT_TIMEOUT_MINUTES = 10L
         private const val TRANSCODE_STREAM_IDLE_TIMEOUT_MS = 45_000L
+        private const val MAX_TRANSCODE_CACHE_ENTRIES = 6
+        private const val MAX_TRANSCODE_CACHE_BYTES = 128L * 1024L * 1024L
 
         internal fun configureCastSessionAccess(
             allowedSongIds: Collection<String>,
@@ -408,14 +509,18 @@ class MediaFileHttpServerService : Service() {
             ACTION_STOP_SERVER -> {
                 castDeviceIpHint = null
                 stopSelf()
+                return START_NOT_STICKY
             }
             ACTION_START_SERVER, null -> {
                 castDeviceIpHint = intent
                     ?.getStringExtra(EXTRA_CAST_DEVICE_IP)
                     ?.trim()
                     ?.takeIf { it.isNotEmpty() }
-                // Ensure we are in foreground immediately if started this way.
-                startForegroundService()
+                // Ensure we are in foreground immediately; if foreground promotion fails,
+                // preserve FOREGROUND_START_EXCEPTION and do not bind Ktor.
+                if (!startForegroundService()) {
+                    return START_NOT_STICKY
+                }
                 startServer()
             }
             else -> {
@@ -425,8 +530,8 @@ class MediaFileHttpServerService : Service() {
         return START_STICKY
     }
 
-    private fun startForegroundService() {
-        runCatching {
+    private fun startForegroundService(): Boolean {
+        return runCatching {
             val channelId = "pixelplay_cast_server"
             val channelName = getString(R.string.cast_server_channel_name)
             
@@ -456,7 +561,8 @@ class MediaFileHttpServerService : Service() {
             } else {
                 startForeground(1002, notification)
             }
-        }.onFailure { throwable ->
+            true
+        }.getOrElse { throwable ->
             lastFailureReason = FailureReason.FOREGROUND_START_EXCEPTION
             lastFailureMessage = getString(
                 R.string.cast_server_foreground_error,
@@ -465,6 +571,7 @@ class MediaFileHttpServerService : Service() {
             )
             Timber.e(throwable, "Failed to enter foreground mode for cast HTTP server")
             stopSelf()
+            false
         }
     }
 
@@ -1902,6 +2009,23 @@ class MediaFileHttpServerService : Service() {
         return isMimeTypeDecoderSupported(codecInfo.codecMime)
     }
 
+    private fun openExtractorDataSource(extractor: MediaExtractor, song: Song, uri: Uri): Boolean {
+        val openedFromUri = runCatching {
+            contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
+                val len = afd.length.takeIf { it > 0 } ?: afd.declaredLength.takeIf { it > 0 }
+                if (len != null) extractor.setDataSource(afd.fileDescriptor, afd.startOffset, len)
+                else extractor.setDataSource(afd.fileDescriptor)
+            } != null
+        }.getOrElse { false }
+        if (openedFromUri) return true
+
+        val filePath = song.path.takeIf { it.isNotBlank() } ?: return false
+        return runCatching {
+            extractor.setDataSource(filePath)
+            true
+        }.getOrElse { false }
+    }
+
     /**
      * Detects the actual audio codec inside a container (e.g. audio/alac vs audio/mp4 for ALAC-in-M4A).
      * Results are cached to avoid repeated MediaExtractor operations per song.
@@ -1913,16 +2037,7 @@ class MediaFileHttpServerService : Service() {
         }
         val extractor = MediaExtractor()
         val result = runCatching {
-            val opened = runCatching {
-                contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                    val len = afd.length.takeIf { it > 0 } ?: afd.declaredLength.takeIf { it > 0 }
-                    if (len != null) extractor.setDataSource(afd.fileDescriptor, afd.startOffset, len)
-                    else extractor.setDataSource(afd.fileDescriptor)
-                } != null
-            }.getOrElse { false } || runCatching {
-                song.path.takeIf { it.isNotBlank() }?.let { extractor.setDataSource(it) }
-                true
-            }.getOrElse { false }
+            val opened = openExtractorDataSource(extractor, song, uri)
             if (!opened) return@runCatching null
             for (i in 0 until extractor.trackCount) {
                 val fmt = extractor.getTrackFormat(i)
@@ -2009,20 +2124,72 @@ class MediaFileHttpServerService : Service() {
         val existing = transcodeCache[songId]
         if (existing != null) {
             if (existing.done && !existing.failed && existing.tempFile.exists()) {
+                existing.activeConsumers += 1
+                touchTranscodeCacheLruLocked(songId)
                 return@synchronized TranscodeSlot.Completed(existing, existing.tempFile.length())
             }
             if (!existing.done && !existing.failed) {
+                existing.activeConsumers += 1
+                touchTranscodeCacheLruLocked(songId)
                 return@synchronized TranscodeSlot.InFlight(existing, isLeader = false)
             }
             transcodeCache.remove(songId, existing)
-            runCatching { if (existing.tempFile.exists()) existing.tempFile.delete() }
+            transcodeCacheLruOrder.remove(songId)
+            if (existing.activeConsumers <= 0) {
+                runCatching { if (existing.tempFile.exists()) existing.tempFile.delete() }
+            }
         }
 
-        val tempFile = File(cacheDir, "cast_transcode_${songId}.aac")
+        evictTranscodeCacheIfNeededLocked(excludeSongId = songId)
+
+        val tempFile = File(cacheDir, "cast_transcode_${songId}_${System.nanoTime()}.aac")
         runCatching { if (tempFile.exists()) tempFile.delete() }
-        val entry = TranscodeEntry(tempFile = tempFile)
+        val entry = TranscodeEntry(tempFile = tempFile, activeConsumers = 1)
         transcodeCache[songId] = entry
+        touchTranscodeCacheLruLocked(songId)
         TranscodeSlot.InFlight(entry, isLeader = true)
+    }
+
+    private fun releaseTranscodeConsumer(entry: TranscodeEntry) {
+        synchronized(transcodeStartLock) {
+            entry.activeConsumers = (entry.activeConsumers - 1).coerceAtLeast(0)
+            if (entry.activeConsumers == 0 && (entry.done || entry.failed)) {
+                evictTranscodeCacheIfNeededLocked()
+                if (entry.failed && transcodeCache.values.none { it === entry }) {
+                    runCatching { if (entry.tempFile.exists()) entry.tempFile.delete() }
+                }
+            }
+        }
+    }
+
+    private fun touchTranscodeCacheLruLocked(songId: String) {
+        transcodeCacheLruOrder.remove(songId)
+        transcodeCacheLruOrder.add(songId)
+    }
+
+    private fun evictTranscodeCacheIfNeededLocked(excludeSongId: String? = null) {
+        val allowedSongIds = castAccessPolicy.allowedSongIds
+        val candidates = transcodeCacheLruOrder.mapNotNull { id ->
+            val entry = transcodeCache[id] ?: return@mapNotNull null
+            val fileLength = if (entry.tempFile.exists()) entry.tempFile.length() else 0L
+            TranscodeCacheEvictionCandidate(
+                songId = id,
+                sizeBytes = fileLength,
+                isProtectedInSession = allowedSongIds.isNotEmpty() && id in allowedSongIds,
+                isEvictable = isTranscodeEntryEvictable(
+                    isExcluded = id == excludeSongId,
+                    isDone = entry.done,
+                    isFailed = entry.failed,
+                    activeConsumers = entry.activeConsumers
+                )
+            )
+        }
+        val toEvict = selectTranscodeCacheEvictions(
+            candidatesInLruOrder = candidates,
+            maxEntries = MAX_TRANSCODE_CACHE_ENTRIES,
+            maxTotalBytes = MAX_TRANSCODE_CACHE_BYTES
+        )
+        toEvict.forEach { evictTranscodeCacheLocked(it) }
     }
 
     private suspend fun ApplicationCall.respondHeadForTranscoded(codecLabel: String, song: Song) {
@@ -2067,15 +2234,19 @@ class MediaFileHttpServerService : Service() {
 
         val entry = when (val slot = withContext(Dispatchers.IO) { acquireTranscodeSlot(songId) }) {
             is TranscodeSlot.Completed -> {
-                Timber.tag(castHttpLogTag).d(
-                    "transcode-cache HIT songId=%s size=%d range=%s",
-                    songId, slot.fileSize, rangeHeader
-                )
-                respondWithAudioStream(
-                    contentType = aacContentType,
-                    fileSize = slot.fileSize,
-                    rangeHeader = rangeHeader
-                ) { FileInputStream(slot.entry.tempFile) }
+                try {
+                    Timber.tag(castHttpLogTag).d(
+                        "transcode-cache HIT songId=%s size=%d range=%s",
+                        songId, slot.fileSize, rangeHeader
+                    )
+                    respondWithAudioStream(
+                        contentType = aacContentType,
+                        fileSize = slot.fileSize,
+                        rangeHeader = rangeHeader
+                    ) { FileInputStream(slot.entry.tempFile) }
+                } finally {
+                    releaseTranscodeConsumer(slot.entry)
+                }
                 return
             }
             is TranscodeSlot.InFlight -> {
@@ -2091,17 +2262,23 @@ class MediaFileHttpServerService : Service() {
                     serviceScope.launch {
                         runCatching {
                             FileOutputStream(leaderEntry.tempFile).use { fos ->
-                                transcodeToAacAdts(codecInfo, song, uri, fos)
+                                transcodeToAacAdts(codecInfo, song, uri, fos, coroutineContext)
                             }
                             leaderEntry.done = true
+                            synchronized(transcodeStartLock) {
+                                evictTranscodeCacheIfNeededLocked(excludeSongId = songId)
+                            }
                             Timber.tag("PX_CAST_HTTP").i("transcode_cache_done songId=$songId size=${leaderEntry.tempFile.length()}")
                         }.onFailure { t ->
                             leaderEntry.failed = true
                             synchronized(transcodeStartLock) {
                                 transcodeCache.remove(songId, leaderEntry)
+                                transcodeCacheLruOrder.remove(songId)
+                                if (leaderEntry.activeConsumers <= 0) {
+                                    runCatching { leaderEntry.tempFile.delete() }
+                                }
                             }
-                            runCatching { leaderEntry.tempFile.delete() }
-                            if (!t.isClientAbortDuringResponse()) {
+                            if (t !is CancellationException && !t.isClientAbortDuringResponse()) {
                                 Timber.tag(castHttpLogTag).e(t, "transcode-cache bg transcode failed songId=%s", songId)
                                 Timber.tag("PX_CAST_HTTP").e(t, "transcode_cache_error songId=$songId")
                             }
@@ -2114,17 +2291,21 @@ class MediaFileHttpServerService : Service() {
             }
         }
 
-        if (isNonInitialRangeRequest(rangeHeader)) {
-            respondWhenTranscodeCompletes(
-                entry = entry,
-                contentType = aacContentType,
-                rangeHeader = rangeHeader
-            )
-            return
-        }
+        try {
+            if (isNonInitialRangeRequest(rangeHeader)) {
+                respondWhenTranscodeCompletes(
+                    entry = entry,
+                    contentType = aacContentType,
+                    rangeHeader = rangeHeader
+                )
+                return
+            }
 
-        respondOutputStream(aacContentType) {
-            streamFromGrowingFile(entry, this)
+            respondOutputStream(aacContentType) {
+                streamFromGrowingFile(entry, this)
+            }
+        } finally {
+            releaseTranscodeConsumer(entry)
         }
     }
 
@@ -2158,36 +2339,13 @@ class MediaFileHttpServerService : Service() {
      * bytes for [TRANSCODE_STREAM_IDLE_TIMEOUT_MS]. Executed explicitly on [Dispatchers.IO].
      */
     private suspend fun streamFromGrowingFile(entry: TranscodeEntry, out: OutputStream) = withContext(Dispatchers.IO) {
-        val buf = ByteArray(16384)
-        var lastProgressAtMs = System.currentTimeMillis()
-
-        // The background coroutine creates the file when it opens FileOutputStream.
-        // Poll until it exists (usually within one scheduling quantum).
-        while (
-            isActive &&
-            !entry.tempFile.exists() &&
-            !entry.failed &&
-            System.currentTimeMillis() - lastProgressAtMs < TRANSCODE_STREAM_IDLE_TIMEOUT_MS
-        ) {
-            delay(50)
-        }
-        if (!isActive || !entry.tempFile.exists() || entry.failed) return@withContext
-
-        FileInputStream(entry.tempFile).use { fis ->
-            while (isActive) {
-                val n = fis.read(buf)
-                when {
-                    n > 0 -> {
-                        out.write(buf, 0, n)
-                        lastProgressAtMs = System.currentTimeMillis()
-                    }
-                    entry.done -> break   // Reached true EOF — transcode complete
-                    entry.failed -> break
-                    System.currentTimeMillis() - lastProgressAtMs >= TRANSCODE_STREAM_IDLE_TIMEOUT_MS -> break
-                    else -> delay(50)     // Writer hasn't produced more bytes yet; wait
-                }
-            }
-        }
+        copyGrowingFileToStream(
+            file = entry.tempFile,
+            isDone = { entry.done },
+            isFailed = { entry.failed },
+            out = out,
+            idleTimeoutMs = TRANSCODE_STREAM_IDLE_TIMEOUT_MS
+        )
     }
 
     private fun isNonInitialRangeRequest(rangeHeader: String?): Boolean {
@@ -2204,10 +2362,13 @@ class MediaFileHttpServerService : Service() {
 
     /** Cleans up all transcode temp files (called on service destroy). */
     private fun cleanupAllTranscodeTempFiles() {
-        transcodeCache.values.forEach { entry ->
-            runCatching { entry.tempFile.delete() }
+        synchronized(transcodeStartLock) {
+            transcodeCache.values.forEach { entry ->
+                runCatching { entry.tempFile.delete() }
+            }
+            transcodeCache.clear()
+            transcodeCacheLruOrder.clear()
         }
-        transcodeCache.clear()
         Timber.tag("PX_CAST_HTTP").i("transcode_cache_cleanup done")
     }
 
@@ -2216,6 +2377,15 @@ class MediaFileHttpServerService : Service() {
      * Call this when the Cast session changes (song skip, session end).
      */
     fun evictTranscodeCache(songId: String) {
+        synchronized(transcodeStartLock) {
+            val entry = transcodeCache[songId] ?: return
+            if (entry.activeConsumers > 0) return
+            evictTranscodeCacheLocked(songId)
+        }
+    }
+
+    private fun evictTranscodeCacheLocked(songId: String) {
+        transcodeCacheLruOrder.remove(songId)
         transcodeCache.remove(songId)?.let { entry ->
             runCatching { entry.tempFile.delete() }
             Timber.tag(castHttpLogTag).d("transcode-cache evicted songId=%s", songId)
@@ -2231,7 +2401,8 @@ class MediaFileHttpServerService : Service() {
         codecInfo: AudioCodecInfo,
         song: Song,
         uri: Uri,
-        outputStream: OutputStream
+        outputStream: OutputStream,
+        transcodeContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext
     ) {
         val countingOutput = CountingOutputStream(outputStream)
         val shouldTryFfmpeg = when (codecInfo.codecMime) {
@@ -2248,11 +2419,14 @@ class MediaFileHttpServerService : Service() {
                 )
                 Timber.tag("PX_CAST_HTTP")
                     .i("transcode_ffmpeg codec=${codecInfo.codecMime} songId=${song.id} sr=${codecInfo.sampleRate} ch=${codecInfo.channelCount}")
-                transcodeToAacAdtsViaFfmpeg(codecInfo, song, uri, countingOutput)
+                transcodeToAacAdtsViaFfmpeg(codecInfo, song, uri, countingOutput, transcodeContext)
             }.exceptionOrNull()
 
             if (ffmpegFailure == null) {
                 return
+            }
+            if (ffmpegFailure is CancellationException) {
+                throw ffmpegFailure
             }
 
             if (!ffmpegFailure.isClientAbortDuringResponse()) {
@@ -2268,14 +2442,15 @@ class MediaFileHttpServerService : Service() {
             }
         }
 
-        transcodeToAacAdtsViaMediaCodec(codecInfo, song, uri, countingOutput)
+        transcodeToAacAdtsViaMediaCodec(codecInfo, song, uri, countingOutput, transcodeContext)
     }
 
     private fun transcodeToAacAdtsViaMediaCodec(
         codecInfo: AudioCodecInfo,
         song: Song,
         uri: Uri,
-        outputStream: OutputStream
+        outputStream: OutputStream,
+        transcodeContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext
     ) {
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
@@ -2283,16 +2458,7 @@ class MediaFileHttpServerService : Service() {
         val tid = android.os.Process.myTid()
         val originalPriority = android.os.Process.getThreadPriority(tid)
         try {
-            val opened = runCatching {
-                contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                    val len = afd.length.takeIf { it > 0 } ?: afd.declaredLength.takeIf { it > 0 }
-                    if (len != null) extractor.setDataSource(afd.fileDescriptor, afd.startOffset, len)
-                    else extractor.setDataSource(afd.fileDescriptor)
-                } != null
-            }.getOrElse { false } || runCatching {
-                song.path.takeIf { it.isNotBlank() }?.let { extractor.setDataSource(it) }
-                true
-            }.getOrElse { false }
+            val opened = openExtractorDataSource(extractor, song, uri)
             if (!opened) {
                 Timber.tag(castHttpLogTag).e("transcode: failed to open source songId=%s", song.id)
                 return
@@ -2375,6 +2541,7 @@ class MediaFileHttpServerService : Service() {
             var srcDone = false
             var decDone = false
             var encDone = false
+            var encoderEosQueued = false
 
             // Pre-allocate buffers to eliminate GC storms in real-time loop.
             var pcmBuffer = ByteArray(32768)
@@ -2382,6 +2549,9 @@ class MediaFileHttpServerService : Service() {
             var actualDecoderChannels = codecInfo.channelCount
 
             while (!encDone) {
+                if (!transcodeContext.isActive) {
+                    throw CancellationException("MediaCodec transcode cancelled")
+                }
                 // Feed compressed packets from extractor into decoder
                 if (!srcDone) {
                     val inIdx = decoder.dequeueInputBuffer(TIMEOUT_US)
@@ -2426,6 +2596,10 @@ class MediaFileHttpServerService : Service() {
                         
                         val isEosEmpty = isEos && remaining == 0
                         while (remaining > 0 || isEosEmpty) {
+                            if (!transcodeContext.isActive) {
+                                decoder.releaseOutputBuffer(outIdx, false)
+                                throw CancellationException("MediaCodec transcode cancelled")
+                            }
                             val encInIdx = encoder.dequeueInputBuffer(TIMEOUT_US)
                             if (encInIdx < 0) {
                                 if (drainEncoderToAdts(encoder, encoderInfo, encSampleRate, encChannels, outputStream, TIMEOUT_US)) {
@@ -2454,7 +2628,14 @@ class MediaFileHttpServerService : Service() {
                             val alignUnit = frameBytesIn * effectiveDecimation
                             val toWrite = if (alignUnit > 0) (rawToWrite / alignUnit) * alignUnit else rawToWrite
                             if (toWrite == 0 && !isEosEmpty) {
-                                encoder.queueInputBuffer(encInIdx, 0, 0, pts, 0)
+                                val eos = isEos
+                                encoder.queueInputBuffer(
+                                    encInIdx, 0, 0, pts,
+                                    if (eos) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
+                                )
+                                if (eos) {
+                                    encoderEosQueued = true
+                                }
                                 break
                             }
                             var encoderBytesAssigned = toWrite
@@ -2491,6 +2672,9 @@ class MediaFileHttpServerService : Service() {
                                 encInIdx, 0, encoderBytesAssigned, pts,
                                 if (eos) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
                             )
+                            if (eos) {
+                                encoderEosQueued = true
+                            }
                             
                             if (drainEncoderToAdts(encoder, encoderInfo, encSampleRate, encChannels, outputStream)) {
                                 encDone = true
@@ -2509,6 +2693,18 @@ class MediaFileHttpServerService : Service() {
                     }
                 }
 
+                if (srcDone && decDone && !encoderEosQueued && !encDone) {
+                    queueEncoderEndOfStream(
+                        encoder = encoder,
+                        encoderInfo = encoderInfo,
+                        ptsUs = 0L,
+                        outputStream = outputStream,
+                        sampleRate = encSampleRate,
+                        channels = encChannels
+                    )
+                    encoderEosQueued = true
+                }
+
                 // Drain encoder output
                 if (!encDone) {
                     if (drainEncoderToAdts(encoder, encoderInfo, encSampleRate, encChannels, outputStream)) {
@@ -2518,7 +2714,7 @@ class MediaFileHttpServerService : Service() {
             }
             outputStream.flush()
         } catch (e: Exception) {
-            if (!e.isClientAbortDuringResponse()) {
+            if (e !is CancellationException && !e.isClientAbortDuringResponse()) {
                 Timber.tag(castHttpLogTag).e(e, "transcode %s→AAC error songId=%s", codecInfo.codecMime, song.id)
                 Timber.tag("PX_CAST_HTTP").e(e, "transcode_mediacodec_error codec=${codecInfo.codecMime} songId=${song.id}")
             }
@@ -2539,7 +2735,8 @@ class MediaFileHttpServerService : Service() {
         codecInfo: AudioCodecInfo,
         song: Song,
         uri: Uri,
-        outputStream: OutputStream
+        outputStream: OutputStream,
+        transcodeContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext
     ) {
         val extractor = MediaExtractor()
         var decoder: Decoder<DecoderInputBuffer, SimpleDecoderOutputBuffer, *>? = null
@@ -2547,16 +2744,7 @@ class MediaFileHttpServerService : Service() {
         val tid = android.os.Process.myTid()
         val originalPriority = android.os.Process.getThreadPriority(tid)
         try {
-            val opened = runCatching {
-                contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
-                    val len = afd.length.takeIf { it > 0 } ?: afd.declaredLength.takeIf { it > 0 }
-                    if (len != null) extractor.setDataSource(afd.fileDescriptor, afd.startOffset, len)
-                    else extractor.setDataSource(afd.fileDescriptor)
-                } != null
-            }.getOrElse { false } || runCatching {
-                song.path.takeIf { it.isNotBlank() }?.let { extractor.setDataSource(it) }
-                true
-            }.getOrElse { false }
+            val opened = openExtractorDataSource(extractor, song, uri)
             if (!opened) {
                 error("FFmpeg transcode: failed to open source songId=${song.id}")
             }
@@ -2608,6 +2796,9 @@ class MediaFileHttpServerService : Service() {
             var downmixBuffer = ByteArray(32768)
 
             while (!encDone) {
+                if (!transcodeContext.isActive) {
+                    throw CancellationException("FFmpeg transcode cancelled")
+                }
                 if (!srcDone) {
                     val inputBuffer = decoder.dequeueInputBuffer()
                     if (inputBuffer != null) {
@@ -2643,6 +2834,10 @@ class MediaFileHttpServerService : Service() {
                 if (!decDone) {
                     var decoderOutput = decoder.dequeueOutputBuffer()
                     while (decoderOutput != null) {
+                        if (!transcodeContext.isActive) {
+                            decoderOutput.release()
+                            throw CancellationException("FFmpeg transcode cancelled")
+                        }
                         val isEos = decoderOutput.isEndOfStream()
                         val pcm = decoderOutput.data?.duplicate()?.apply {
                             position(0)
@@ -2653,6 +2848,10 @@ class MediaFileHttpServerService : Service() {
                             var remaining = pcm.remaining()
                             var pts = decoderOutput.timeUs
                             while (remaining > 0) {
+                                if (!transcodeContext.isActive) {
+                                    decoderOutput.release()
+                                    throw CancellationException("FFmpeg transcode cancelled")
+                                }
                                 val encInIdx = encoder.dequeueInputBuffer(timeoutUs)
                                 if (encInIdx < 0) {
                                     if (drainEncoderToAdts(encoder, encoderInfo, encSampleRate, encChannels, outputStream, timeoutUs)) {
@@ -2765,7 +2964,7 @@ class MediaFileHttpServerService : Service() {
                     }
                 }
 
-                if (srcDone && decDone && !encoderEosQueued) {
+                if (srcDone && decDone && !encoderEosQueued && !encDone) {
                     queueEncoderEndOfStream(
                         encoder = encoder,
                         encoderInfo = encoderInfo,

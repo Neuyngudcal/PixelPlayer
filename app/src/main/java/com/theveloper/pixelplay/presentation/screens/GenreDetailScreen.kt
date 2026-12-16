@@ -109,7 +109,7 @@ import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
 fun GenreDetailScreen(
     navController: NavHostController,
     genreId: String,
-    decodedGenreId: String = java.net.URLDecoder.decode(genreId, "UTF-8"),
+    decodedGenreId: String = genreId,
     playerViewModel: PlayerViewModel,
     viewModel: GenreDetailViewModel = hiltViewModel(),
     playlistViewModel: com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
@@ -715,9 +715,9 @@ fun GenreDetailScreen(
                             showSongOptionsSheet = null
                         },
                         onNavigateToGenre = {
-                            song.genre?.let {
+                            song.genre?.takeIf { it.isNotBlank() }?.let {
                                 navController.navigateSafelyReplacing(
-                                    route = com.theveloper.pixelplay.presentation.navigation.Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
+                                    route = com.theveloper.pixelplay.presentation.navigation.Screen.GenreDetail.createRoute(it),
                                     patternToPop = com.theveloper.pixelplay.presentation.navigation.Screen.GenreDetail.route
                                 )
                             }

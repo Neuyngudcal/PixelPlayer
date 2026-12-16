@@ -252,7 +252,7 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
         val primaryContainerColor = GlanceTheme.colors.primaryContainer
         val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
         val size = LocalSize.current
-        val albumArtSize = size.height - 32.dp
+        val albumArtSize = (size.height - 32.dp).coerceAtLeast(0.dp)
 
         Box(
             modifier = modifier
@@ -268,15 +268,18 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
 
-                AlbumArtImageGlance(
-                    modifier = GlanceModifier
-                        .size(albumArtSize),
-                    bitmapData = albumArtBitmapData,
-                    albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = bgCornerRadius
-                )
-                Spacer(GlanceModifier.width(10.dp))
+                if (albumArtSize > 0.dp) {
+                    AlbumArtImageGlance(
+                        modifier = GlanceModifier
+                            .size(albumArtSize),
+                        bitmapData = albumArtBitmapData,
+                        albumArtUri = albumArtUri,
+                        size = albumArtSize,
+                        context = context,
+                        cornerRadius = bgCornerRadius
+                    )
+                    Spacer(GlanceModifier.width(10.dp))
+                }
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Text(text = title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor), maxLines = 1)
                     if (artist.isNotEmpty() && artist != context.getString(R.string.widget_tap_to_open)) {
@@ -329,7 +332,7 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
         val primaryContainerColor = GlanceTheme.colors.primaryContainer
         val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
         val size = LocalSize.current
-        val albumArtSize = size.height - 32.dp
+        val albumArtSize = (size.height - 32.dp).coerceAtLeast(0.dp)
 
         Box(
             modifier = modifier
@@ -346,15 +349,18 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally
             ) {
 
-                AlbumArtImageGlance(
-                    modifier = GlanceModifier
-                        .size(albumArtSize),
-                    bitmapData = albumArtBitmapData,
-                    albumArtUri = albumArtUri,
-                    context = context,
-                    cornerRadius = bgCornerRadius
-                )
-                Spacer(GlanceModifier.width(14.dp))
+                if (albumArtSize > 0.dp) {
+                    AlbumArtImageGlance(
+                        modifier = GlanceModifier
+                            .size(albumArtSize),
+                        bitmapData = albumArtBitmapData,
+                        albumArtUri = albumArtUri,
+                        size = albumArtSize,
+                        context = context,
+                        cornerRadius = bgCornerRadius
+                    )
+                    Spacer(GlanceModifier.width(14.dp))
+                }
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Text(text = title, style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textColor), maxLines = 1)
                     if (artist.isNotEmpty() && artist != context.getString(R.string.widget_tap_to_open)) {
@@ -1088,93 +1094,99 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
             .d("Init. bitmapData is null: ${bitmapData == null}. Requested Dp size: $size")
         if (bitmapData != null) Timber.tag(TAG_AAIG).d("bitmapData size: ${bitmapData.size} bytes")
 
-        val sizingModifier = if (size != null) modifier.size(size) else modifier
+        val sizingModifier = if (size != null && size != Dp.Unspecified && size > 0.dp) modifier.size(size) else modifier
         val widgetDpSize = LocalSize.current // Get the actual size of the composable
-
-        val imageProvider = bitmapData?.let { data ->
-            val cacheKey = AlbumArtBitmapCache.getKey(data)
-            var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
-
-            if (bitmap != null) {
-                Timber.tag(TAG_AAIG).d("Bitmap cache HIT for key: $cacheKey. Using cached bitmap.")
+        val (targetWidthPx, targetHeightPx) = with(context.resources.displayMetrics) {
+            if (size != null) {
+                if (size == Dp.Unspecified || size <= 0.dp) {
+                    0 to 0
+                } else {
+                    val target = (size.value * density).toInt().coerceAtLeast(1)
+                    target to target
+                }
             } else {
-                Timber.tag(TAG_AAIG).d("Bitmap cache MISS for key: $cacheKey. Decoding new bitmap.")
-                try {
-                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeByteArray(data, 0, data.size, options)
-                    Timber.tag(TAG_AAIG)
-                        .d("Initial bounds: ${options.outWidth}x${options.outHeight}")
-
-                    val imageHeight = options.outHeight
-                    val imageWidth = options.outWidth
-                    var inSampleSize = 1
-
-                    // Determine target size in pixels
-                    val targetWidthPx: Int
-                    val targetHeightPx: Int
-                    with(context.resources.displayMetrics) {
-                        if (size != null) {
-                            // If size is provided, use it for both width and height (maintains square logic)
-                            val targetSizePx = (size.value * density).toInt()
-                            targetWidthPx = targetSizePx
-                            targetHeightPx = targetSizePx
-                            Timber.tag(TAG_AAIG).d("Target Px size for Dp $size: $targetSizePx")
-                        } else {
-                            // If size is not provided, use the actual widget size
-                            targetWidthPx = (widgetDpSize.width.value * density).toInt()
-                            targetHeightPx = (widgetDpSize.height.value * density).toInt()
-                            Timber.tag(TAG_AAIG).d("Target Px size from widget DpSize ${widgetDpSize}: ${targetWidthPx}x${targetHeightPx}")
-                        }
-                    }
-
-                    if (imageHeight > targetHeightPx || imageWidth > targetWidthPx) {
-                        val halfHeight: Int = imageHeight / 2
-                        val halfWidth: Int = imageWidth / 2
-                        // Calculate the largest inSampleSize value that is a power of 2 and keeps both
-                        // height and width larger than the requested height and width.
-                        while (halfHeight / inSampleSize >= targetHeightPx && halfWidth / inSampleSize >= targetWidthPx) {
-                            inSampleSize *= 2
-                        }
-                    }
-                    Timber.tag(TAG_AAIG).d("Calculated inSampleSize: $inSampleSize")
-
-                    options.inSampleSize = inSampleSize
-                    options.inJustDecodeBounds = false
-                    val sampledBitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
-
-                    if (sampledBitmap == null) {
-                        Timber.tag(TAG_AAIG)
-                            .e("BitmapFactory.decodeByteArray returned null after sampling.")
-                        return@let null
-                    }
-                    Timber.tag(TAG_AAIG)
-                        .d("Sampled bitmap size: ${sampledBitmap.width}x${sampledBitmap.height}")
-
-                    bitmap = sampledBitmap
-
-                    Timber.tag(TAG_AAIG)
-                        .d("Final bitmap size: ${bitmap.width}x${bitmap.height}. Putting into cache with key: $cacheKey")
-                    bitmap.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-
-                } catch (e: Exception) {
-                    Timber.tag(TAG_AAIG).e(e, "Error decoding or scaling bitmap: ${e.message}")
-                    bitmap = null
+                if (widgetDpSize.width == Dp.Unspecified || widgetDpSize.height == Dp.Unspecified ||
+                    widgetDpSize.width <= 0.dp || widgetDpSize.height <= 0.dp
+                ) {
+                    0 to 0
+                } else {
+                    val width = (widgetDpSize.width.value * density).toInt().coerceAtLeast(1)
+                    val height = (widgetDpSize.height.value * density).toInt().coerceAtLeast(1)
+                    width to height
                 }
             }
-            bitmap?.let { ImageProvider(it) }
-        } ?: albumArtUri?.let { rawUri ->
-            val cacheKey = "uri:$rawUri"
-            var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
-            if (bitmap == null) {
-                bitmap = decodeAlbumArtFromUri(
-                    context = context,
-                    rawUri = rawUri,
-                    requestedSize = size,
-                    widgetDpSize = widgetDpSize
-                )
-                bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
+        }
+
+        val imageProvider = if (targetWidthPx <= 0 || targetHeightPx <= 0) {
+            null
+        } else {
+            bitmapData?.let { data ->
+                val cacheKey = "${AlbumArtBitmapCache.getKey(data)}:${targetWidthPx}x${targetHeightPx}"
+                var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
+
+                if (bitmap != null) {
+                    Timber.tag(TAG_AAIG).d("Bitmap cache HIT for key: $cacheKey. Using cached bitmap.")
+                } else {
+                    Timber.tag(TAG_AAIG).d("Bitmap cache MISS for key: $cacheKey. Decoding new bitmap.")
+                    try {
+                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(data, 0, data.size, options)
+                        Timber.tag(TAG_AAIG)
+                            .d("Initial bounds: ${options.outWidth}x${options.outHeight}")
+
+                        val imageHeight = options.outHeight
+                        val imageWidth = options.outWidth
+                        var inSampleSize = 1
+
+                        if (imageHeight > targetHeightPx || imageWidth > targetWidthPx) {
+                            val halfHeight: Int = imageHeight / 2
+                            val halfWidth: Int = imageWidth / 2
+                            // Calculate the largest inSampleSize value that is a power of 2 and keeps both
+                            // height and width larger than the requested height and width.
+                            while (halfHeight / inSampleSize >= targetHeightPx && halfWidth / inSampleSize >= targetWidthPx) {
+                                inSampleSize *= 2
+                            }
+                        }
+                        Timber.tag(TAG_AAIG).d("Calculated inSampleSize: $inSampleSize")
+
+                        options.inSampleSize = inSampleSize
+                        options.inJustDecodeBounds = false
+                        val sampledBitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
+
+                        if (sampledBitmap == null) {
+                            Timber.tag(TAG_AAIG)
+                                .e("BitmapFactory.decodeByteArray returned null after sampling.")
+                            return@let null
+                        }
+                        Timber.tag(TAG_AAIG)
+                            .d("Sampled bitmap size: ${sampledBitmap.width}x${sampledBitmap.height}")
+
+                        bitmap = sampledBitmap
+
+                        Timber.tag(TAG_AAIG)
+                            .d("Final bitmap size: ${bitmap.width}x${bitmap.height}. Putting into cache with key: $cacheKey")
+                        bitmap.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
+
+                    } catch (e: Exception) {
+                        Timber.tag(TAG_AAIG).e(e, "Error decoding or scaling bitmap: ${e.message}")
+                        bitmap = null
+                    }
+                }
+                bitmap?.let { ImageProvider(it) }
+            } ?: albumArtUri?.let { rawUri ->
+                val cacheKey = "uri:$rawUri:${targetWidthPx}x${targetHeightPx}"
+                var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
+                if (bitmap == null) {
+                    bitmap = decodeWidgetAlbumArtBitmap(
+                        context = context,
+                        rawUri = rawUri,
+                        targetWidthPx = targetWidthPx,
+                        targetHeightPx = targetHeightPx
+                    )
+                    bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
+                }
+                bitmap?.let { ImageProvider(it) }
             }
-            bitmap?.let { ImageProvider(it) }
         }
 
         Box(
@@ -1215,30 +1227,6 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
                 }
             }
         }
-    }
-
-    private fun decodeAlbumArtFromUri(
-        context: Context,
-        rawUri: String,
-        requestedSize: Dp?,
-        widgetDpSize: DpSize
-    ): Bitmap? {
-        val (targetWidthPx, targetHeightPx) = with(context.resources.displayMetrics) {
-            if (requestedSize != null) {
-                val target = (requestedSize.value * density).toInt().coerceAtLeast(1)
-                target to target
-            } else {
-                val width = (widgetDpSize.width.value * density).toInt().coerceAtLeast(1)
-                val height = (widgetDpSize.height.value * density).toInt().coerceAtLeast(1)
-                width to height
-            }
-        }
-        return decodeWidgetAlbumArtBitmap(
-            context = context,
-            rawUri = rawUri,
-            targetWidthPx = targetWidthPx,
-            targetHeightPx = targetHeightPx,
-        )
     }
 
     @Composable

@@ -119,10 +119,7 @@ class LyricsRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val lrcLibApiService: LrcLibApiService,
     private val lyricsDao: com.theveloper.pixelplay.data.database.LyricsDao,
-    private val okHttpClient: OkHttpClient,
-    private val neteaseRepository: dagger.Lazy<com.theveloper.pixelplay.data.netease.NeteaseRepository>? = null,
-    private val jellyfinRepository: dagger.Lazy<com.theveloper.pixelplay.data.jellyfin.JellyfinRepository>? = null,
-    private val navidromeRepository: dagger.Lazy<com.theveloper.pixelplay.data.navidrome.NavidromeRepository>? = null
+    private val okHttpClient: OkHttpClient
 ) : LyricsRepository {
 
 
@@ -426,19 +423,16 @@ class LyricsRepositoryImpl @Inject constructor(
         forceRefresh: Boolean
     ): Lyrics? = withContext(Dispatchers.IO) {
         val cacheKey = generateCacheKey(song.id)
-        val isNeteaseTrack = isNeteaseSong(song)
-        
+
         Log.d(TAG, "===== FETCH LYRICS START: ${song.displayArtist} - ${song.title} (forceRefresh=$forceRefresh, source=$sourcePreference) =====")
 
         // Check in-memory cache unless force refresh (early return - matching Rhythm)
-        if (!forceRefresh && !isNeteaseTrack) {
+        if (!forceRefresh) {
             lyricsCache.get(cacheKey)?.let { cached ->
                 Log.d(TAG, "===== RETURNING IN-MEMORY CACHED LYRICS =====")
                 return@withContext cached
             }
             Log.d(TAG, "===== NO IN-MEMORY CACHE HIT, proceeding to fetch =====")
-        } else if (!forceRefresh && isNeteaseTrack) {
-            Log.d(TAG, "===== BYPASSING IN-MEMORY CACHE FOR NETEASE TRACK =====")
         } else {
             Log.d(TAG, "===== FORCE REFRESH - BYPASSING IN-MEMORY CACHE =====")
         }
@@ -532,76 +526,11 @@ class LyricsRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun fetchCloudNativeLyrics(song: Song): Pair<Lyrics, String>? = withContext(Dispatchers.IO) {
-        if (isNeteaseSong(song)) {
-            val amlLyrics = fetchFromAmlldb(song)
-            if (amlLyrics != null) {
-                val raw = lyricsToRawContent(amlLyrics).orEmpty()
-                return@withContext amlLyrics to raw
-            }
-            val neteaseId = resolveNeteaseSongId(song)
-            if (neteaseId != null) {
-                val rawNetease = runCatching { neteaseRepository?.get()?.getLyrics(neteaseId)?.getOrNull() }.getOrNull()
-                if (!rawNetease.isNullOrBlank()) {
-                    val parsed = LyricsUtils.parseLyrics(rawNetease).copy(areFromRemote = true, provider = "NetEase")
-                    if (parsed.isValid()) {
-                        return@withContext parsed to rawNetease
-                    }
-                }
-            }
-        }
-
-        val jellyfinId = song.jellyfinId?.takeIf { it.isNotBlank() }
-            ?: song.contentUriString.takeIf { it.startsWith("jellyfin://") }?.removePrefix("jellyfin://")?.substringBefore('/')
-        if (!jellyfinId.isNullOrBlank()) {
-            val rawJellyfin = runCatching { jellyfinRepository?.get()?.getLyrics(jellyfinId)?.getOrNull() }.getOrNull()
-            if (!rawJellyfin.isNullOrBlank()) {
-                val parsed = LyricsUtils.parseLyrics(rawJellyfin).copy(areFromRemote = true, provider = "Jellyfin")
-                if (parsed.isValid()) {
-                    return@withContext parsed to rawJellyfin
-                }
-            }
-        }
-
-        val navidromeId = song.navidromeId?.takeIf { it.isNotBlank() }
-            ?: song.contentUriString.takeIf { it.startsWith("navidrome://") }?.removePrefix("navidrome://")?.substringBefore('/')
-        if (!navidromeId.isNullOrBlank()) {
-            val rawNavidrome = runCatching { navidromeRepository?.get()?.getLyrics(navidromeId)?.getOrNull() }.getOrNull()
-            if (!rawNavidrome.isNullOrBlank()) {
-                val parsed = LyricsUtils.parseLyrics(rawNavidrome).copy(areFromRemote = true, provider = "Navidrome")
-                if (parsed.isValid()) {
-                    return@withContext parsed to rawNavidrome
-                }
-            }
-        }
-
-        null
-    }
-
     /**
      * Fetches lyrics from the reorderable Mornye provider chain (including Zarz-LRC, Apple Music,
      * lrc.red, LyricsPlus, BetterLyrics, LRCLIB, NetEase, Kugou, QQ Music).
      */
     private suspend fun fetchLyricsFromAPI(song: Song): Lyrics? = withContext(Dispatchers.IO) {
-        fetchCloudNativeLyrics(song)?.let { (cloudLyrics, raw) ->
-            Log.d(TAG, "===== LOADED CLOUD NATIVE LYRICS (${cloudLyrics.provider}) =====")
-            song.id.toLongOrNull()?.let { id ->
-                if (raw.isNotBlank()) {
-                    runCatching {
-                        lyricsDao.insert(
-                            com.theveloper.pixelplay.data.database.LyricsEntity(
-                                songId = id,
-                                content = raw,
-                                isSynced = !cloudLyrics.synced.isNullOrEmpty(),
-                                source = "remote"
-                            )
-                        )
-                    }
-                }
-            }
-            return@withContext cloudLyrics
-        }
-
         // Check stored remote DB entry or JSON disk cache first
         song.id.toLongOrNull()?.let { numericSongId ->
             val entity = lyricsDao.getLyrics(numericSongId)
@@ -1808,27 +1737,6 @@ class LyricsRepositoryImpl @Inject constructor(
                     "Skipping remote lyrics fetch because stored lyrics already exist for: ${song.title}"
                 )
                 return@withContext Result.success(stored)
-            }
-
-            fetchCloudNativeLyrics(song)?.let { (cloudLyrics, rawCloudLrc) ->
-                val rawToSave = rawCloudLrc.ifBlank { lyricsToRawContent(cloudLyrics).orEmpty() }
-                if (rawToSave.isNotBlank()) {
-                    try {
-                        lyricsDao.insert(
-                            com.theveloper.pixelplay.data.database.LyricsEntity(
-                                songId = song.id.toLong(),
-                                content = rawToSave,
-                                isSynced = !cloudLyrics.synced.isNullOrEmpty(),
-                                source = "remote"
-                            )
-                        )
-                    } catch (e: NumberFormatException) {
-                        Log.w(TAG, "Skipping DB update for non-numeric cloud ID: ${song.id}")
-                    }
-                    lyricsCache.put(cacheKey, cloudLyrics)
-                    saveLocalLyricsJson(song, cloudLyrics)
-                    return@withContext Result.success(Pair(cloudLyrics, rawToSave))
-                }
             }
 
             // First try the reorderable Mornye provider chain (Zarz-LRC, Apple Music, lrc.red, LyricsPlus, BetterLyrics, LRCLIB, NetEase, Kugou, QQ Music)

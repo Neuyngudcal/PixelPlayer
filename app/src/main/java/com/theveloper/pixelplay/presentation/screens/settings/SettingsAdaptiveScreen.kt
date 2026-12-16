@@ -100,6 +100,7 @@ import com.theveloper.pixelplay.presentation.model.SettingsCategory
 import com.theveloper.pixelplay.presentation.navigation.topLevelFadeThroughEnter
 import com.theveloper.pixelplay.presentation.navigation.topLevelFadeThroughExit
 import com.theveloper.pixelplay.presentation.screens.AboutScreen
+import com.theveloper.pixelplay.presentation.screens.AccountsScreen
 import com.theveloper.pixelplay.presentation.screens.ArtistSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.DeviceCapabilitiesScreen
 import com.theveloper.pixelplay.presentation.screens.EqualizerScreen
@@ -864,6 +865,9 @@ private fun SettingsDetailPane(
         SettingsDetailDestination.OpenSourceLicenses -> {
             stringResource(R.string.open_source_licenses_screen_title)
         }
+        SettingsDetailDestination.GoogleSync -> {
+            stringResource(R.string.settings_google_sync_title)
+        }
     }
 
     val showBackButton = !isTwoPane || destination.isSubDestination || isDetailExpanded
@@ -1086,6 +1090,12 @@ private fun SettingsDetailPane(
                             }
                             SettingsDetailDestination.OpenSourceLicenses -> {
                                 OpenSourceLicensesScreen(
+                                    onBackClick = onBackClick,
+                                    embeddedInPane = true
+                                )
+                            }
+                            SettingsDetailDestination.GoogleSync -> {
+                                AccountsScreen(
                                     onBackClick = onBackClick,
                                     embeddedInPane = true
                                 )

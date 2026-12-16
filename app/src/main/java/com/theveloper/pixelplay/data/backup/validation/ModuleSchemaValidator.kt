@@ -45,17 +45,15 @@ class ModuleSchemaValidator @Inject constructor(
             }
         }
 
-        // Most modules are JSON arrays
-        if (section != BackupSection.QUICK_FILL && section != BackupSection.EQUALIZER) {
-            if (!jsonElement.isJsonArray) {
-                errors.add(ValidationError("NOT_ARRAY", "Module '${section.key}' should be a JSON array.", module = section.key))
-                return BackupValidationResult.Invalid(errors)
-            }
-            val array = jsonElement.asJsonArray
-            if (array.size() > MAX_ENTRIES_PER_MODULE) {
-                errors.add(ValidationError("TOO_MANY_ENTRIES", "Module '${section.key}' has ${array.size()} entries (max $MAX_ENTRIES_PER_MODULE).", module = section.key))
-                return BackupValidationResult.Invalid(errors)
-            }
+        // All non-PLAYLISTS modules are JSON arrays
+        if (!jsonElement.isJsonArray) {
+            errors.add(ValidationError("NOT_ARRAY", "Module '${section.key}' should be a JSON array.", module = section.key))
+            return BackupValidationResult.Invalid(errors)
+        }
+        val array = jsonElement.asJsonArray
+        if (array.size() > MAX_ENTRIES_PER_MODULE) {
+            errors.add(ValidationError("TOO_MANY_ENTRIES", "Module '${section.key}' has ${array.size()} entries (max $MAX_ENTRIES_PER_MODULE).", module = section.key))
+            return BackupValidationResult.Invalid(errors)
         }
 
         // Per-module validation

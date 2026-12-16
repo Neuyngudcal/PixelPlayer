@@ -42,12 +42,6 @@ class PlaylistPreferencesRepository @Inject constructor(
     val playlistSongOrderModesFlow: Flow<Map<String, String>> =
         userPreferencesRepository.playlistSongOrderModesFlow
     val playlistsSortOptionFlow: Flow<String> = userPreferencesRepository.playlistsSortOptionFlow
-    val showTelegramCloudPlaylistsFlow: Flow<Boolean> =
-        userPreferencesRepository.showTelegramCloudPlaylistsFlow
-    val telegramTopicDisplayModeFlow: Flow<TelegramTopicDisplayMode> =
-        userPreferencesRepository.telegramTopicDisplayModeFlow
-    suspend fun setTelegramTopicDisplayMode(mode: TelegramTopicDisplayMode) =
-        userPreferencesRepository.setTelegramTopicDisplayMode(mode)
 
     suspend fun createPlaylist(
         name: String,
@@ -161,6 +155,22 @@ class PlaylistPreferencesRepository @Inject constructor(
         }
     }
 
+    suspend fun removeSongFromPlaylistAt(playlistId: String, index: Int, expectedSongId: String) {
+        editMutex.withLock {
+            ensureMigratedIfNeeded()
+            val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
+            val updatedSongIds = existing.songIds.toMutableList()
+            if (updatedSongIds.getOrNull(index) == expectedSongId) {
+                updatedSongIds.removeAt(index)
+            } else {
+                val fallbackIndex = updatedSongIds.indexOf(expectedSongId)
+                if (fallbackIndex < 0) return
+                updatedSongIds.removeAt(fallbackIndex)
+            }
+            updatePlaylistLocked(existing.copy(songIds = updatedSongIds))
+        }
+    }
+
     suspend fun reorderSongsInPlaylist(playlistId: String, newSongOrderIds: List<String>) {
         editMutex.withLock {
             ensureMigratedIfNeeded()
@@ -180,9 +190,6 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun setPlaylistsSortOption(optionKey: String) =
         userPreferencesRepository.setPlaylistsSortOption(optionKey)
-
-    suspend fun setShowTelegramCloudPlaylists(show: Boolean) =
-        userPreferencesRepository.setShowTelegramCloudPlaylists(show)
 
     suspend fun getPlaylistsOnce(): List<Playlist> {
         ensureMigratedIfNeeded()

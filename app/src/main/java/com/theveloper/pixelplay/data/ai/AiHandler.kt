@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -31,7 +32,7 @@ class AiHandler @Inject constructor(
     @AppScope private val appScope: CoroutineScope
 ) {
     // Cooldown timer: Provider -> Expiry Timestamp
-    private val providerCooldowns = mutableMapOf<AiProvider, Long>()
+    private val providerCooldowns = ConcurrentHashMap<AiProvider, Long>()
     private val COOLDOWN_DURATION_MS = 1000L * 60 * 5 // 5 minutes
 
     // Cache TTL: 30 minutes — prevents stale results from being served indefinitely
@@ -233,7 +234,7 @@ class AiHandler @Inject constructor(
                     if (offlinePath.isBlank() || !hardwarePassed || !java.io.File(offlinePath).exists()) {
                         if (provider == userProvider) {
                             failedProviders.add(
-                                "${provider.displayName}: Chưa kích hoạt mô hình GGUF hoặc chưa vượt qua kiểm tra phần cứng"
+                                "${provider.displayName}: GGUF model is not activated or failed hardware check"
                             )
                         }
                         continue

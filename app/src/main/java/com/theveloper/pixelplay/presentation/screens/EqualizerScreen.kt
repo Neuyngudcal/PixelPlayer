@@ -902,6 +902,7 @@ private fun GraphBandSliders(
             val primaryColor = MaterialTheme.colorScheme.primary
             
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
+                if (bandLevels.isEmpty()) return@Canvas
                 val widthPerBand = size.width / bandLevels.size
                 val path = Path()
                 
@@ -1355,13 +1356,12 @@ private fun EffectCard(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .width(150.dp)
-                    .height(110.dp) 
+                    .fillMaxWidth()
+                    .height(126.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .requiredSize(150.dp) // Force render size
-                        .offset(y = (5).dp), // Shift UP slightly to center clearer
+                        .size(126.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     WavyArcSlider(
@@ -1376,7 +1376,8 @@ private fun EffectCard(
                     )
                     
                     // Percentage Text
-                    val percentage = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start) * 100).toInt()
+                    val range = valueRange.endInclusive - valueRange.start
+                    val percentage = if (range <= 0f) 0 else ((value - valueRange.start) / range * 100).toInt()
                     Text(
                         text = stringResource(R.string.common_percentage_text, percentage),
                         style = MaterialTheme.typography.titleMedium,
@@ -1706,7 +1707,8 @@ private fun HybridBandSliders(
         // Calculate pages (max 3 per page)
         val itemsPerPage = 3
         val pageCount = (bandLevels.size + itemsPerPage - 1) / itemsPerPage
-        
+        if (pageCount == 0) return
+
         // Dynamic Tabs
         val tabs = if (pageCount == 4) {
             listOf(bandBass, bandLowMids, bandHighMids, bandTreble)
@@ -1876,8 +1878,10 @@ private fun HybridFrequencyResponseGraph(
 ) {
      val primaryColor = MaterialTheme.colorScheme.primary
      val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+     val dotColor = MaterialTheme.colorScheme.onSurface
      
      androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+        if (bandLevels.isEmpty()) return@Canvas
         val widthPerBand = size.width / bandLevels.size
         val path = Path()
         
@@ -1938,7 +1942,7 @@ private fun HybridFrequencyResponseGraph(
             // Draw Dots
             points.forEach { point ->
                 drawCircle(
-                    color = Color.White,
+                    color = dotColor,
                     radius = 3.dp.toPx(),
                     center = point
                 )

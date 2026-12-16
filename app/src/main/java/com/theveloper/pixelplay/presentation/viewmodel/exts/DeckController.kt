@@ -130,6 +130,7 @@ class DeckController(
 
     fun nudge(amountMs: Long) {
         val duration = player?.duration ?: return
+        if (duration <= 0L) return
         val currentPosition = player?.currentPosition ?: return
         val newPosition = (currentPosition + amountMs).coerceIn(0, duration)
         player?.seekTo(newPosition)

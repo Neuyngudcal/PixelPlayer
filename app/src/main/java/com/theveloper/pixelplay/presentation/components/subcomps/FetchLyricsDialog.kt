@@ -224,9 +224,9 @@ private fun IdleContent(
     val enabledConfigs = providerConfigs.filter { it.enabled }
     val topProviderName = enabledConfigs.firstOrNull()?.provider?.displayName ?: LyricsProviderType.ZARZ_LRC.displayName
     val providerSummary = if (enabledConfigs.size > 1) {
-        "Nguồn: $topProviderName (+${enabledConfigs.size - 1})"
+        stringResource(R.string.lyrics_provider_button_multi, topProviderName, enabledConfigs.size - 1)
     } else {
-        "Nguồn: $topProviderName"
+        stringResource(R.string.lyrics_provider_button_single, topProviderName)
     }
 
     Column(
@@ -372,7 +372,7 @@ private fun IdleContent(
                 ) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Tìm thủ công", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.lyrics_manual_search_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -454,7 +454,7 @@ private fun PickResultContent(
                 ) {
                     Icon(Icons.Rounded.LowPriority, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Đổi nguồn", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.lyrics_change_source_action), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                 }
             }
             FilledTonalButton(
@@ -465,7 +465,7 @@ private fun PickResultContent(
             ) {
                 Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Tìm thủ công", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.lyrics_manual_search_action), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -626,7 +626,7 @@ private fun ResultItemCard(
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                         ) {
                             Text(
-                                text = "Word-Sync",
+                                text = stringResource(R.string.lyrics_badge_word_sync),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -679,7 +679,7 @@ fun NotFoundContent(
     Spacer(Modifier.height(16.dp))
 
     Text(
-        text = if (isManualEditMode) "Tìm lời thủ công" else stringResource(R.string.lyrics_not_found),
+        text = if (isManualEditMode) stringResource(R.string.lyrics_manual_search_title) else stringResource(R.string.lyrics_not_found),
         style = MaterialTheme.typography.headlineSmall
     )
 
@@ -766,7 +766,7 @@ fun NotFoundContent(
             ) {
                 Icon(Icons.Rounded.LowPriority, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Chọn nguồn lời bài hát", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.lyrics_choose_sources_action), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 

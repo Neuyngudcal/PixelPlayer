@@ -42,7 +42,7 @@ enum class AiCoreAvailabilityStatus {
 data class AiCoreModelInfo(
     val availability: AiCoreAvailabilityStatus = AiCoreAvailabilityStatus.CHECKING,
     val isSystemServiceInstalled: Boolean = false,
-    val aicorePackageVersion: String = "Đang kiểm tra...",
+    val aicorePackageVersion: String = "Checking...",
     val baseModelName: String = "",
     val tokenLimit: Int = 0,
     val supportsSystemPrompt: Boolean = false,
@@ -51,7 +51,7 @@ data class AiCoreModelInfo(
     val socHardware: String = "",
     val deviceModel: String = "",
     val androidVersion: String = "",
-    val statusMessageVi: String = "Đang kiểm tra hỗ trợ Android AICore (NPU)...",
+    val statusMessageVi: String = "Checking Android AICore (NPU) support...",
     val downloadBytesTransferred: Long = 0L,
     val downloadTotalBytes: Long = 0L,
     val lastInferenceDurationMs: Long = 0L,
@@ -108,7 +108,7 @@ class AndroidAiCoreEngine @Inject constructor(
             val base = _modelInfo.value
             _modelInfo.value = base.copy(
                 availability = AiCoreAvailabilityStatus.CHECKING,
-                statusMessageVi = "Đang kiểm tra dịch vụ hệ thống Android AICore & phần cứng NPU..."
+                statusMessageVi = "Checking Android AICore system service & NPU hardware..."
             )
 
             val (isPkgInstalled, pkgVersion) = readAiCorePackageInfo()
@@ -125,7 +125,7 @@ class AndroidAiCoreEngine @Inject constructor(
                     socHardware = soc,
                     deviceModel = deviceName,
                     androidVersion = androidVer,
-                    statusMessageVi = "Thiết bị không thể khởi tạo ML Kit GenAI Prompt API (AICore không khả dụng).",
+                    statusMessageVi = "Device could not initialize ML Kit GenAI Prompt API (AICore unavailable).",
                     lastCheckedTimestampMs = System.currentTimeMillis()
                 )
                 _modelInfo.value = info
@@ -157,17 +157,17 @@ class AndroidAiCoreEngine @Inject constructor(
 
                 val statusMsg = when (mappedStatus) {
                     AiCoreAvailabilityStatus.AVAILABLE ->
-                        "Thiết bị hỗ trợ Android AICore — Gemini Nano đã sẵn sàng trên NPU."
+                        "Device supports Android AICore — Gemini Nano is ready on NPU."
                     AiCoreAvailabilityStatus.DOWNLOADABLE ->
-                        "Thiết bị có NPU hỗ trợ AICore nhưng hệ điều hành chưa tải gói Gemini Nano."
+                        "Device NPU supports AICore, but the OS has not downloaded Gemini Nano yet."
                     AiCoreAvailabilityStatus.DOWNLOADING ->
-                        "Hệ điều hành đang tải gói Gemini Nano cho Android AICore..."
+                        "OS is downloading the Gemini Nano package for Android AICore..."
                     AiCoreAvailabilityStatus.UNAVAILABLE -> if (!isPkgInstalled) {
-                        "Thiết bị chưa cài dịch vụ hệ thống Google Android AICore (com.google.android.aicore)."
+                        "Google Android AICore system service (com.google.android.aicore) is not installed."
                     } else {
-                        "Thiết bị/SoC này ($soc) chưa được Google/OEM kích hoạt Gemini Nano trên Android AICore."
+                        "This device/SoC ($soc) does not have Gemini Nano enabled on Android AICore."
                     }
-                    else -> "Không xác định được trạng thái AICore."
+                    else -> "Unable to determine AICore status."
                 }
 
                 AiCoreModelInfo(
@@ -195,7 +195,7 @@ class AndroidAiCoreEngine @Inject constructor(
                     socHardware = soc,
                     deviceModel = deviceName,
                     androidVersion = androidVer,
-                    statusMessageVi = "Không thể truy vấn AICore: ${error.localizedMessage ?: "Thiết bị không hỗ trợ."}",
+                    statusMessageVi = "Failed to query AICore: ${error.localizedMessage ?: "Device unsupported."}",
                     lastCheckedTimestampMs = System.currentTimeMillis()
                 )
             }
@@ -218,7 +218,7 @@ class AndroidAiCoreEngine @Inject constructor(
             return@withContext Result.failure(IllegalStateException(currentCheck.statusMessageVi))
         }
         val client = generativeModel ?: return@withContext Result.failure(
-            IllegalStateException("Không thể khởi tạo client Android AICore.")
+            IllegalStateException("Failed to initialize Android AICore client.")
         )
 
         engineMutex.withLock {
@@ -236,7 +236,7 @@ class AndroidAiCoreEngine @Inject constructor(
                     supportsSystemPrompt = capabilities.supportsSystemPrompt,
                     supportedFeatures = capabilities.featureLabels.ifEmpty { currentCheck.supportedFeatures },
                     isWarmedUpInNpu = true,
-                    statusMessageVi = "Model ${capabilities.baseModelName} đã nạp sẵn trong NPU hệ thống (0 MB RAM ứng dụng).",
+                    statusMessageVi = "Model ${capabilities.baseModelName} warmed up in system NPU (0 MB app RAM).",
                     lastCheckedTimestampMs = System.currentTimeMillis()
                 )
                 _modelInfo.value = updated
@@ -254,7 +254,7 @@ class AndroidAiCoreEngine @Inject constructor(
         if (client == null) {
             val failed = _modelInfo.value.copy(
                 availability = AiCoreAvailabilityStatus.UNAVAILABLE,
-                statusMessageVi = "Thiết bị không hỗ trợ ML Kit GenAI Prompt API."
+                statusMessageVi = "Device does not support ML Kit GenAI Prompt API."
             )
             _modelInfo.value = failed
             emit(failed)
@@ -269,12 +269,12 @@ class AndroidAiCoreEngine @Inject constructor(
                         availability = AiCoreAvailabilityStatus.DOWNLOADING,
                         downloadTotalBytes = status.bytesToDownload,
                         downloadBytesTransferred = 0L,
-                        statusMessageVi = "Hệ thống Android AICore đang bắt đầu tải Gemini Nano..."
+                        statusMessageVi = "Android AICore is starting Gemini Nano download..."
                     )
                     is DownloadStatus.DownloadProgress -> current.copy(
                         availability = AiCoreAvailabilityStatus.DOWNLOADING,
                         downloadBytesTransferred = status.totalBytesDownloaded,
-                        statusMessageVi = "Đang tải gói Gemini Nano hệ thống (${status.totalBytesDownloaded / (1024 * 1024)} MB)..."
+                        statusMessageVi = "Downloading system Gemini Nano package (${status.totalBytesDownloaded / (1024 * 1024)} MB)..."
                     )
                     DownloadStatus.DownloadCompleted -> {
                         val refreshed = runCatching {
@@ -289,13 +289,13 @@ class AndroidAiCoreEngine @Inject constructor(
                             baseModelName = modelName,
                             tokenLimit = refreshed?.second ?: current.tokenLimit,
                             downloadBytesTransferred = current.downloadTotalBytes,
-                            statusMessageVi = "Đã tải xong Gemini Nano! Sẵn sàng chạy trên NPU.",
+                            statusMessageVi = "Gemini Nano download complete! Ready to run on NPU.",
                             lastCheckedTimestampMs = System.currentTimeMillis()
                         )
                     }
                     is DownloadStatus.DownloadFailed -> current.copy(
                         availability = AiCoreAvailabilityStatus.ERROR,
-                        statusMessageVi = "Tải Gemini Nano thất bại: ${status.e.localizedMessage ?: "Lỗi AICore (${status.e.errorCode})"}"
+                        statusMessageVi = "Gemini Nano download failed: ${status.e.localizedMessage ?: "AICore error (${status.e.errorCode})"}"
                     )
                 }
                 _modelInfo.value = updated
@@ -304,7 +304,7 @@ class AndroidAiCoreEngine @Inject constructor(
         } catch (e: Exception) {
             val failed = _modelInfo.value.copy(
                 availability = AiCoreAvailabilityStatus.ERROR,
-                statusMessageVi = "Lỗi khi tải Gemini Nano qua AICore: ${e.localizedMessage ?: "Không rõ"}"
+                statusMessageVi = "Error downloading Gemini Nano via AICore: ${e.localizedMessage ?: "Unknown"}"
             )
             _modelInfo.value = failed
             emit(failed)
@@ -325,7 +325,7 @@ class AndroidAiCoreEngine @Inject constructor(
         if (currentInfo.availability != AiCoreAvailabilityStatus.AVAILABLE) {
             throw IllegalStateException(currentInfo.statusMessageVi)
         }
-        val client = generativeModel ?: throw IllegalStateException("Android AICore client chưa sẵn sàng.")
+        val client = generativeModel ?: throw IllegalStateException("Android AICore client is not ready.")
 
         engineMutex.withLock {
             val request = buildRequest(
@@ -424,7 +424,7 @@ class AndroidAiCoreEngine @Inject constructor(
             val versionCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
             true to "v$versionName ($versionCode)"
         }.getOrElse {
-            false to "Chưa cài đặt"
+            false to "Not installed"
         }
     }
 

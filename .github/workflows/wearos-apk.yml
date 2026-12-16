@@ -29,6 +29,9 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Run Wear & Shared unit tests
+        run: gradle :wear:testDebugUnitTest :shared:testDebugUnitTest --no-daemon
+
       - name: Build Wear OS debug APK
         run: gradle :wear:assembleDebug
 

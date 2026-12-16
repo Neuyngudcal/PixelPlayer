@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Allow cleartext HTTP in platform XML config so dynamic RFC1918/CGNAT LAN IPs
+    (Cast MediaFileHttpServerService, self-hosted Navidrome/Jellyfin servers)
+    are not blocked by NetworkSecurityPolicy (Android <domain-config> does not
+    support IPv4 CIDR/wildcards). Public-host cleartext HTTP blocking is enforced
+    at runtime via CloudStreamSecurity.isLocalOrPrivateHost in OkHttp network
+    interceptors and HttpURLConnection callers (AppModule, MusicService, WearStatePublisher).
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

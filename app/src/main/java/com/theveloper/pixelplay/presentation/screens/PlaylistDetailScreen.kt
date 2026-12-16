@@ -227,7 +227,12 @@ fun PlaylistDetailScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
-    var localReorderableSongs by remember(songsInPlaylist) { mutableStateOf(songsInPlaylist) }
+    var localReorderableEntries by remember {
+        mutableStateOf(buildReorderablePlaylistEntries(songsInPlaylist))
+    }
+    val localReorderableSongs = remember(localReorderableEntries) {
+        localReorderableEntries.map { it.song }
+    }
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -239,7 +244,7 @@ fun PlaylistDetailScreen(
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
         onMove = { from, to ->
-            localReorderableSongs = localReorderableSongs.toMutableList().apply {
+            localReorderableEntries = localReorderableEntries.toMutableList().apply {
                 add(to.index, removeAt(from.index))
             }
             if (lastMovedFrom == null) {
@@ -248,6 +253,12 @@ fun PlaylistDetailScreen(
             lastMovedTo = to.index
         }
     )
+
+    LaunchedEffect(songsInPlaylist, reorderableState.isAnyItemDragging) {
+        if (!reorderableState.isAnyItemDragging && lastMovedFrom == null) {
+            localReorderableEntries = buildReorderablePlaylistEntries(songsInPlaylist)
+        }
+    }
 
     LaunchedEffect(reorderableState.isAnyItemDragging, isFolderPlaylist) {
         if (!isFolderPlaylist && !reorderableState.isAnyItemDragging && lastMovedFrom != null && lastMovedTo != null) {
@@ -726,12 +737,13 @@ fun PlaylistDetailScreen(
                             }
                         ) {
                             itemsIndexed(
-                                localReorderableSongs,
-                                key = { _, item -> item.id },
-                                contentType = { _, _ -> "playlist_song" }) { _, song ->
+                                localReorderableEntries,
+                                key = { _, entry -> entry.stableKey },
+                                contentType = { _, _ -> "playlist_song" }) { _, entry ->
+                                val song = entry.song
                                 ReorderableItem(
                                     state = reorderableState,
-                                    key = song.id,
+                                    key = entry.stableKey,
                                 ) { isDragging ->
                                     val scale by animateFloatAsState(
                                         if (isDragging) 1.05f else 1f,
@@ -760,8 +772,17 @@ fun PlaylistDetailScreen(
                                         isDragging = isDragging,
                                         onRemoveClick = {
                                             if (!isFolderPlaylist) {
-                                                currentPlaylist.let {
-                                                    playlistViewModel.removeSongFromPlaylist(it.id, song.id)
+                                                val removalIndex = localReorderableEntries.indexOfFirst {
+                                                    it.stableKey == entry.stableKey
+                                                }
+                                                if (removalIndex >= 0) {
+                                                    currentPlaylist.let {
+                                                        playlistViewModel.removeSongFromPlaylistAt(
+                                                            it.id,
+                                                            removalIndex,
+                                                            song.id
+                                                        )
+                                                    }
                                                 }
                                             }
                                         },
@@ -1123,9 +1144,9 @@ fun PlaylistDetailScreen(
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {
-                    currentSong.genre?.let {
+                    currentSong.genre?.takeIf { it.isNotBlank() }?.let {
                         navController.navigateSafelyReplacing(
-                            route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
+                            route = Screen.GenreDetail.createRoute(it),
                             patternToPop = Screen.GenreDetail.route
                         )
                     }
@@ -1225,6 +1246,23 @@ fun PlaylistDetailScreen(
     }
 }
 
+
+private data class ReorderablePlaylistSongEntry(
+    val stableKey: String,
+    val song: Song
+)
+
+private fun buildReorderablePlaylistEntries(songs: List<Song>): List<ReorderablePlaylistSongEntry> {
+    val occurrenceCounts = mutableMapOf<String, Int>()
+    return songs.map { song ->
+        val occurrence = occurrenceCounts.getOrDefault(song.id, 0)
+        occurrenceCounts[song.id] = occurrence + 1
+        ReorderablePlaylistSongEntry(
+            stableKey = "${song.id}#$occurrence",
+            song = song
+        )
+    }
+}
 
 @Composable
 private fun PlaylistActionItem(

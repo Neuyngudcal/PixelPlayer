@@ -2,6 +2,10 @@
 <resources>
     <!-- Navigation -->
     <string name="nav_error_genre_id_missing">Error: Genre ID missing</string>
+    <string name="nav_error_category_id_missing">Error: Category ID missing</string>
+    <string name="nav_error_playlist_id_missing">Error: Playlist ID missing</string>
+    <string name="nav_error_album_id_missing">Error: Album ID missing</string>
+    <string name="nav_error_artist_id_missing">Error: Artist ID missing</string>
 
     <!-- SetupScreen -->
     <string name="setup_lets_go">Let\'s Go!</string>
@@ -89,6 +93,11 @@
     <string name="search_no_results_found">No results found.</string>
     <string name="browse_by_genre">Browse by genre</string>
     <string name="no_genres_available">No genres available.</string>
+    <string name="search_results_header">Results</string>
+    <string name="search_toast_empty_playlist">Empty playlist</string>
+    <string name="search_cd_artist_named">Artist: %1$s</string>
+    <string name="search_cd_play_artist">Play Artist</string>
+    <string name="search_cd_play_playlist">Play Playlist</string>
 
     <!-- ArtistDetailScreen -->
     <string name="artist_cd_play_title">Play %1$s</string>
@@ -241,4 +250,6 @@
     <string name="mashup_cd_play_pause">Play/Pause</string>
     <string name="mashup_cd_song_cover">Song cover</string>
     <string name="mashup_speed_multiplier">x%1$.2f</string>
+    <string name="mashup_nudge_back_symbol">&lt;&lt;</string>
+    <string name="mashup_nudge_forward_symbol">&gt;&gt;</string>
 </resources>

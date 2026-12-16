@@ -47,9 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderPreferences
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
@@ -97,14 +99,14 @@ fun LyricsProviderPrioritySheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Chuỗi nguồn lời bài hát",
+                        text = stringResource(R.string.lyrics_providers_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontFamily = GoogleSansRounded,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Sắp xếp thứ tự ưu tiên (Zarz-LRC, Apple Music, TTML...) hoặc chạm vào nguồn để tìm ngay",
+                        text = stringResource(R.string.lyrics_providers_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -126,7 +128,7 @@ fun LyricsProviderPrioritySheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Mặc định")
+                    Text(stringResource(R.string.lyrics_providers_reset_default))
                 }
             }
 
@@ -148,7 +150,7 @@ fun LyricsProviderPrioritySheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Quét tự động theo thứ tự ưu tiên",
+                        text = stringResource(R.string.lyrics_providers_auto_scan_chain),
                         fontFamily = GoogleSansRounded,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -254,7 +256,7 @@ fun LyricsProviderPrioritySheet(
                                                 )
                                                 Spacer(modifier = Modifier.width(3.dp))
                                                 Text(
-                                                    text = "Word-Sync",
+                                                    text = stringResource(R.string.lyrics_badge_word_sync),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                                     maxLines = 1,
@@ -285,7 +287,10 @@ fun LyricsProviderPrioritySheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Search,
-                                        contentDescription = "Search ${item.provider.displayName}",
+                                        contentDescription = stringResource(
+                                            R.string.lyrics_providers_cd_search_provider,
+                                            item.provider.displayName
+                                        ),
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }
@@ -309,7 +314,7 @@ fun LyricsProviderPrioritySheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowUpward,
-                                        contentDescription = "Move Up",
+                                        contentDescription = stringResource(R.string.lyrics_providers_cd_move_up),
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }
@@ -329,7 +334,7 @@ fun LyricsProviderPrioritySheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowDownward,
-                                        contentDescription = "Move Down",
+                                        contentDescription = stringResource(R.string.lyrics_providers_cd_move_down),
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }

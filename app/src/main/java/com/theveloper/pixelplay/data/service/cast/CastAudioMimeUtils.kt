@@ -45,7 +45,10 @@ internal object CastAudioMimeUtils {
             "audio/aac-latm",
             "audio/x-aac",
             "audio/x-hx-aac-adts",
-            "audio/alac" -> "audio/aac"
+            "audio/alac",
+            "audio/ac3",
+            "audio/eac3",
+            "audio/eac3-joc" -> "audio/aac"
 
             "audio/mp4",
             "audio/x-m4a",

@@ -97,3 +97,9 @@ fun NavController.popBackStackSafely(): Boolean {
     if (previousBackStackEntry == null) return false
     return popBackStack()
 }
+
+fun NavController.popBackStackSafely(route: String, inclusive: Boolean = false): Boolean {
+    if (!isCurrentEntryAtLeast(Lifecycle.State.RESUMED)) return false
+    if (previousBackStackEntry == null) return false
+    return popBackStack(route, inclusive)
+}

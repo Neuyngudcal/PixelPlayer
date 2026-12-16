@@ -10,8 +10,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaMetadata
@@ -318,10 +320,13 @@ class CastPlayer(
                         continue
                     }
 
-                    // We need to probe songs that the server will transcode (ALAC → AAC).
+                    // We need to probe songs that the server will transcode (ALAC / AC3 / EAC3 → AAC).
                     val isMaybeTranscodeCandidate =
-                        ext.let { it == "m4a" || it == "m4b" || it == "mp4" || it == "3gp" || it == "3gpp" } ||
-                        mimeL?.let { it.contains("mp4") || it.contains("m4a") || it == "audio/alac" } == true
+                        ext in setOf("m4a", "m4b", "mp4", "3gp", "3gpp", "ac3", "ec3", "eac3", "mka") ||
+                        mimeL?.let {
+                            it.contains("mp4") || it.contains("m4a") || it == "audio/alac" ||
+                                it == "audio/ac3" || it == "audio/eac3" || it == "audio/eac3-joc"
+                        } == true
 
                     if (!isMaybeTranscodeCandidate && song.id != startSong?.id) {
                         // Not a transcode-candidate file and not the start song — skip the probe.
@@ -370,6 +375,17 @@ class CastPlayer(
                         Log.i(
                             "PX_CAST_QLOAD",
                             "flac_probe songId=${song.id} rawCodec=audio/flac forcedMime=$forcedMime decoderAvailable=$flacDecoderAvailable nonce=$queueLoadNonce"
+                        )
+                        continue
+                    }
+
+                    if (rawExtractorMime == "audio/ac3" || rawExtractorMime == "audio/eac3") {
+                        val ac3DecoderAvailable = isAc3TranscodeSupported(rawExtractorMime)
+                        val forcedMime = if (ac3DecoderAvailable) "audio/aac" else rawExtractorMime
+                        forcedMimeBySongId[song.id] = forcedMime
+                        Log.i(
+                            "PX_CAST_QLOAD",
+                            "ac3_probe songId=${song.id} rawCodec=$rawExtractorMime forcedMime=$forcedMime decoderAvailable=$ac3DecoderAvailable nonce=$queueLoadNonce"
                         )
                         continue
                     }
@@ -589,6 +605,8 @@ class CastPlayer(
             "opus" -> CastAudioMimeUtils.AUDIO_OGG_OPUS
             "weba", "webm" -> "audio/webm"
             "amr" -> "audio/amr"
+            "ac3" -> "audio/ac3"
+            "ec3", "eac3" -> "audio/eac3"
             else -> null
         }
 
@@ -1036,9 +1054,22 @@ class CastPlayer(
         return isMimeTypeDecoderSupported("audio/flac")
     }
 
+    @OptIn(UnstableApi::class)
     private fun isFfmpegAlacTranscodeSupported(): Boolean {
         return runCatching {
             FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_ALAC)
+        }.getOrDefault(false)
+    }
+
+    private fun isAc3TranscodeSupported(mimeType: String): Boolean {
+        if (isFfmpegAc3TranscodeSupported(mimeType)) return true
+        return isMimeTypeDecoderSupported(mimeType)
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun isFfmpegAc3TranscodeSupported(mimeType: String): Boolean {
+        return runCatching {
+            FfmpegLibrary.supportsFormat(mimeType)
         }.getOrDefault(false)
     }
 
@@ -1063,7 +1094,8 @@ class CastPlayer(
                     }
                 } != null
             }.getOrElse { false } || runCatching {
-                retriever.setDataSource(song.path)
+                val path = song.path.takeIf { it.isNotBlank() } ?: return@runCatching false
+                retriever.setDataSource(path)
                 true
             }.getOrElse { false }
 

@@ -6,17 +6,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Placeholder kept in app androidTest so benchmark code does not block unrelated verification.
- * Real macrobenchmark coverage should live in the dedicated benchmark/baseline profile setup.
+ * Placeholder kept in `:app` androidTest so macrobenchmark compilation does not block unrelated verification.
+ * Real macrobenchmark and baseline profile coverage lives in `:baselineprofile`
+ * (`StartupBenchmarks` and `BaselineProfileGenerator`).
  */
-@Ignore("Macrobenchmark scenarios should run from the dedicated benchmark setup, not app androidTest.")
+@Ignore("Real macrobenchmarks live in :baselineprofile (StartupBenchmarks).")
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
     @Test
     fun placeholder() = Unit
 }
 
-@Ignore("Macrobenchmark profile generation should run from the dedicated benchmark setup, not app androidTest.")
+@Ignore("Real baseline profile generation lives in :baselineprofile (BaselineProfileGenerator).")
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
     @Test

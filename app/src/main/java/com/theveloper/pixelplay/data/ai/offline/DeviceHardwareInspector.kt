@@ -134,7 +134,7 @@ class DeviceHardwareInspector @Inject constructor(
         if (!snapshot.is64Bit) {
             return StaticHardwareEvalResult.Blocked(
                 snapshot = snapshot,
-                reason = "Thiết bị chạy kiến trúc 32-bit (${snapshot.primaryAbi}). Mô hình GGUF yêu cầu CPU 64-bit (arm64-v8a) để cấp phát không gian địa chỉ bộ nhớ."
+                reason = "Device is running a 32-bit architecture (${snapshot.primaryAbi}). GGUF models require a 64-bit CPU (arm64-v8a) for memory mapping."
             )
         }
 
@@ -153,7 +153,7 @@ class DeviceHardwareInspector @Inject constructor(
             val freeGb = String.format("%.1f", snapshot.freeStorageGb)
             return StaticHardwareEvalResult.Blocked(
                 snapshot = snapshot,
-                reason = "Không đủ bộ nhớ trống: Cần tối thiểu $requiredGb GB trống (Hiện còn $freeGb GB).",
+                reason = "Insufficient free storage: At least $requiredGb GB free is required ($freeGb GB available).",
                 isStorageError = true
             )
         }
@@ -163,7 +163,7 @@ class DeviceHardwareInspector @Inject constructor(
             val ramStr = String.format("%.1f", snapshot.totalRamGb)
             return StaticHardwareEvalResult.Blocked(
                 snapshot = snapshot,
-                reason = "Tổng RAM thiết bị ($ramStr GB) thấp hơn mức tối thiểu 3.5 GB. Không thể chạy LLM cục bộ mà không gây sập trình phát nhạc."
+                reason = "Total device RAM ($ramStr GB) is below the 3.5 GB minimum required to run local LLMs safely alongside music playback."
             )
         }
 
@@ -174,22 +174,22 @@ class DeviceHardwareInspector @Inject constructor(
         if (effectivePhysicalRamGb < model.minRamGb) {
             return StaticHardwareEvalResult.Warning(
                 snapshot = snapshot,
-                reason = "Tổng RAM máy (${String.format("%.1f", snapshot.totalRamGb)} GB) thấp hơn mức tối thiểu của ${model.displayName} (${model.minRamGb} GB).",
-                recommendation = "Nguy cơ cao bị hệ điều hành đóng ứng dụng (OOM) khi đang phát nhạc. Khuyên dùng mô hình nhẹ hơn (Llama 3.2 1B hoặc Qwen 2.5 1.5B)."
+                reason = "Device total RAM (${String.format("%.1f", snapshot.totalRamGb)} GB) is below the minimum required for ${model.displayName} (${model.minRamGb} GB).",
+                recommendation = "High risk of OS low-memory termination (OOM) during playback. Consider a lighter model (Llama 3.2 1B or Qwen 2.5 1.5B)."
             )
         }
 
         if (effectivePhysicalRamGb < model.recommendedRamGb || snapshot.availableRamGb < model.estimatedRuntimeRamGb) {
             return StaticHardwareEvalResult.Warning(
                 snapshot = snapshot,
-                reason = "RAM khả dụng hiện tại (${String.format("%.1f", snapshot.availableRamGb)} GB / Tổng ${String.format("%.1f", snapshot.totalRamGb)} GB) thấp hơn mức khuyến nghị (${model.recommendedRamGb} GB).",
-                recommendation = "Bạn vẫn có thể chạy thử nghiệm (Dry-Run), nhưng nên đóng bớt ứng dụng chạy nền trước khi tạo playlist."
+                reason = "Current available RAM (${String.format("%.1f", snapshot.availableRamGb)} GB / Total ${String.format("%.1f", snapshot.totalRamGb)} GB) is below the recommended level (${model.recommendedRamGb} GB).",
+                recommendation = "You can still run the dry-run test, but closing background apps before generating playlists is recommended."
             )
         }
 
         return StaticHardwareEvalResult.Passed(
             snapshot = snapshot,
-            message = "Thiết bị đạt chuẩn phần cứng khuyến nghị (${String.format("%.1f", snapshot.totalRamGb)} GB RAM, ${snapshot.cpuCores} nhân 64-bit)."
+            message = "Device meets recommended hardware specs (${String.format("%.1f", snapshot.totalRamGb)} GB RAM, ${snapshot.cpuCores} 64-bit cores)."
         )
     }
 

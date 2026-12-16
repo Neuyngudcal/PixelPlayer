@@ -77,4 +77,10 @@
     <string name="wear_saving">Saving…</string>
     <string name="wear_save_to_watch">Save to watch</string>
     <string name="wear_confirm_save">Confirm save</string>
+    <string name="wear_browse_favorites">Favorites</string>
+    <string name="wear_browse_playlists">Playlists</string>
+    <string name="wear_browse_albums">Albums</string>
+    <string name="wear_browse_artists">Artists</string>
+    <string name="wear_browse_all_songs">All Songs</string>
+    <string name="wear_browse_on_watch">On Watch</string>
 </resources>

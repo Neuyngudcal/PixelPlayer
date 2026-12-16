@@ -31,8 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.ai.offline.BenchmarkStepState
 import com.theveloper.pixelplay.data.ai.offline.OfflineModelCatalog
 import com.theveloper.pixelplay.data.ai.offline.OfflineModelInfo
@@ -62,7 +64,7 @@ fun HardwareCheckDialog(
                 )
                 Column {
                     Text(
-                        text = "Kiểm tra Phần cứng & Dry-Run",
+                        text = stringResource(R.string.hardware_check_dialog_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -91,7 +93,12 @@ fun HardwareCheckDialog(
                     ) {
                         val sizeMb = model.sizeBytes / OfflineModelCatalog.MB_BYTES
                         Text(
-                            text = "Dung lượng: $sizeMb MB  •  RAM tối thiểu: ${String.format(Locale.US, "%.1f", model.minRamGb)} GB  •  Khuyến nghị: ${String.format(Locale.US, "%.1f", model.recommendedRamGb)} GB",
+                            text = stringResource(
+                                R.string.hardware_check_specs_fmt,
+                                sizeMb,
+                                String.format(Locale.US, "%.1f", model.minRamGb),
+                                String.format(Locale.US, "%.1f", model.recommendedRamGb)
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -103,7 +110,7 @@ fun HardwareCheckDialog(
                         is BenchmarkStepState.RunningStep -> {
                             val progress = (state as? BenchmarkStepState.RunningStep)?.progressFraction ?: 0.1f
                             val statusText = (state as? BenchmarkStepState.RunningStep)?.statusText
-                                ?: "Đang chuẩn bị môi trường kiểm tra phần cứng..."
+                                ?: stringResource(R.string.hardware_check_preparing)
 
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -133,7 +140,7 @@ fun HardwareCheckDialog(
                                 )
 
                                 Text(
-                                    text = "Đang nạp thử nghiệm với Context ngắn (512 tokens) và sinh 16 tokens để đo tốc độ thực tế và kiểm tra an toàn bộ nhớ.",
+                                    text = stringResource(R.string.hardware_check_running_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -160,7 +167,7 @@ fun HardwareCheckDialog(
                                             tint = MaterialTheme.colorScheme.onTertiaryContainer
                                         )
                                         Text(
-                                            text = "Cảnh báo cấu hình RAM",
+                                            text = stringResource(R.string.hardware_check_ram_warning_title),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -203,7 +210,7 @@ fun HardwareCheckDialog(
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                         Text(
-                                            text = "ĐẠT CHUẨN PHẦN CỨNG (PASSED)",
+                                            text = stringResource(R.string.hardware_check_passed_title),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -234,13 +241,13 @@ fun HardwareCheckDialog(
                                                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                                                 )
                                                 Text(
-                                                    text = "Tốc độ Benchmark (Dry-Run):",
+                                                    text = stringResource(R.string.hardware_check_speed_label),
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                                 )
                                             }
                                             Text(
-                                                text = String.format(Locale.US, "%.1f tokens/s", metrics.tokensPerSecond),
+                                                text = stringResource(R.string.hardware_check_speed_value_fmt, metrics.tokensPerSecond),
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -256,7 +263,12 @@ fun HardwareCheckDialog(
                                     }
 
                                     Text(
-                                        text = "• Mức tiêu thụ RAM thử nghiệm: ~${metrics.ramDeltaMb} MB\n• Định dạng tệp: GGUF v${metrics.ggufVersion} (${metrics.tensorCount} tensors)",
+                                        text = stringResource(
+                                            R.string.hardware_check_metrics_detail_fmt,
+                                            metrics.ramDeltaMb,
+                                            metrics.ggufVersion,
+                                            metrics.tensorCount
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
                                     )
@@ -284,7 +296,7 @@ fun HardwareCheckDialog(
                                             tint = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                         Text(
-                                            text = "Không đạt yêu cầu kích hoạt",
+                                            text = stringResource(R.string.hardware_check_failed_title),
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -297,7 +309,7 @@ fun HardwareCheckDialog(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "💡 Khuyến nghị: ${state.suggestion}",
+                                        text = stringResource(R.string.hardware_check_recommendation_fmt, state.suggestion),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onErrorContainer
@@ -313,7 +325,7 @@ fun HardwareCheckDialog(
             when (val state = benchmarkState) {
                 is BenchmarkStepState.RequireUserRiskConfirmation -> {
                     Button(onClick = onConfirmRiskAndRun) {
-                        Text("Chấp nhận rủi ro & Chạy thử")
+                        Text(stringResource(R.string.hardware_check_accept_risk_run))
                     }
                 }
                 is BenchmarkStepState.Completed -> {
@@ -326,12 +338,12 @@ fun HardwareCheckDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Kích hoạt sử dụng")
+                        Text(stringResource(R.string.hardware_check_activate_model))
                     }
                 }
                 is BenchmarkStepState.BlockedOrFailed -> {
                     OutlinedButton(onClick = onRetry) {
-                        Text("Thử lại")
+                        Text(stringResource(R.string.hardware_check_retry))
                     }
                 }
                 else -> {}
@@ -339,7 +351,7 @@ fun HardwareCheckDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Đóng")
+                Text(stringResource(R.string.common_close))
             }
         }
     )

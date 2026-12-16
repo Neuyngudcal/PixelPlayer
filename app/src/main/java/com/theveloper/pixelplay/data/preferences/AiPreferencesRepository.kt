@@ -100,7 +100,7 @@ class AiPreferencesRepository @Inject constructor(
         if (migrationCompleted) return
         migrationMutex.withLock {
             if (migrationCompleted) return
-            val snapshot = dataStore.data.first()
+            val snapshot = dataStore.safeData.first()
             val keysToRemove = mutableListOf<Preferences.Key<String>>()
             var allPersisted = true
 
@@ -144,16 +144,16 @@ class AiPreferencesRepository @Inject constructor(
             .distinctUntilChanged()
 
     fun getModel(provider: AiProvider): Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.getModel(provider)] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.getModel(provider)] ?: "" }
             .distinctUntilChanged()
 
     fun getSystemPrompt(provider: AiProvider): Flow<String> =
-        dataStore.data.map { preferences ->
+        dataStore.safeData.map { preferences ->
             preferences[Keys.getSystemPrompt(provider)] ?: DEFAULT_SYSTEM_PROMPT
         }.distinctUntilChanged()
 
     fun getBaseUrl(provider: AiProvider): Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.getBaseUrl(provider)] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.getBaseUrl(provider)] ?: "" }
             .distinctUntilChanged()
 
     suspend fun setApiKey(provider: AiProvider, apiKey: String) {
@@ -236,7 +236,7 @@ class AiPreferencesRepository @Inject constructor(
     val customBaseUrl: Flow<String> = getBaseUrl(AiProvider.CUSTOM)
 
     val aiProvider: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_PROVIDER] ?: AiProvider.ANDROID_AICORE.name }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_PROVIDER] ?: AiProvider.ANDROID_AICORE.name }
             .distinctUntilChanged()
 
     /**
@@ -244,7 +244,7 @@ class AiPreferencesRepository @Inject constructor(
      * avoiding combining 14 separate DataStore flows in PlayerViewModel.
      */
     val hasActiveProviderConfigured: Flow<Boolean> =
-        combine(dataStore.data, migratedApiKeysFlow) { preferences, apiKeys ->
+        combine(dataStore.safeData, migratedApiKeysFlow) { preferences, apiKeys ->
             val providerName = preferences[Keys.AI_PROVIDER] ?: AiProvider.ANDROID_AICORE.name
             when (providerName) {
                 AiProvider.ANDROID_AICORE.name -> true
@@ -261,79 +261,79 @@ class AiPreferencesRepository @Inject constructor(
         }.distinctUntilChanged()
 
     val isSafeTokenLimitEnabled: Flow<Boolean> =
-        dataStore.data.map { preferences -> preferences[Keys.SAFE_TOKEN_LIMIT] ?: true }
+        dataStore.safeData.map { preferences -> preferences[Keys.SAFE_TOKEN_LIMIT] ?: true }
             .distinctUntilChanged()
 
     val aiTemperature: Flow<Float> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_TEMPERATURE] ?: 0.7f }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_TEMPERATURE] ?: 0.7f }
             .distinctUntilChanged()
 
     val aiTopP: Flow<Float> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_TOP_P] ?: 0.95f }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_TOP_P] ?: 0.95f }
             .distinctUntilChanged()
 
     val aiTopK: Flow<Int> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_TOP_K] ?: 64 }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_TOP_K] ?: 64 }
             .distinctUntilChanged()
 
     val aiMaxTokens: Flow<Int> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_MAX_TOKENS] ?: 4096 }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_MAX_TOKENS] ?: 4096 }
             .distinctUntilChanged()
 
     val aiPresencePenalty: Flow<Float> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_PRESENCE_PENALTY] ?: 0.0f }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_PRESENCE_PENALTY] ?: 0.0f }
             .distinctUntilChanged()
 
     val aiFrequencyPenalty: Flow<Float> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_FREQUENCY_PENALTY] ?: 0.0f }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_FREQUENCY_PENALTY] ?: 0.0f }
             .distinctUntilChanged()
 
     val aiSampleSize: Flow<Int> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_SAMPLE_SIZE] ?: 40 }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_SAMPLE_SIZE] ?: 40 }
             .distinctUntilChanged()
 
     val aiDigestMode: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_DIGEST_MODE] ?: "safe" }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_DIGEST_MODE] ?: "safe" }
             .distinctUntilChanged()
 
     val aiIncludeExtendedFields: Flow<Boolean> =
-        dataStore.data.map { preferences -> preferences[Keys.AI_INCLUDE_EXTENDED_FIELDS] ?: false }
+        dataStore.safeData.map { preferences -> preferences[Keys.AI_INCLUDE_EXTENDED_FIELDS] ?: false }
             .distinctUntilChanged()
 
     val activeOfflineModelPath: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_PATH] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_PATH] ?: "" }
             .distinctUntilChanged()
 
     val activeOfflineModelName: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_NAME] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_NAME] ?: "" }
             .distinctUntilChanged()
 
     val activeOfflineModelId: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_ID] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.ACTIVE_OFFLINE_MODEL_ID] ?: "" }
             .distinctUntilChanged()
 
     val offlineHardwarePassed: Flow<Boolean> =
-        dataStore.data.map { preferences -> preferences[Keys.OFFLINE_HARDWARE_PASSED] ?: false }
+        dataStore.safeData.map { preferences -> preferences[Keys.OFFLINE_HARDWARE_PASSED] ?: false }
             .distinctUntilChanged()
 
     val offlineThreadsCount: Flow<Int> =
-        dataStore.data.map { preferences -> preferences[Keys.OFFLINE_THREADS_COUNT] ?: 4 }
+        dataStore.safeData.map { preferences -> preferences[Keys.OFFLINE_THREADS_COUNT] ?: 4 }
             .distinctUntilChanged()
 
     val offlineUseGpu: Flow<Boolean> =
-        dataStore.data.map { preferences -> preferences[Keys.OFFLINE_USE_GPU] ?: false }
+        dataStore.safeData.map { preferences -> preferences[Keys.OFFLINE_USE_GPU] ?: false }
             .distinctUntilChanged()
 
     val offlineLastBenchmarkSpeed: Flow<Float> =
-        dataStore.data.map { preferences -> preferences[Keys.OFFLINE_LAST_BENCHMARK_SPEED] ?: 0f }
+        dataStore.safeData.map { preferences -> preferences[Keys.OFFLINE_LAST_BENCHMARK_SPEED] ?: 0f }
             .distinctUntilChanged()
 
     val aiCoreSupported: Flow<Boolean> =
-        dataStore.data.map { preferences -> preferences[Keys.AICORE_SUPPORTED] ?: false }
+        dataStore.safeData.map { preferences -> preferences[Keys.AICORE_SUPPORTED] ?: false }
             .distinctUntilChanged()
 
     val aiCoreBaseModelName: Flow<String> =
-        dataStore.data.map { preferences -> preferences[Keys.AICORE_BASE_MODEL_NAME] ?: "" }
+        dataStore.safeData.map { preferences -> preferences[Keys.AICORE_BASE_MODEL_NAME] ?: "" }
             .distinctUntilChanged()
 
     suspend fun setAiCoreStatus(supported: Boolean, baseModelName: String) {

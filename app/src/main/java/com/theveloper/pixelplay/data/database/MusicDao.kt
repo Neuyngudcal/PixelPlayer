@@ -177,7 +177,11 @@ interface MusicDao {
             if (rowId == -1L) artistsToUpdate.add(artists[index])
         }
         if (artistsToUpdate.isNotEmpty()) {
-            val existingById = getArtistsByIds(artistsToUpdate.map { it.id }).associateBy { it.id }
+            val existingById = artistsToUpdate
+                .map { it.id }
+                .chunked(SAFE_IN_CLAUSE_BATCH_SIZE)
+                .flatMap { idChunk -> getArtistsByIds(idChunk) }
+                .associateBy { it.id }
             val mergedArtists = artistsToUpdate.map { incoming ->
                 val existing = existingById[incoming.id]
                 if (existing == null) {
@@ -247,41 +251,6 @@ interface MusicDao {
     @Query("DELETE FROM lyrics WHERE songId IN (:songIds)")
     suspend fun deleteLyricsBySongIds(songIds: List<Long>)
 
-    @Query("SELECT id FROM songs WHERE source_type = 1")
-    suspend fun getAllTelegramSongIds(): List<Long>
-
-    @Query("""
-        SELECT id FROM songs
-        WHERE source_type = 1
-        AND (telegram_chat_id = :chatId
-             OR content_uri_string LIKE 'telegram://' || :chatId || '/%')
-    """)
-    suspend fun getTelegramSongIdsByChatId(chatId: Long): List<Long>
-
-    @Query("""
-        SELECT s.id FROM songs s
-        INNER JOIN telegram_songs ts
-            ON ts.chat_id = s.telegram_chat_id
-            AND ('telegram://' || ts.chat_id || '/' || ts.message_id) = s.content_uri_string
-        WHERE ts.chat_id = :chatId AND ts.thread_id = :threadId
-    """)
-    suspend fun getTelegramSongIdsByTopicId(chatId: Long, threadId: Long): List<Long>
-
-    @Query("SELECT id FROM songs WHERE source_type = 2")
-    suspend fun getAllNeteaseSongIds(): List<Long>
-
-    @Query("SELECT id FROM songs WHERE source_type = 3")
-    suspend fun getAllGDriveSongIds(): List<Long>
-
-    @Query("SELECT id FROM songs WHERE source_type = 4")
-    suspend fun getAllQqMusicSongIds(): List<Long>
-
-    @Query("SELECT id FROM songs WHERE source_type = 5")
-    suspend fun getAllNavidromeSongIds(): List<Long>
-
-    @Query("SELECT id FROM songs WHERE source_type = 6")
-    suspend fun getAllJellyfinSongIds(): List<Long>
-
     @Transaction
     suspend fun deleteSongsAndRelatedData(songIds: List<Long>) {
         if (songIds.isEmpty()) return
@@ -293,62 +262,6 @@ interface MusicDao {
         }
         deleteOrphanedAlbums()
         deleteOrphanedArtists()
-    }
-
-    @Transaction
-    suspend fun clearAllNeteaseSongs() {
-        val neteaseSongIds = getAllNeteaseSongIds()
-        if (neteaseSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(neteaseSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllGDriveSongs() {
-        val gdriveSongIds = getAllGDriveSongIds()
-        if (gdriveSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(gdriveSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllQqMusicSongs() {
-        val qqMusicSongIds = getAllQqMusicSongIds()
-        if (qqMusicSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(qqMusicSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllNavidromeSongs() {
-        val navidromeSongIds = getAllNavidromeSongIds()
-        if (navidromeSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(navidromeSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllJellyfinSongs() {
-        val jellyfinSongIds = getAllJellyfinSongIds()
-        if (jellyfinSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(jellyfinSongIds)
-    }
-
-    @Transaction
-    suspend fun clearAllTelegramSongs() {
-        val telegramSongIds = getAllTelegramSongIds()
-        if (telegramSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(telegramSongIds)
-    }
-
-    @Transaction
-    suspend fun clearTelegramSongsForChat(chatId: Long) {
-        val telegramSongIds = getTelegramSongIdsByChatId(chatId)
-        if (telegramSongIds.isEmpty()) return
-        deleteSongsAndRelatedData(telegramSongIds)
-    }
-
-    @Transaction
-    suspend fun clearTelegramSongsForTopic(chatId: Long, threadId: Long) {
-        val songIds = getTelegramSongIdsByTopicId(chatId, threadId)
-        if (songIds.isEmpty()) return
-        deleteSongsAndRelatedData(songIds)
     }
 
     /**
@@ -955,6 +868,24 @@ interface MusicDao {
         filterMode: Int
     ): Flow<Int>
 
+    @Query("""
+        SELECT """ + SONG_LIST_PROJECTION + """
+        FROM songs
+        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
+        WHERE (
+            :filterMode = 0
+            OR (
+                :filterMode = 1
+                AND songs.source_type = 0
+            )
+            OR (
+                :filterMode = 2
+                AND songs.source_type != 0
+            )
+        )
+    """)
+    fun getFavoriteSongsFlowRaw(filterMode: Int): Flow<List<SongEntity>>
+
     // --- Paginated Search Query ---
     /**
      * Returns a PagingSource for search results, enabling efficient pagination for large result sets.
@@ -1517,7 +1448,7 @@ interface MusicDao {
     suspend fun getArtistImageUrlByNormalizedName(name: String): String?
 
     @Query("UPDATE artists SET image_url = :imageUrl WHERE id = :artistId")
-    suspend fun updateArtistImageUrl(artistId: Long, imageUrl: String)
+    suspend fun updateArtistImageUrl(artistId: Long, imageUrl: String?)
 
     @Query("SELECT id FROM artists WHERE name = :name LIMIT 1")
     suspend fun getArtistIdByName(name: String): Long?
@@ -1626,6 +1557,26 @@ interface MusicDao {
 
     @Query("DELETE FROM artists WHERE NOT EXISTS (SELECT 1 FROM song_artist_cross_ref WHERE song_artist_cross_ref.artist_id = artists.id)")
     suspend fun deleteOrphanedArtists()
+
+    @Query("""
+        UPDATE artists
+        SET track_count = (
+            SELECT COUNT(DISTINCT song_artist_cross_ref.song_id)
+            FROM song_artist_cross_ref
+            WHERE song_artist_cross_ref.artist_id = artists.id
+        )
+    """)
+    suspend fun recalculateAllArtistTrackCounts()
+
+    @Query("""
+        UPDATE albums
+        SET song_count = (
+            SELECT COUNT(*)
+            FROM songs
+            WHERE songs.album_id = albums.id
+        )
+    """)
+    suspend fun recalculateAllAlbumSongCounts()
 
     // --- Favorite Operations ---
     @Query("UPDATE songs SET is_favorite = :isFavorite WHERE id = :songId")
@@ -1937,6 +1888,8 @@ interface MusicDao {
          * The batch size is calculated so that batchSize * 3 <= SQLITE_MAX_VARIABLE_NUMBER.
          */
         private const val SQLITE_MAX_VARIABLE_NUMBER = 999 // Increase if you know your SQLite version supports more
+        const val SAFE_IN_CLAUSE_BATCH_SIZE = 900
+        const val SAFE_DIRECTORY_FILTER_BIND_LIMIT = 800
         private const val CROSS_REF_FIELDS_PER_OBJECT = 3
         val CROSS_REF_BATCH_SIZE: Int = SQLITE_MAX_VARIABLE_NUMBER / CROSS_REF_FIELDS_PER_OBJECT
 

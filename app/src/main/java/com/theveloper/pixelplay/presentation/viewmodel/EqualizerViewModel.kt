@@ -92,6 +92,7 @@ class EqualizerViewModel @Inject constructor(
     val systemVolume: StateFlow<Float> = _systemVolume.asStateFlow()
 
     private var persistBandLevelsJob: Job? = null
+    private var selectPresetJob: Job? = null
     private var persistBassBoostJob: Job? = null
     private var persistVirtualizerJob: Job? = null
     private var persistLoudnessJob: Job? = null
@@ -156,25 +157,47 @@ class EqualizerViewModel @Inject constructor(
             }
             
             // Update UI state with device capabilities
-            _uiState.value = _uiState.value.copy(
-                isBassBoostSupported = equalizerManager.isBassBoostSupported(),
-                isVirtualizerSupported = equalizerManager.isVirtualizerSupported(),
-                isLoudnessEnhancerSupported = equalizerManager.isLoudnessEnhancerSupported()
-            )
+            _uiState.update { current ->
+                current.copy(
+                    isBassBoostSupported = equalizerManager.isBassBoostSupported(),
+                    isVirtualizerSupported = equalizerManager.isVirtualizerSupported(),
+                    isLoudnessEnhancerSupported = equalizerManager.isLoudnessEnhancerSupported()
+                )
+            }
 
             dualPlayerEngine.activeAudioSessionId.collect { sessionId ->
                 if (sessionId != 0) {
                     Timber.tag(TAG).d("Audio Session ID changed to $sessionId.")
-                    _uiState.value = _uiState.value.copy(
-                        isBassBoostSupported = equalizerManager.isBassBoostSupported(),
-                        isVirtualizerSupported = equalizerManager.isVirtualizerSupported(),
-                        isLoudnessEnhancerSupported = equalizerManager.isLoudnessEnhancerSupported()
-                    )
+                    _uiState.update { current ->
+                        current.copy(
+                            isBassBoostSupported = equalizerManager.isBassBoostSupported(),
+                            isVirtualizerSupported = equalizerManager.isVirtualizerSupported(),
+                            isLoudnessEnhancerSupported = equalizerManager.isLoudnessEnhancerSupported()
+                        )
+                    }
                 }
             }
         }
     }
     
+    private data class ObservedEqualizerPreferences(
+        val enabled: Boolean,
+        val presetName: String,
+        val customBands: List<Int>,
+        val bbEnabled: Boolean,
+        val bbStrength: Int,
+        val vEnabled: Boolean,
+        val vStrength: Int,
+        val lEnabled: Boolean,
+        val lStrength: Int,
+        val bbDismissed: Boolean,
+        val vDismissed: Boolean,
+        val lDismissed: Boolean,
+        val viewMode: EqualizerViewMode,
+        val customPresets: List<EqualizerPreset>,
+        val pinnedPresets: List<String>
+    )
+
     private fun observeEqualizerState() {
         viewModelScope.launch {
             // Combine flows for UI State
@@ -195,57 +218,75 @@ class EqualizerViewModel @Inject constructor(
                 equalizerPreferencesRepository.customPresetsFlow, // Added
                 equalizerPreferencesRepository.pinnedPresetsFlow // Added
             ) { values -> // Too many args for standard destructuring, use array/list access
-                 val enabled = values[0] as Boolean
-                 val presetName = values[1] as String
-                 val customBands = (values[2] as? List<*>)
-                     ?.mapNotNull { (it as? Number)?.toInt() }
-                     ?: emptyList()
-                 val bbEnabled = values[3] as Boolean
-                 val bbStrength = values[4] as Int
-                 val vEnabled = values[5] as Boolean
-                 val vStrength = values[6] as Int
-                 val lEnabled = values[7] as Boolean
-                 val lStrength = values[8] as Int
-                 val bbDismissed = values[9] as Boolean
-                 val vDismissed = values[10] as Boolean
-                 val lDismissed = values[11] as Boolean
-                 val viewMode = values[12] as EqualizerViewMode
-                 val customPresets = (values[13] as? List<*>)?.filterIsInstance<EqualizerPreset>() ?: emptyList()
-                 val pinnedPresets = (values[14] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-
-                val currentPreset = if (presetName == "custom") {
-                    EqualizerPreset.custom(customBands)
+                ObservedEqualizerPreferences(
+                    enabled = values[0] as Boolean,
+                    presetName = values[1] as String,
+                    customBands = (values[2] as? List<*>)
+                        ?.mapNotNull { (it as? Number)?.toInt() }
+                        ?: emptyList(),
+                    bbEnabled = values[3] as Boolean,
+                    bbStrength = values[4] as Int,
+                    vEnabled = values[5] as Boolean,
+                    vStrength = values[6] as Int,
+                    lEnabled = values[7] as Boolean,
+                    lStrength = values[8] as Int,
+                    bbDismissed = values[9] as Boolean,
+                    vDismissed = values[10] as Boolean,
+                    lDismissed = values[11] as Boolean,
+                    viewMode = values[12] as EqualizerViewMode,
+                    customPresets = (values[13] as? List<*>)?.filterIsInstance<EqualizerPreset>() ?: emptyList(),
+                    pinnedPresets = (values[14] as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+                )
+            }.collect { prefs ->
+                val resolvedPreset = if (prefs.presetName == "custom") {
+                    EqualizerPreset.custom(prefs.customBands)
                 } else {
-                     // Check custom presets first
-                     customPresets.find { it.name == presetName }
-                        ?: EqualizerPreset.fromName(presetName)
+                    prefs.customPresets.find { it.name == prefs.presetName }
+                        ?: EqualizerPreset.fromName(prefs.presetName)
                 }
 
-                EqualizerUiState(
-                    isEnabled = enabled,
-                    currentPreset = currentPreset,
-                    bandLevels = if (currentPreset.name == "custom") customBands else currentPreset.bandLevels,
-                    editingPresetName = _uiState.value.editingPresetName,
-                    bassBoostEnabled = bbEnabled,
-                    bassBoostStrength = bbStrength.toFloat(), // Raw 0-1000
-                    virtualizerEnabled = vEnabled,
-                    virtualizerStrength = vStrength.toFloat(), // Raw 0-1000
-                    loudnessEnhancerEnabled = lEnabled,
-                    loudnessEnhancerStrength = lStrength.toFloat(), // Raw 0-1000
-                    isBassBoostDismissed = bbDismissed,
-                    isVirtualizerDismissed = vDismissed,
-                    isLoudnessDismissed = lDismissed,
-                    viewMode = viewMode,
-                    // New State
-                    customPresets = customPresets,
-                    pinnedPresetsNames = pinnedPresets,
-                    // Capabilities (Keep existing values)
-                    isBassBoostSupported = _uiState.value.isBassBoostSupported,
-                    isVirtualizerSupported = _uiState.value.isVirtualizerSupported,
-                    isLoudnessEnhancerSupported = _uiState.value.isLoudnessEnhancerSupported
-                )
-            }.collect { newState ->
-                _uiState.value = newState
+                _uiState.update { current ->
+                    val preservePendingBandEdit =
+                        persistBandLevelsJob?.isActive == true || selectPresetJob?.isActive == true
+                    val preservePendingBassBoost = persistBassBoostJob?.isActive == true
+                    val preservePendingVirtualizer = persistVirtualizerJob?.isActive == true
+                    val preservePendingLoudness = persistLoudnessJob?.isActive == true
+                    current.copy(
+                        isEnabled = prefs.enabled,
+                        currentPreset = if (preservePendingBandEdit) current.currentPreset else resolvedPreset,
+                        bandLevels = if (preservePendingBandEdit) {
+                            current.bandLevels
+                        } else if (resolvedPreset.name == "custom") {
+                            prefs.customBands
+                        } else {
+                            resolvedPreset.bandLevels
+                        },
+                        bassBoostEnabled = prefs.bbEnabled,
+                        bassBoostStrength = if (preservePendingBassBoost) {
+                            current.bassBoostStrength
+                        } else {
+                            prefs.bbStrength.toFloat()
+                        },
+                        virtualizerEnabled = prefs.vEnabled,
+                        virtualizerStrength = if (preservePendingVirtualizer) {
+                            current.virtualizerStrength
+                        } else {
+                            prefs.vStrength.toFloat()
+                        },
+                        loudnessEnhancerEnabled = prefs.lEnabled,
+                        loudnessEnhancerStrength = if (preservePendingLoudness) {
+                            current.loudnessEnhancerStrength
+                        } else {
+                            prefs.lStrength.toFloat()
+                        },
+                        isBassBoostDismissed = prefs.bbDismissed,
+                        isVirtualizerDismissed = prefs.vDismissed,
+                        isLoudnessDismissed = prefs.lDismissed,
+                        viewMode = prefs.viewMode,
+                        customPresets = prefs.customPresets,
+                        pinnedPresetsNames = prefs.pinnedPresets
+                    )
+                }
             }
         }
     }
@@ -279,6 +320,7 @@ class EqualizerViewModel @Inject constructor(
     
     fun selectPreset(preset: EqualizerPreset) {
         persistBandLevelsJob?.cancel()
+        selectPresetJob?.cancel()
         equalizerManager.applyPreset(preset)
         _uiState.update { current ->
             current.copy(
@@ -287,7 +329,7 @@ class EqualizerViewModel @Inject constructor(
                 editingPresetName = null
             )
         }
-        viewModelScope.launch {
+        selectPresetJob = viewModelScope.launch {
             equalizerPreferencesRepository.setEqualizerPreset(preset.name)
             if (!preset.isCustom) {
                 equalizerPreferencesRepository.setEqualizerCustomBands(preset.bandLevels)
@@ -299,6 +341,7 @@ class EqualizerViewModel @Inject constructor(
         if (bandIndex !in _uiState.value.bandLevels.indices) return
         val clampedLevel = level.coerceIn(-15, 15)
 
+        selectPresetJob?.cancel()
         equalizerManager.setBandLevel(bandIndex, clampedLevel)
         val updatedBands = equalizerManager.bandLevels.value
         _uiState.update { current ->

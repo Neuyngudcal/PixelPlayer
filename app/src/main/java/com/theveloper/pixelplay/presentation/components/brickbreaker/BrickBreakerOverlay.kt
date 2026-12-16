@@ -629,14 +629,16 @@ fun BrickBreakerOverlay(
                                     if (!hasGameStarted) return@detectDragGestures
                                     change.consume()
                                     if (areaSize != IntSize.Zero) {
+                                        val maxPaddleX = (areaSize.width - paddleWidthPx).coerceAtLeast(0f)
                                         paddleX = (paddleX + dragAmount.x)
-                                            .coerceIn(0f, areaSize.width - paddleWidthPx)
+                                            .coerceIn(0f, maxPaddleX)
 
                                         if (!ballLaunched) {
                                             attachBallToPaddle()
                                         }
                                     }
-                                }
+                                },
+                                onDragCancel = {}
                             )
                         }
                         .pointerInput(Unit) {
@@ -723,7 +725,7 @@ fun BrickBreakerOverlay(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(64.dp).padding(bottom = 16.dp)
+                                modifier = Modifier.padding(bottom = 16.dp).size(64.dp)
                             )
 
                             Text(

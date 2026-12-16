@@ -1,8 +1,10 @@
 package com.theveloper.pixelplay.presentation.viewmodel
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.ai.offline.AiCoreModelInfo
 import com.theveloper.pixelplay.data.ai.offline.AndroidAiCoreEngine
 import com.theveloper.pixelplay.data.ai.offline.BenchmarkStepState
@@ -20,6 +22,7 @@ import com.theveloper.pixelplay.data.ai.offline.StaticHardwareEvalResult
 import com.theveloper.pixelplay.data.ai.provider.AiProvider
 import com.theveloper.pixelplay.data.preferences.AiPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +38,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class OfflineModelHubViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val hardwareInspector: DeviceHardwareInspector,
     private val downloadManager: OfflineModelDownloadManager,
     private val customModelImporter: CustomModelImporter,
@@ -84,6 +89,7 @@ class OfflineModelHubViewModel @Inject constructor(
                 )
             }
         }
+        .flowOn(Dispatchers.IO)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -122,11 +128,14 @@ class OfflineModelHubViewModel @Inject constructor(
 
     fun refreshAll() {
         viewModelScope.launch {
-            _hardwareSnapshot.value = withContext(Dispatchers.IO) {
-                hardwareInspector.inspect()
+            val (snapshot, customList) = withContext(Dispatchers.IO) {
+                val inspected = hardwareInspector.inspect()
+                downloadManager.refreshExistingDownloads()
+                val customs = customModelImporter.listCustomModels()
+                inspected to customs
             }
-            downloadManager.refreshExistingDownloads()
-            _customModels.value = customModelImporter.listCustomModels()
+            _hardwareSnapshot.value = snapshot
+            _customModels.value = customList
         }
         checkAiCoreSupport()
     }
@@ -153,7 +162,7 @@ class OfflineModelHubViewModel @Inject constructor(
                 androidAiCoreEngine.warmupAndInspectModel()
                     .onFailure { err ->
                         _aiCoreActionError.value = err.localizedMessage
-                            ?: "Không thể nạp model vào NPU Android AICore."
+                            ?: context.getString(R.string.offline_hub_aicore_load_error)
                     }
             } finally {
                 _isCheckingAiCore.value = false
@@ -205,11 +214,19 @@ class OfflineModelHubViewModel @Inject constructor(
                 llamaEngine.unload()
                 preferencesRepo.clearActiveOfflineModel()
             }
-            if (model.isCustom) {
-                customModelImporter.deleteCustomModel(model)
-                _customModels.value = customModelImporter.listCustomModels()
+            val updatedCustomList = if (model.isCustom) {
+                withContext(Dispatchers.IO) {
+                    customModelImporter.deleteCustomModel(model)
+                    customModelImporter.listCustomModels()
+                }
             } else {
-                downloadManager.cancelAndDeleteModel(model)
+                withContext(Dispatchers.IO) {
+                    downloadManager.cancelAndDeleteModel(model)
+                }
+                null
+            }
+            if (updatedCustomList != null) {
+                _customModels.value = updatedCustomList
             }
             _hardwareSnapshot.value = withContext(Dispatchers.IO) {
                 hardwareInspector.inspect()
@@ -219,17 +236,20 @@ class OfflineModelHubViewModel @Inject constructor(
 
     fun importCustomGguf(uri: Uri) {
         viewModelScope.launch {
-            customModelImporter.importGgufFromUri(uri).collect { state ->
-                _customImportState.value = state
-                if (state is CustomImportState.Completed) {
-                    _customModels.value = customModelImporter.listCustomModels()
-                    _hardwareSnapshot.value = withContext(Dispatchers.IO) {
-                        hardwareInspector.inspect()
+            customModelImporter.importGgufFromUri(uri)
+                .flowOn(Dispatchers.IO)
+                .collect { state ->
+                    _customImportState.value = state
+                    if (state is CustomImportState.Completed) {
+                        val (customList, snapshot) = withContext(Dispatchers.IO) {
+                            customModelImporter.listCustomModels() to hardwareInspector.inspect()
+                        }
+                        _customModels.value = customList
+                        _hardwareSnapshot.value = snapshot
+                        // Immediately launch mandatory Hardware Check + Dry-Run Dialog for the imported model
+                        openHardwareCheckDialog(state.model)
                     }
-                    // Immediately launch mandatory Hardware Check + Dry-Run Dialog for the imported model
-                    openHardwareCheckDialog(state.model)
                 }
-            }
         }
     }
 

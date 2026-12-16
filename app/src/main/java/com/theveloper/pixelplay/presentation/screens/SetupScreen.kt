@@ -1793,7 +1793,10 @@ private fun SetupRestoreDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
-                        items(availableModules) { section ->
+                        items(
+                            items = availableModules,
+                            key = { it.name }
+                        ) { section ->
                             val detail = plan.moduleDetails[section]
                             val selected = section in plan.selectedModules
                             SetupRestoreSectionRow(

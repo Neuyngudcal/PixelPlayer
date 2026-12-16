@@ -99,56 +99,62 @@ fun BrowseScreen(
             }
 
             item {
+                val favoritesLabel = stringResource(R.string.wear_browse_favorites)
                 BrowseCategoryChip(
-                    label = "Favorites",
+                    label = favoritesLabel,
                     icon = Icons.Rounded.Favorite,
                     iconTint = palette.favoriteActive,
-                    onClick = { onCategoryClick("favorites", "Favorites") },
+                    onClick = { onCategoryClick("favorites", favoritesLabel) },
                 )
             }
 
             item {
+                val playlistsLabel = stringResource(R.string.wear_browse_playlists)
                 BrowseCategoryChip(
-                    label = "Playlists",
+                    label = playlistsLabel,
                     icon = Icons.AutoMirrored.Rounded.QueueMusic,
                     iconTint = palette.shuffleActive,
-                    onClick = { onCategoryClick("playlists", "Playlists") },
+                    onClick = { onCategoryClick("playlists", playlistsLabel) },
                 )
             }
 
             item {
+                val albumsLabel = stringResource(R.string.wear_browse_albums)
                 BrowseCategoryChip(
-                    label = "Albums",
+                    label = albumsLabel,
                     icon = Icons.Rounded.Album,
                     iconTint = palette.repeatActive,
-                    onClick = { onCategoryClick("albums", "Albums") },
+                    onClick = { onCategoryClick("albums", albumsLabel) },
                 )
             }
 
             item {
+                val artistsLabel = stringResource(R.string.wear_browse_artists)
                 BrowseCategoryChip(
-                    label = "Artists",
+                    label = artistsLabel,
                     icon = Icons.Rounded.Person,
                     iconTint = palette.textSecondary,
-                    onClick = { onCategoryClick("artists", "Artists") },
+                    onClick = { onCategoryClick("artists", artistsLabel) },
                 )
             }
 
             item {
+                val allSongsLabel = stringResource(R.string.wear_browse_all_songs)
                 BrowseCategoryChip(
-                    label = "All Songs",
+                    label = allSongsLabel,
                     icon = Icons.Rounded.MusicNote,
                     iconTint = palette.textSecondary,
-                    onClick = { onCategoryClick("all_songs", "All Songs") },
+                    onClick = { onCategoryClick("all_songs", allSongsLabel) },
                 )
             }
 
             item {
+                val onWatchLabel = stringResource(R.string.wear_browse_on_watch)
                 BrowseCategoryChip(
-                    label = "On Watch",
+                    label = onWatchLabel,
                     icon = Icons.Rounded.Watch,
                     iconTint = palette.textSecondary,
-                    onClick = { onCategoryClick("downloads", "On Watch") },
+                    onClick = { onCategoryClick("downloads", onWatchLabel) },
                 )
             }
         }

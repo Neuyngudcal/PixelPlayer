@@ -111,17 +111,14 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val telegramApiIdRaw = localProperties.getProperty("TELEGRAM_API_ID")?.trim()?.takeIf { it.isNotEmpty() }
-            ?: providers.gradleProperty("TELEGRAM_API_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }
-            ?: providers.environmentVariable("TELEGRAM_API_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }
-        val telegramApiId = telegramApiIdRaw?.toIntOrNull() ?: 0
-        val telegramApiHash = localProperties.getProperty("TELEGRAM_API_HASH")?.trim()?.takeIf { it.isNotEmpty() }
-            ?: providers.gradleProperty("TELEGRAM_API_HASH").orNull?.trim()?.takeIf { it.isNotEmpty() }
-            ?: providers.environmentVariable("TELEGRAM_API_HASH").orNull?.trim()?.takeIf { it.isNotEmpty() }
+        val googleWebClientId = localProperties.getProperty("GOOGLE_WEB_CLIENT_ID")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }
+            ?: providers.environmentVariable("GOOGLE_WEB_CLIENT_ID").orNull?.trim()?.takeIf { it.isNotEmpty() }
             ?: ""
-        val escapedTelegramApiHash = telegramApiHash.replace("\\", "\\\\").replace("\"", "\\\"")
-        buildConfigField("int", "TELEGRAM_API_ID", telegramApiId.toString())
-        buildConfigField("String", "TELEGRAM_API_HASH", "\"$escapedTelegramApiHash\"")
+        val escapedGoogleWebClientId = googleWebClientId
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$escapedGoogleWebClientId\"")
     }
 
     val releaseStorePath = keystoreProperties.getProperty("storeFile")?.trim()?.takeIf { it.isNotEmpty() }
@@ -197,7 +194,6 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        unitTests.all { it.useJUnitPlatform() }
     }
 
     lint {
@@ -354,10 +350,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.credentials)
     implementation(libs.credentials.play.services.auth)
+    implementation(libs.play.services.auth)
     implementation(libs.googleid)
     implementation(libs.androidx.security.crypto)
     implementation(libs.google.play.services.cast.framework)
-    implementation(libs.tdlib)
 
     // UI Utilities & Extra
     implementation(libs.timber)
@@ -397,6 +393,7 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
     testImplementation(libs.truth)
+    testImplementation(libs.org.json)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.room.testing)

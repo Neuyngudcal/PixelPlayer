@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -201,7 +202,7 @@ class MultiSelectionStateHolder @Inject constructor(
      */
     fun playSelectedSongs(songs: List<Song>, callbacks: SelectionActionCallbacks) {
         if (songs.isEmpty()) return
-        callbacks.playSongs(songs, songs.first(), "Selected Songs")
+        callbacks.playSongs(songs, songs.first(), context.getString(R.string.player_view_model_queue_name_selected_songs))
         clearSelection()
     }
 
@@ -268,18 +269,19 @@ class MultiSelectionStateHolder @Inject constructor(
         launchAlbumSelectionAction(
             albums = albums,
             callbacks = callbacks,
-            emptySelectionMessage = { "No playable songs found in selected albums" },
+            emptySelectionMessage = { context.getString(R.string.player_view_model_no_playable_songs_in_albums) },
             failureLogMessage = "Error adding selected albums as next",
-            failureMessage = { "Could not add selected albums as next" },
+            failureMessage = { context.getString(R.string.player_view_model_could_not_add_albums_next) },
         ) { selection ->
             selection.songs
                 .asReversed()
                 .forEach(callbacks.addSongNextToQueue)
 
             if (selection.wasTrimmed) {
-                "Only the first $MAX_ALBUM_BATCH_SELECTION albums were added as next"
+                context.getString(R.string.player_view_model_only_first_n_albums_next, MAX_ALBUM_BATCH_SELECTION)
             } else {
-                "${selection.albums.size} albums will play next"
+                val count = selection.albums.size
+                context.resources.getQuantityString(R.plurals.player_view_model_n_albums_will_play_next, count, count)
             }
         }
 
@@ -287,16 +289,17 @@ class MultiSelectionStateHolder @Inject constructor(
         launchAlbumSelectionAction(
             albums = albums,
             callbacks = callbacks,
-            emptySelectionMessage = { "No playable songs found in selected albums" },
+            emptySelectionMessage = { context.getString(R.string.player_view_model_no_playable_songs_in_albums) },
             failureLogMessage = "Error adding selected albums to queue",
-            failureMessage = { "Could not add selected albums to queue" },
+            failureMessage = { context.getString(R.string.player_view_model_could_not_add_albums_queue) },
         ) { selection ->
             selection.songs.forEach(callbacks.addSongToQueue)
 
             if (selection.wasTrimmed) {
-                "Only the first $MAX_ALBUM_BATCH_SELECTION albums were added to queue"
+                context.getString(R.string.player_view_model_only_first_n_albums_queued_toast, MAX_ALBUM_BATCH_SELECTION)
             } else {
-                "${selection.albums.size} albums added to queue"
+                val count = selection.albums.size
+                context.resources.getQuantityString(R.plurals.player_view_model_n_albums_added_to_queue, count, count)
             }
         }
 
@@ -324,6 +327,7 @@ class MultiSelectionStateHolder @Inject constructor(
 
                 callbacks.emitToast(action(resolvedSelection))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.e(e, failureLogMessage)
                 callbacks.emitToast(failureMessage())
             }
@@ -400,9 +404,13 @@ class MultiSelectionStateHolder @Inject constructor(
             genres = genres,
             callbacks = callbacks,
             failureLogMessage = "Error playing selected genres",
-            failureMessage = "Could not play selected genres",
+            failureMessage = context.getString(R.string.player_view_model_could_not_play_genres),
         ) { songs ->
-            callbacks.playSongs(songs, songs.first(), "Selected Genres")
+            callbacks.playSongs(
+                songs,
+                songs.first(),
+                context.getString(R.string.player_view_model_queue_name_selected_genres)
+            )
             callbacks.showSheet()
             null
         }
@@ -412,7 +420,7 @@ class MultiSelectionStateHolder @Inject constructor(
             genres = genres,
             callbacks = callbacks,
             failureLogMessage = "Error adding selected genres to queue",
-            failureMessage = "Could not add selected genres to queue",
+            failureMessage = context.getString(R.string.player_view_model_could_not_add_genres_queue),
         ) { songs ->
             songs.forEach(callbacks.addSongToQueue)
             val n = songs.size
@@ -424,7 +432,7 @@ class MultiSelectionStateHolder @Inject constructor(
             genres = genres,
             callbacks = callbacks,
             failureLogMessage = "Error adding selected genres as next",
-            failureMessage = "Could not add selected genres as next",
+            failureMessage = context.getString(R.string.player_view_model_could_not_add_genres_next),
         ) { songs ->
             songs.reversed().forEach(callbacks.addSongNextToQueue)
             val n = songs.size
@@ -454,6 +462,7 @@ class MultiSelectionStateHolder @Inject constructor(
 
                 action(songs)?.let { callbacks.emitToast(it) }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.e(e, failureLogMessage)
                 callbacks.emitToast(failureMessage)
             }

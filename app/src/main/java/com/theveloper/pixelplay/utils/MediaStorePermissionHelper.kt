@@ -18,6 +18,7 @@ import androidx.annotation.RequiresApi
  */
 object MediaStorePermissionHelper {
     private const val MEDIASTORE_AUTHORITY = "media"
+    internal const val MAX_MEDIA_STORE_IN_CLAUSE_BATCH_SIZE = 900
 
     data class DeleteRequest(
         val intentSender: IntentSender,
@@ -206,26 +207,28 @@ object MediaStorePermissionHelper {
         // to avoid IllegalArgumentException: Invalid Uri
         val existingIds = try {
             val projection = arrayOf(MediaStore.Files.FileColumns._ID)
-            val idList = uris.mapNotNull { it.lastPathSegment?.toLongOrNull() }
+            val idList = uris.mapNotNull { it.lastPathSegment?.toLongOrNull() }.distinct()
             if (idList.isEmpty()) {
                 emptySet()
             } else {
-                val selection = "${MediaStore.Files.FileColumns._ID} IN (${idList.joinToString(",") { "?" }})"
-                val selectionArgs = idList.map { it.toString() }.toTypedArray()
-                context.contentResolver.query(
-                    MediaStore.Files.getContentUri("external"),
-                    projection,
-                    selection,
-                    selectionArgs,
-                    null
-                )?.use { cursor ->
-                    val idSet = mutableSetOf<Long>()
-                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
-                    while (cursor.moveToNext()) {
-                        idSet.add(cursor.getLong(idColumn))
+                val idSet = mutableSetOf<Long>()
+                idList.chunked(MAX_MEDIA_STORE_IN_CLAUSE_BATCH_SIZE).forEach { idChunk ->
+                    val selection = "${MediaStore.Files.FileColumns._ID} IN (${idChunk.joinToString(",") { "?" }})"
+                    val selectionArgs = idChunk.map { it.toString() }.toTypedArray()
+                    context.contentResolver.query(
+                        MediaStore.Files.getContentUri("external"),
+                        projection,
+                        selection,
+                        selectionArgs,
+                        null
+                    )?.use { cursor ->
+                        val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
+                        while (cursor.moveToNext()) {
+                            idSet.add(cursor.getLong(idColumn))
+                        }
                     }
-                    idSet
-                } ?: emptySet()
+                }
+                idSet
             }
         } catch (e: Exception) {
             emptySet()

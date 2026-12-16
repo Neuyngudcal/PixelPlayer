@@ -39,6 +39,13 @@ object WearModule {
     fun provideChannelClient(application: Application): ChannelClient =
         Wearable.getChannelClient(application)
 
+    internal val MIGRATIONS = arrayOf(
+        WearMusicDatabase.MIGRATION_1_2,
+        WearMusicDatabase.MIGRATION_2_3,
+        WearMusicDatabase.MIGRATION_3_4,
+        WearMusicDatabase.MIGRATION_4_5,
+    )
+
     @Provides
     @Singleton
     fun provideWearMusicDatabase(application: Application): WearMusicDatabase =
@@ -46,7 +53,9 @@ object WearModule {
             application,
             WearMusicDatabase::class.java,
             "wear_music.db"
-        ).build()
+        )
+            .addMigrations(*MIGRATIONS)
+            .build()
 
     @Provides
     @Singleton

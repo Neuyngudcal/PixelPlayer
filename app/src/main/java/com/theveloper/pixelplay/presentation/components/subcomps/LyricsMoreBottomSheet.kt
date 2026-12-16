@@ -196,7 +196,7 @@ fun LyricsMoreBottomSheet(
                 // Share up to 5 lines as a card
                 if (lyrics != null && onOpenShareCardClick != null) {
                     ListItem(
-                        headlineContent = { Text("Chia sẻ thẻ lời bài hát (Tối đa 5 câu)") },
+                        headlineContent = { Text(stringResource(R.string.lyrics_more_share_card_max_lines, 5)) },
                         leadingContent = {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
@@ -222,7 +222,7 @@ fun LyricsMoreBottomSheet(
                 // Reorderable chain of lyrics providers (Zarz-LRC, Apple Music, etc.)
                 if (onOpenProvidersChainClick != null) {
                     ListItem(
-                        headlineContent = { Text("Nguồn lời bài hát & Thứ tự ưu tiên (Zarz-LRC...)") },
+                        headlineContent = { Text(stringResource(R.string.lyrics_more_providers_priority)) },
                         leadingContent = {
                             Icon(
                                 imageVector = Icons.Rounded.LowPriority,

@@ -322,6 +322,60 @@ object CloudStreamSecurity {
     }
 
     /**
+     * Returns true when [address] resolves to a loopback, link-local,
+     * RFC 1918 private, RFC 6598 CGNAT, or IPv6 unique-local address.
+     */
+    internal fun isLocalOrPrivateAddress(address: InetAddress): Boolean {
+        val rawBytes = address.address
+        val ipv4Bytes: ByteArray? = when {
+            address is Inet4Address && rawBytes.size == 4 -> rawBytes
+            address is Inet6Address && isIpv4MappedIpv6Bytes(rawBytes) -> rawBytes.copyOfRange(12, 16)
+            else -> null
+        }
+
+        if (ipv4Bytes != null) {
+            return isPrivateOrCgnatOrLocalIpv4Bytes(ipv4Bytes)
+        }
+
+        if (rawBytes.size == 16) {
+            if (address.isAnyLocalAddress ||
+                address.isLoopbackAddress ||
+                address.isLinkLocalAddress ||
+                address.isSiteLocalAddress
+            ) {
+                return true
+            }
+            val b0 = rawBytes[0].toInt() and 0xFF
+            val b1 = rawBytes[1].toInt() and 0xFF
+            // Link-local fe80::/10 or Unique Local fc00::/7
+            return (b0 == 0xFE && (b1 and 0xC0) == 0x80) || (b0 and 0xFE) == 0xFC
+        }
+
+        return false
+    }
+
+    /**
+     * OkHttp network interceptor permitting cleartext HTTP only for local/private
+     * LAN hosts and verified local/private resolved socket addresses.
+     */
+    internal fun createLanOnlyCleartextInterceptor(): okhttp3.Interceptor {
+        return okhttp3.Interceptor { chain ->
+            val request = chain.request()
+            if (request.url.scheme.equals("http", ignoreCase = true)) {
+                val hostAllowed = isLocalOrPrivateHost(request.url.host)
+                val resolvedAddress = chain.connection()?.socket()?.inetAddress
+                val addressAllowed = resolvedAddress == null || isLocalOrPrivateAddress(resolvedAddress)
+                if (!hostAllowed || !addressAllowed) {
+                    throw java.io.IOException(
+                        "Cleartext HTTP is only permitted for local/private network hosts"
+                    )
+                }
+            }
+            chain.proceed(request)
+        }
+    }
+
+    /**
      * Returns true when [host] points at a local network or private address,
      * where cleartext HTTP is acceptable for self-hosted media servers
      * (Navidrome/Subsonic, Jellyfin).
@@ -331,25 +385,21 @@ object CloudStreamSecurity {
      * Tailscale-style VPNs), and loopback/link-local/unique-local IPv6 literals.
      */
     internal fun isLocalOrPrivateHost(host: String): Boolean {
-        val normalized = host.lowercase().removePrefix("[").removeSuffix("]")
+        val normalized = host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
         if (normalized.isEmpty()) return false
         if (normalized == "localhost") return true
         if (LOCAL_DNS_SUFFIXES.any { normalized.endsWith(it) }) return true
         if (isPrivateIpv4Literal(normalized)) return true
         if (isCgnatIpv4Literal(normalized)) return true
         if (normalized.contains(':')) return isPrivateIpv6Literal(normalized)
-        // Single-label hostnames have no public DNS meaning; they only resolve
-        // via the local resolver (router DNS, hosts file, NetBIOS).
-        return !normalized.contains('.')
+        if (normalized.contains('.')) return false
+        // Reject single-label numeric/octal/hex IPv4 aliases (e.g., 134744072, 0x08080808).
+        if (isHexIntegerLiteral(normalized)) return false
+        return normalized.any { it in 'a'..'z' }
     }
 
     internal fun isPrivateIpv4Literal(host: String): Boolean {
-        val parts = host.split('.')
-        if (parts.size != 4) return false
-
-        val octets = parts.map { it.toIntOrNull() ?: return false }
-        if (octets.any { it !in 0..255 }) return false
-
+        val octets = parseIpv4Octets(host) ?: return false
         val first = octets[0]
         val second = octets[1]
 
@@ -361,21 +411,60 @@ object CloudStreamSecurity {
             (first == 192 && second == 168)
     }
 
+    private fun isPrivateOrCgnatOrLocalIpv4Bytes(bytes: ByteArray): Boolean {
+        if (bytes.size != 4) return false
+        val first = bytes[0].toInt() and 0xFF
+        val second = bytes[1].toInt() and 0xFF
+        return first == 0 ||
+            first == 10 ||
+            first == 127 ||
+            (first == 169 && second == 254) ||
+            (first == 172 && second in 16..31) ||
+            (first == 192 && second == 168) ||
+            (first == 100 && second in 64..127)
+    }
+
+    private fun isHexIntegerLiteral(host: String): Boolean {
+        if (!host.startsWith("0x") || host.length <= 2) return false
+        return host.drop(2).all { it in '0'..'9' || it in 'a'..'f' }
+    }
+
     private fun isUnconditionallyForbiddenHost(host: String): Boolean {
-        if (host in FORBIDDEN_HOSTS || host == "localhost") return true
-        val ipv4Parts = parseIpv4Octets(host)
+        val cleanHost = host.trimEnd('.')
+        if (cleanHost in FORBIDDEN_HOSTS || cleanHost == "localhost") return true
+        val ipv4Parts = parseIpv4Octets(cleanHost)
         if (ipv4Parts != null) {
             val first = ipv4Parts[0]
             val second = ipv4Parts[1]
             // Loopback 127.0.0.0/8, unspecified 0.0.0.0/8, link-local/metadata 169.254.0.0/16
             return first == 0 || first == 127 || (first == 169 && second == 254)
         }
-        if (host.contains(':')) {
-            return host == "::1" || host == "0:0:0:0:0:0:0:1" || host == "::" ||
-                host.startsWith("fe8") || host.startsWith("fe9") ||
-                host.startsWith("fea") || host.startsWith("feb") ||
-                host.startsWith("::ffff:127.") || host.startsWith("::ffff:0.") ||
-                host.startsWith("::ffff:169.254.")
+        if (cleanHost.contains(':')) {
+            return isUnconditionallyForbiddenIpv6(cleanHost)
+        }
+        return false
+    }
+
+    private fun isUnconditionallyForbiddenIpv6(host: String): Boolean {
+        val address = parseIpv6Literal(host) ?: return false
+        val rawBytes = address.address
+        if (address is Inet4Address && rawBytes.size == 4) {
+            val first = rawBytes[0].toInt() and 0xFF
+            val second = rawBytes[1].toInt() and 0xFF
+            return first == 0 || first == 127 || (first == 169 && second == 254)
+        }
+        if (address is Inet6Address && isIpv4MappedIpv6Bytes(rawBytes)) {
+            val first = rawBytes[12].toInt() and 0xFF
+            val second = rawBytes[13].toInt() and 0xFF
+            return first == 0 || first == 127 || (first == 169 && second == 254)
+        }
+        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress) {
+            return true
+        }
+        if (rawBytes.size == 16) {
+            val b0 = rawBytes[0].toInt() and 0xFF
+            val b1 = rawBytes[1].toInt() and 0xFF
+            if (b0 == 0xFE && (b1 and 0xC0) == 0x80) return true
         }
         return false
     }
@@ -391,7 +480,11 @@ object CloudStreamSecurity {
     private fun parseIpv4Octets(host: String): List<Int>? {
         val parts = host.split('.')
         if (parts.size != 4) return null
-        val octets = parts.map { it.toIntOrNull() ?: return null }
+        val octets = parts.map { part ->
+            if (part.isEmpty() || (part.length > 1 && part.startsWith('0'))) return null
+            if (!part.all(Char::isDigit)) return null
+            part.toIntOrNull() ?: return null
+        }
         if (octets.any { it !in 0..255 }) return null
         return octets
     }
@@ -399,23 +492,21 @@ object CloudStreamSecurity {
     // 100.64.0.0/10 — carrier-grade NAT space (RFC 6598), assigned to clients
     // by Tailscale and similar overlay VPNs.
     private fun isCgnatIpv4Literal(host: String): Boolean {
-        val parts = host.split('.')
-        if (parts.size != 4) return false
-
-        val octets = parts.map { it.toIntOrNull() ?: return false }
-        if (octets.any { it !in 0..255 }) return false
-
+        val octets = parseIpv4Octets(host) ?: return false
         return octets[0] == 100 && octets[1] in 64..127
     }
 
-    // ::1 loopback, fe80::/10 link-local, fc00::/7 unique-local.
+    // ::1 loopback, fe80::/10 link-local, fc00::/7 unique-local, ::ffff:private IPv4-mapped.
     private fun isPrivateIpv6Literal(host: String): Boolean {
-        if (host == "::1" || host == "0:0:0:0:0:0:0:1") return true
-        if (host.startsWith("fe8") || host.startsWith("fe9") ||
-            host.startsWith("fea") || host.startsWith("feb")
-        ) {
-            return true
-        }
-        return host.startsWith("fc") || host.startsWith("fd")
+        val address = parseIpv6Literal(host) ?: return false
+        return isLocalOrPrivateAddress(address)
+    }
+
+    private fun parseIpv6Literal(host: String): InetAddress? {
+        val withoutZone = host.substringBefore('%')
+        if (withoutZone.isEmpty() || !withoutZone.contains(':')) return null
+        val validLiteralChars = withoutZone.all { it in '0'..'9' || it in 'a'..'f' || it == ':' || it == '.' }
+        if (!validLiteralChars) return null
+        return runCatching { InetAddress.getByName(withoutZone) }.getOrNull()
     }
 }

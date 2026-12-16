@@ -86,7 +86,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.ColorSchemePair
 import com.theveloper.pixelplay.shared.WearIntents
 import com.theveloper.pixelplay.utils.ArtworkTransportSanitizer
 import com.theveloper.pixelplay.utils.MediaItemBuilder
-import com.theveloper.pixelplay.data.navidrome.NavidromeRepository
+import com.theveloper.pixelplay.data.stream.CloudStreamSecurity
 import com.theveloper.pixelplay.di.AppScope
 import com.theveloper.pixelplay.presentation.viewmodel.ListeningStatsTracker
 import java.io.ByteArrayOutputStream
@@ -140,6 +140,52 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 }
 
 
+internal sealed interface ColdStartPendingAction {
+    data object PlayOrToggle : ColdStartPendingAction
+    data object Next : ColdStartPendingAction
+    data object Previous : ColdStartPendingAction
+    data class PlayFromQueue(val songId: Long) : ColdStartPendingAction
+    data class MediaButton(val intent: Intent) : ColdStartPendingAction
+}
+
+internal class ColdStartActionBuffer {
+    var isRestorePending: Boolean = false
+    private val actions = ArrayList<ColdStartPendingAction>()
+
+    fun enqueueIfPending(action: ColdStartPendingAction, hasQueueItems: Boolean): Boolean {
+        if (!isRestorePending || hasQueueItems) {
+            return false
+        }
+        if (action is ColdStartPendingAction.PlayOrToggle &&
+            actions.lastOrNull() is ColdStartPendingAction.PlayOrToggle
+        ) {
+            actions.removeAt(actions.lastIndex)
+        } else {
+            actions.add(action)
+        }
+        return true
+    }
+
+    fun hasPendingActions(): Boolean = actions.isNotEmpty()
+
+    fun markRestoreFinished() {
+        isRestorePending = false
+    }
+
+    fun drain(): List<ColdStartPendingAction> {
+        if (actions.isEmpty()) return emptyList()
+        return actions.toList().also { actions.clear() }
+    }
+}
+
+internal fun isAllowedArtworkHttpUrl(url: URL): Boolean {
+    return when (url.protocol.lowercase()) {
+        "https" -> true
+        "http" -> CloudStreamSecurity.isLocalOrPrivateHost(url.host)
+        else -> false
+    }
+}
+
 @UnstableApi
 @AndroidEntryPoint
 class MusicService : MediaLibraryService() {
@@ -168,8 +214,6 @@ class MusicService : MediaLibraryService() {
     lateinit var wearStatePublisher: WearStatePublisher
     @Inject
     lateinit var replayGainManager: com.theveloper.pixelplay.data.media.ReplayGainManager
-    @Inject
-    lateinit var navidromeRepository: NavidromeRepository
     @Inject
     lateinit var listeningStatsTracker: ListeningStatsTracker
     @Inject
@@ -233,6 +277,7 @@ class MusicService : MediaLibraryService() {
     private var playbackSnapshotUnloadWriteJob: Job? = null
     private var unloadFlushJob: Job? = null
     private var isRestoringPlaybackSnapshot = false
+    private val coldStartActionBuffer = ColdStartActionBuffer()
     private var isPlaybackUnloadInProgress = false
     private val pendingAsyncStartupCount = AtomicInteger(0)
     private val pendingAsyncStartupFlow = MutableStateFlow(0)
@@ -368,6 +413,10 @@ class MusicService : MediaLibraryService() {
         replayGainProcessor.onTransitionFinished()
     }
 
+    private val crossfadeCompletedListener: (Player) -> Unit = { swappedPlayer ->
+        handleCountedPlayCrossfadeSwap(swappedPlayer)
+    }
+
     private fun publishMediaSessionPlayer(player: Player, logMessage: String) {
         val session = mediaSession ?: return
         val oldPlayer = session.player
@@ -464,6 +513,7 @@ class MusicService : MediaLibraryService() {
         engine.addPlayerSwapListener(playerSwapListener)
         engine.addTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
         engine.addTransitionFinishedListener(transitionFinishedListener)
+        engine.addCrossfadeCompletedListener(crossfadeCompletedListener)
 
         controller.initialize()
         serviceScope.launch {
@@ -473,15 +523,6 @@ class MusicService : MediaLibraryService() {
             }
         }
         registerHeadsetReconnectMonitor()
-
-        serviceScope.launch {
-            musicRepository.telegramRepository.downloadCompleted.collect {
-                if (isCurrentWidgetArtworkBackedByTelegram()) {
-                    invalidateCachedWidgetArtwork()
-                    widgetUpdateManager.requestWithFollowUp()
-                }
-            }
-        }
 
         // Restore equalizer state from preferences and only attach audio effects when
         // the user actually has at least one effect enabled for the current session.
@@ -942,6 +983,7 @@ class MusicService : MediaLibraryService() {
                 }
             }
         }
+        coldStartActionBuffer.isRestorePending = true
         incrementPendingAsyncStartup()
         serviceScope.launch {
             try {
@@ -949,6 +991,7 @@ class MusicService : MediaLibraryService() {
                 mediaSession?.let { refreshMediaSessionUi(it) }
                 widgetUpdateManager.requestFullUpdate(true)
             } finally {
+                coldStartActionBuffer.markRestoreFinished()
                 decrementPendingAsyncStartup()
             }
         }
@@ -1190,30 +1233,38 @@ class MusicService : MediaLibraryService() {
         val startedForegroundInThisCall =
             needsTemporaryForeground && !startedTemporaryForegroundInOnCreate && startTemporaryForegroundForCommand()
 
+        var deferMediaButtonDispatch = false
         intent?.action?.let { action ->
             Timber.tag(TAG).d("onStartCommand widget action: %s", action)
             val player = mediaSession?.player ?: engine.masterPlayer
+            val hasQueueItems = player.mediaItemCount > 0
             when (action) {
                 PlayerActions.PLAY_PAUSE -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
-                    if (player.playbackState == Player.STATE_IDLE) {
-                        player.prepare()
+                    if (!coldStartActionBuffer.enqueueIfPending(ColdStartPendingAction.PlayOrToggle, hasQueueItems)) {
+                        if (player.playbackState == Player.STATE_IDLE) {
+                            player.prepare()
+                        }
+                        player.playWhenReady = !player.playWhenReady
+                        widgetUpdateManager.requestFullUpdate(true)
                     }
-                    player.playWhenReady = !player.playWhenReady
-                    widgetUpdateManager.requestFullUpdate(true)
                 }
                 PlayerActions.NEXT -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
-                    player.seekToNext()
-                    widgetUpdateManager.requestFullUpdate(true)
+                    if (!coldStartActionBuffer.enqueueIfPending(ColdStartPendingAction.Next, hasQueueItems)) {
+                        player.seekToNext()
+                        widgetUpdateManager.requestFullUpdate(true)
+                    }
                 }
                 PlayerActions.PREVIOUS -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
-                    player.seekToPrevious()
-                    widgetUpdateManager.requestFullUpdate(true)
+                    if (!coldStartActionBuffer.enqueueIfPending(ColdStartPendingAction.Previous, hasQueueItems)) {
+                        player.seekToPrevious()
+                        widgetUpdateManager.requestFullUpdate(true)
+                    }
                 }
                 PlayerActions.FAVORITE -> {
                     val songId = player.currentMediaItem?.mediaId
@@ -1238,18 +1289,20 @@ class MusicService : MediaLibraryService() {
                 PlayerActions.PLAY_FROM_QUEUE -> {
                     val songId = intent.getLongExtra("song_id", -1L)
                     if (songId != -1L) {
-                        val timeline = player.currentTimeline
-                        if (!timeline.isEmpty) {
-                            val window = Timeline.Window()
-                            for (i in 0 until timeline.windowCount) {
-                                timeline.getWindow(i, window)
-                                if (window.mediaItem.mediaId.toLongOrNull() == songId) {
-                                    isPlaybackUnloadInProgress = false
-                                    unloadFlushJob?.cancel()
-                                    player.seekTo(i, C.TIME_UNSET)
-                                    player.prepare()
-                                    player.play()
-                                    break
+                        isPlaybackUnloadInProgress = false
+                        unloadFlushJob?.cancel()
+                        if (!coldStartActionBuffer.enqueueIfPending(ColdStartPendingAction.PlayFromQueue(songId), hasQueueItems)) {
+                            val timeline = player.currentTimeline
+                            if (!timeline.isEmpty) {
+                                val window = Timeline.Window()
+                                for (i in 0 until timeline.windowCount) {
+                                    timeline.getWindow(i, window)
+                                    if (window.mediaItem.mediaId.toLongOrNull() == songId) {
+                                        player.seekTo(i, C.TIME_UNSET)
+                                        player.prepare()
+                                        player.play()
+                                        break
+                                    }
                                 }
                             }
                         }
@@ -1280,10 +1333,15 @@ class MusicService : MediaLibraryService() {
                 Intent.ACTION_MEDIA_BUTTON -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
+                    deferMediaButtonDispatch = coldStartActionBuffer.enqueueIfPending(
+                        ColdStartPendingAction.MediaButton(Intent(intent)),
+                        hasQueueItems
+                    )
                 }
             }
         }
-        val startCommandResult = super.onStartCommand(intent, flags, startId)
+        latestReconcileStartId = startId
+        val startCommandResult = super.onStartCommand(if (deferMediaButtonDispatch) null else intent, flags, startId)
         if (startedForegroundInThisCall || startedTemporaryForegroundInOnCreate) {
             reconcileTemporaryForegroundAfterStartup(
                 startId = startId,
@@ -1291,65 +1349,6 @@ class MusicService : MediaLibraryService() {
             )
         }
         return startCommandResult
-    }
-
-    private fun getNavidromeId(mediaItem: MediaItem?): String? {
-        if (mediaItem == null) return null
-        return mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_NAVIDROME_ID)
-            ?: mediaItem.mediaId.let { if (it.startsWith("navidrome_")) it.substringAfter("navidrome_") else null }
-            ?: mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)?.let {
-                if (it.startsWith("navidrome://")) it.substringAfter("navidrome://") else null
-            }
-    }
-
-    private fun isNavidromeMediaItem(mediaItem: MediaItem?): Boolean {
-        return getNavidromeId(mediaItem) != null
-    }
-
-    private fun reportNavidromePlayback(state: String, mediaItem: MediaItem? = engine.masterPlayer.currentMediaItem) {
-        val player = engine.masterPlayer
-        // Ensure we capture player state on main thread to avoid IllegalStateException
-        val targetItem = mediaItem ?: return
-        val navidromeId = getNavidromeId(targetItem) ?: return
-
-        // If reporting for current item, use player position.
-        // If reporting "stopped" for a transition, use the item's duration as final position.
-        val positionMs = if (targetItem === player.currentMediaItem) {
-            player.currentPosition
-        } else {
-            targetItem.mediaMetadata.extras?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_DURATION) ?: 0L
-        }
-        val playbackRate = player.playbackParameters.speed
-
-        // Use appScope for the network call so it survives if serviceScope is cancelled
-        appScope.launch(Dispatchers.IO) {
-            navidromeRepository.reportPlayback(
-                navidromeId = navidromeId,
-                positionMs = positionMs,
-                state = state,
-                playbackRate = playbackRate
-            )
-        }
-    }
-
-    private var navidromePlaybackReportJob: Job? = null
-
-    private fun startNavidromePlaybackReporting() {
-        navidromePlaybackReportJob?.cancel()
-        navidromePlaybackReportJob = serviceScope.launch {
-            while (true) {
-                delay(30_000) // Report every 30 seconds
-                val player = engine.masterPlayer
-                if (player.isPlaying && isNavidromeMediaItem(player.currentMediaItem)) {
-                    reportNavidromePlayback("playing")
-                }
-            }
-        }
-    }
-
-    private fun stopNavidromePlaybackReporting() {
-        navidromePlaybackReportJob?.cancel()
-        navidromePlaybackReportJob = null
     }
 
     private val playerListener = object : Player.Listener {
@@ -1372,15 +1371,6 @@ class MusicService : MediaLibraryService() {
             // is producing — keeps thermal headroom and battery for playback.
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
             syncLocalListeningStatsFromPlayer(player)
-
-            if (isPlaying) {
-                reportNavidromePlayback("playing")
-                startNavidromePlaybackReporting()
-            } else {
-                val state = if (player.playbackState == Player.STATE_ENDED) "stopped" else "paused"
-                reportNavidromePlayback(state)
-                stopNavidromePlaybackReporting()
-            }
 
             // Re-apply the last known RG volume immediately when resuming playback.
             // After a pause, ExoPlayer may reset the audio track volume internally,
@@ -1425,16 +1415,7 @@ class MusicService : MediaLibraryService() {
             Timber.tag(TAG).d("Playback state changed: $playbackState")
             if (playbackState == Player.STATE_ENDED) {
                 listeningStatsTracker.finalizeCurrentSession()
-                val mediaItem = (mediaSession?.player ?: engine.masterPlayer).currentMediaItem
-                getNavidromeId(mediaItem)?.let { navidromeId ->
-                    appScope.launch(Dispatchers.IO) {
-                        navidromeRepository.scrobble(navidromeId, submission = true)
-                    }
-                }
-
                 endOfTrackTimerSongId = null
-                reportNavidromePlayback("stopped")
-                stopNavidromePlaybackReporting()
             } else {
                 syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer)
             }
@@ -1458,24 +1439,6 @@ class MusicService : MediaLibraryService() {
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-                val state = if (engine.masterPlayer.isPlaying) "playing" else "paused"
-                reportNavidromePlayback(state)
-            }
-
-            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                val finishedItem = oldPosition.mediaItem
-                if (isNavidromeMediaItem(finishedItem)) {
-                    val prevId = getNavidromeId(finishedItem)
-                    reportNavidromePlayback("stopped", finishedItem)
-                    if (prevId != null) {
-                        appScope.launch(Dispatchers.IO) {
-                            navidromeRepository.scrobble(prevId, submission = true)
-                        }
-                    }
-                }
-            }
-
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION ||
                 reason == Player.DISCONTINUITY_REASON_SEEK
             ) {
@@ -1495,14 +1458,6 @@ class MusicService : MediaLibraryService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
-            if (isNavidromeMediaItem(mediaItem)) {
-                reportNavidromePlayback("starting")
-                if (engine.masterPlayer.isPlaying) {
-                    startNavidromePlaybackReporting()
-                }
-            } else {
-                stopNavidromePlaybackReporting()
-            }
 
             val eotTargetSongId = endOfTrackTimerSongId
             if (!eotTargetSongId.isNullOrBlank()) {
@@ -1605,8 +1560,6 @@ class MusicService : MediaLibraryService() {
         cancelDurationSleepTimerInternal()
         PlaybackActivityTracker.setPlaybackActive(false)
         listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
-        reportNavidromePlayback("stopped")
-        stopNavidromePlaybackReporting()
         playbackSnapshotPersistJob?.cancel()
         deferredForegroundReconcileJob?.cancel()
         unloadFlushJob?.cancel()
@@ -1622,6 +1575,7 @@ class MusicService : MediaLibraryService() {
         engine.removePlayerSwapListener(playerSwapListener)
         engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
         engine.removeTransitionFinishedListener(transitionFinishedListener)
+        engine.removeCrossfadeCompletedListener(crossfadeCompletedListener)
         engine.setOnPlayerAboutToBeReleasedListener {}
         mediaSession?.player?.removeListener(playerListener)
         engine.masterPlayer.removeListener(playerListener)
@@ -1636,6 +1590,7 @@ class MusicService : MediaLibraryService() {
             release()
             mediaSession = null
         }
+        equalizerManager.release()
         engine.release()
         controller.release()
         serviceScope.cancel()
@@ -1846,27 +1801,40 @@ class MusicService : MediaLibraryService() {
 
     private suspend fun restorePlaybackQueueSnapshotIfNeeded() {
         val alreadyHasQueue = withContext(Dispatchers.Main.immediate) {
-            engine.masterPlayer.mediaItemCount > 0
+            val player = engine.masterPlayer
+            if (player.mediaItemCount > 0) {
+                coldStartActionBuffer.markRestoreFinished()
+                replayBufferedColdStartActions(player)
+                true
+            } else {
+                false
+            }
         }
         if (alreadyHasQueue) return
 
         val snapshot = runCatching {
             userPreferencesRepository.getPlaybackQueueSnapshotOnce()
-        }.getOrNull() ?: return
+        }.getOrNull()
 
-        if (snapshot.items.isEmpty()) {
+        if (snapshot == null || snapshot.items.isEmpty()) {
+            withContext(Dispatchers.Main.immediate) {
+                coldStartActionBuffer.markRestoreFinished()
+                replayBufferedColdStartActions(engine.masterPlayer)
+            }
             return
         }
 
-        // When restoring playback snapshot on service startup, always leave playback paused.
-        // Auto-playing unprompted on cold launch, system restart or background bind wastes CPU,
-        // drains battery, and causes OEM power managers (ColorOS/OPlus) to mute audio while
-        // ExoPlayer decodes silently for hours holding partial wakelocks.
+        // When restoring playback snapshot on service startup, always leave playback paused
+        // unless a cold-start action or controller explicitly requested playback.
         val shouldRestorePlaying = false
 
         val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
+            withContext(Dispatchers.Main.immediate) {
+                coldStartActionBuffer.markRestoreFinished()
+                replayBufferedColdStartActions(engine.masterPlayer)
+            }
             return
         }
 
@@ -1890,6 +1858,8 @@ class MusicService : MediaLibraryService() {
         withContext(Dispatchers.Main.immediate) {
             val player = engine.masterPlayer
             if (player.mediaItemCount > 0) {
+                coldStartActionBuffer.markRestoreFinished()
+                replayBufferedColdStartActions(player)
                 return@withContext
             }
 
@@ -1900,6 +1870,9 @@ class MusicService : MediaLibraryService() {
                 else -> Player.REPEAT_MODE_OFF
             }
 
+            val hasPendingColdStartAction = coldStartActionBuffer.hasPendingActions()
+            val requestedPlayBeforeRestore = player.playWhenReady
+
             isRestoringPlaybackSnapshot = true
             try {
                 player.setMediaItems(
@@ -1907,20 +1880,22 @@ class MusicService : MediaLibraryService() {
                     resolvedIndex,
                     snapshot.currentPositionMs.coerceAtLeast(0L)
                 )
-                if (shouldRestorePlaying || preparedItems.size <= PAUSED_RESTORE_PREPARE_QUEUE_LIMIT) {
+                if (shouldRestorePlaying ||
+                    requestedPlayBeforeRestore ||
+                    hasPendingColdStartAction ||
+                    preparedItems.size <= PAUSED_RESTORE_PREPARE_QUEUE_LIMIT
+                ) {
                     player.prepare()
                 }
                 player.repeatMode = safeRepeatMode
                 player.shuffleModeEnabled = false
                 isManualShuffleEnabled = snapshot.shuffleEnabled
-                if (shouldRestorePlaying) {
-                    player.playWhenReady = true
-                } else {
-                    player.playWhenReady = false
-                }
+                player.playWhenReady = shouldRestorePlaying || requestedPlayBeforeRestore
             } finally {
                 isRestoringPlaybackSnapshot = false
             }
+            coldStartActionBuffer.markRestoreFinished()
+            replayBufferedColdStartActions(player)
         }
 
         Timber.tag(TAG).i(
@@ -1930,6 +1905,71 @@ class MusicService : MediaLibraryService() {
             shouldRestorePlaying
         )
         schedulePlaybackSnapshotPersist(immediate = true)
+    }
+
+    private fun replayBufferedColdStartActions(player: Player) {
+        val pendingActions = coldStartActionBuffer.drain()
+        if (pendingActions.isEmpty()) return
+
+        pendingActions.forEach { action ->
+            when (action) {
+                ColdStartPendingAction.PlayOrToggle -> {
+                    isPlaybackUnloadInProgress = false
+                    unloadFlushJob?.cancel()
+                    if (player.mediaItemCount > 0) {
+                        if (player.playbackState == Player.STATE_IDLE) {
+                            player.prepare()
+                        }
+                        player.playWhenReady = !player.playWhenReady
+                    }
+                    widgetUpdateManager.requestFullUpdate(true)
+                }
+                ColdStartPendingAction.Next -> {
+                    isPlaybackUnloadInProgress = false
+                    unloadFlushJob?.cancel()
+                    if (player.mediaItemCount > 0) {
+                        if (player.playbackState == Player.STATE_IDLE) {
+                            player.prepare()
+                        }
+                        player.seekToNext()
+                    }
+                    widgetUpdateManager.requestFullUpdate(true)
+                }
+                ColdStartPendingAction.Previous -> {
+                    isPlaybackUnloadInProgress = false
+                    unloadFlushJob?.cancel()
+                    if (player.mediaItemCount > 0) {
+                        if (player.playbackState == Player.STATE_IDLE) {
+                            player.prepare()
+                        }
+                        player.seekToPrevious()
+                    }
+                    widgetUpdateManager.requestFullUpdate(true)
+                }
+                is ColdStartPendingAction.PlayFromQueue -> {
+                    val timeline = player.currentTimeline
+                    if (!timeline.isEmpty) {
+                        val window = Timeline.Window()
+                        for (i in 0 until timeline.windowCount) {
+                            timeline.getWindow(i, window)
+                            if (window.mediaItem.mediaId.toLongOrNull() == action.songId) {
+                                isPlaybackUnloadInProgress = false
+                                unloadFlushJob?.cancel()
+                                player.seekTo(i, C.TIME_UNSET)
+                                player.prepare()
+                                player.play()
+                                break
+                            }
+                        }
+                    }
+                }
+                is ColdStartPendingAction.MediaButton -> {
+                    isPlaybackUnloadInProgress = false
+                    unloadFlushJob?.cancel()
+                    super.onStartCommand(action.intent, 0, latestReconcileStartId)
+                }
+            }
+        }
     }
 
     private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
@@ -2278,16 +2318,6 @@ class MusicService : MediaLibraryService() {
         cachedWidgetArtLoadFailureAtMs = 0L
     }
 
-    private fun isCurrentWidgetArtworkBackedByTelegram(): Boolean {
-        val currentItem = engine.masterPlayer.currentMediaItem ?: return false
-        val metadata = currentItem.mediaMetadata
-        val contentUriString = currentItem.localConfiguration?.uri?.toString()
-            ?: metadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
-        val artworkUriString = resolveStoredArtworkUriString(metadata)
-        return contentUriString?.startsWith("telegram://") == true ||
-            artworkUriString?.startsWith("telegram_art://") == true
-    }
-
     private suspend fun getAlbumArtForWidget(
         mediaId: String?,
         embeddedArt: ByteArray?,
@@ -2471,28 +2501,55 @@ class MusicService : MediaLibraryService() {
                 }
             }
             scheme == "http" || scheme == "https" -> {
-                var connection: HttpURLConnection? = null
                 try {
-                    connection = (URL(uriString).openConnection() as? HttpURLConnection)
-                        ?: return null
-                    connection.connectTimeout = 4_000
-                    connection.readTimeout = 6_000
-                    connection.instanceFollowRedirects = true
-                    connection.doInput = true
-                    connection.inputStream.use { input ->
-                        readBytesCapped(input, ArtworkTransportSanitizer.WIDGET_CONFIG.sourceBytesLimit)
-                            ?.let { bytes ->
-                                ArtworkTransportSanitizer.sanitizeEncodedBytes(
-                                    data = bytes,
-                                    config = ArtworkTransportSanitizer.WIDGET_CONFIG,
-                                )
+                    var currentUrl = URL(uriString)
+                    val maxRedirects = CloudStreamSecurity.MAX_VALIDATED_REDIRECT_HOPS
+                    var resolvedBytes: ByteArray? = null
+                    for (hop in 0..maxRedirects) {
+                        if (!isAllowedArtworkHttpUrl(currentUrl)) {
+                            Timber.tag(TAG).w(
+                                "Blocked non-LAN cleartext artwork URL on hop %d for host=%s",
+                                hop,
+                                currentUrl.host
+                            )
+                            return null
+                        }
+                        var connection: HttpURLConnection? = null
+                        try {
+                            connection = (currentUrl.openConnection() as? HttpURLConnection) ?: return null
+                            connection.connectTimeout = 4_000
+                            connection.readTimeout = 6_000
+                            connection.instanceFollowRedirects = false
+                            connection.doInput = true
+                            val responseCode = connection.responseCode
+                            if (responseCode in 300..399) {
+                                val location = connection.getHeaderField("Location")
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: return null
+                                currentUrl = URL(currentUrl, location)
+                                continue
                             }
+                            if (responseCode !in 200..299) {
+                                return null
+                            }
+                            resolvedBytes = connection.inputStream.use { input ->
+                                readBytesCapped(input, ArtworkTransportSanitizer.WIDGET_CONFIG.sourceBytesLimit)
+                                    ?.let { bytes ->
+                                        ArtworkTransportSanitizer.sanitizeEncodedBytes(
+                                            data = bytes,
+                                            config = ArtworkTransportSanitizer.WIDGET_CONFIG,
+                                        )
+                                    }
+                            }
+                            break
+                        } finally {
+                            connection?.disconnect()
+                        }
                     }
+                    resolvedBytes
                 } catch (error: Exception) {
                     Timber.tag(TAG).w(error, "Widget artwork read failed for remote uri=%s", uri)
                     null
-                } finally {
-                    connection?.disconnect()
                 }
             }
             else -> loadArtworkBytesViaCoil(applicationContext, uri)
@@ -2977,6 +3034,24 @@ class MusicService : MediaLibraryService() {
         return listOf(likeButton, closeButton, shuffleButton, repeatButton)
     }
 
+    private fun handleCountedPlayCrossfadeSwap(swappedPlayer: Player) {
+        if (!countedPlayActive) return
+        if (swappedPlayer.currentMediaItem?.mediaId != countedOriginalId) {
+            stopCountedPlay()
+            return
+        }
+        advanceCountedPlay(swappedPlayer)
+    }
+
+    private fun advanceCountedPlay(player: Player) {
+        if (!countedPlayActive) return
+        countedPlayCount++
+        if (countedPlayCount > countedPlayTarget) {
+            (mediaSession?.player ?: player).pause()
+            stopCountedPlay()
+        }
+    }
+
     // ------------------------
     // Counted Play Controls
     // ------------------------
@@ -3004,13 +3079,7 @@ class MusicService : MediaLibraryService() {
                 if (!countedPlayActive) return
 
                 if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                    countedPlayCount++
-
-                    if (countedPlayCount > countedPlayTarget) {
-                        (mediaSession?.player ?: engine.masterPlayer).pause()
-                        stopCountedPlay()
-                        return
-                    }
+                    advanceCountedPlay(mediaSession?.player ?: engine.masterPlayer)
                 }
             }
 

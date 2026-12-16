@@ -11,6 +11,7 @@ import com.theveloper.pixelplay.data.ai.provider.AiProviderException
 import com.theveloper.pixelplay.data.preferences.PlaylistPreferencesRepository
 import com.theveloper.pixelplay.data.model.Song
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -138,14 +139,14 @@ class AiStateHolder @Inject constructor(
 
             // Step 1: Pre-generation analysis
             try {
-                _aiStatus.value = "Analyzing your library stats..."
+                _aiStatus.value = context.getString(R.string.ai_state_status_analyzing_stats)
                 val existingPlaylistNames = playlistPreferencesRepository.userPlaylistsFlow.first()
                     .map { it.name.trim() }
                     .filter { it.isNotEmpty() }
                     .toSet()
 
                 // Generate candidate pool using DailyMixManager logic
-                _aiStatus.value = "Selecting best candidates..."
+                _aiStatus.value = context.getString(R.string.ai_state_status_selecting_candidates)
                 val candidatePool = dailyMixManager.generateDailyMix(
                     allSongs = allSongs,
                     favoriteSongIds = favoriteIds,
@@ -153,8 +154,12 @@ class AiStateHolder @Inject constructor(
                 )
 
                 // Step 2: Invoke AI Generation Engine
-                _aiStatus.value = "Consulting the Daily Mix guide..."
-                notificationManager.get().showProgress("AI Curation", "Synthesizing your Daily Mix...", 50)
+                _aiStatus.value = context.getString(R.string.ai_state_status_consulting_guide)
+                notificationManager.get().showProgress(
+                    context.getString(R.string.ai_state_notif_curation_title),
+                    context.getString(R.string.ai_state_notif_curation_body),
+                    50
+                )
                 
                 val result = aiPlaylistGenerator.get().generate(
                     userPrompt = prompt,
@@ -178,19 +183,29 @@ class AiStateHolder @Inject constructor(
                                 songIds = songIds,
                                 isAiGenerated = true
                             )
-                            _aiStatus.value = "Success! Your mix is ready."
+                            _aiStatus.value = context.getString(R.string.ai_state_status_mix_ready)
                             _aiSuccess.value = true
-                            notificationManager.get().showCompletion("Generation Complete", "Your AI Mix is ready to play.")
-                            toastEmitter?.invoke("AI Playlist created!")
+                            notificationManager.get().showCompletion(
+                                context.getString(R.string.ai_state_notif_complete_title),
+                                context.getString(R.string.ai_state_notif_complete_saved_body)
+                            )
+                            toastEmitter?.invoke(context.getString(R.string.ai_state_toast_playlist_created))
                             kotlinx.coroutines.delay(1200) // AI UI Optimization: Let the success animation breathe
                             dismissAiPlaylistSheet()
                         } else {
                             // Play immediately logic
-                            _aiStatus.value = "Starting playback..."
+                            _aiStatus.value = context.getString(R.string.ai_state_status_starting_playback)
                             _aiSuccess.value = true
-                            notificationManager.get().showCompletion("Generation Complete", "Starting your personalized session.")
+                            notificationManager.get().showCompletion(
+                                context.getString(R.string.ai_state_notif_complete_title),
+                                context.getString(R.string.ai_state_notif_complete_play_body)
+                            )
                             dailyMixStateHolder.setDailyMixSongs(generatedSongs)
-                            playSongsCallback?.invoke(generatedSongs, generatedSongs.first(), "AI: $prompt")
+                            playSongsCallback?.invoke(
+                                generatedSongs,
+                                generatedSongs.first(),
+                                context.getString(R.string.ai_state_queue_name_format, prompt)
+                            )
                             openPlayerSheetCallback?.invoke()
                             kotlinx.coroutines.delay(800)
                             dismissAiPlaylistSheet()
@@ -205,13 +220,20 @@ class AiStateHolder @Inject constructor(
                     _aiStatus.value = null
                     val detail = extractAiErrorDetail(error)
                     _aiError.value = resolveAiErrorMessage(error)
-                    notificationManager.get().showCompletion("Generation Failed", detail.take(140))
+                    notificationManager.get().showCompletion(
+                        context.getString(R.string.ai_state_notif_failed_title),
+                        detail.take(140)
+                    )
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.tag("AiPlaylist").e(e, "AI playlist generation threw unhandled exception")
                 _aiStatus.value = null
                 _aiError.value = resolveAiErrorMessage(e)
-                notificationManager.get().showCompletion("Generation Failed", extractAiErrorDetail(e).take(140))
+                notificationManager.get().showCompletion(
+                    context.getString(R.string.ai_state_notif_failed_title),
+                    extractAiErrorDetail(e).take(140)
+                )
             } finally {
                 _isGeneratingAiPlaylist.value = false
                 _aiStatus.value = null
@@ -239,19 +261,19 @@ class AiStateHolder @Inject constructor(
             _aiError.value = null
 
             try {
-                _aiStatus.value = "Refining your Daily Mix..."
+                _aiStatus.value = context.getString(R.string.ai_state_status_refining_mix)
                 val desiredSize = currentDailyMixSongs.size.takeIf { it > 0 } ?: 25
                 val minLength = (desiredSize * 0.6).toInt().coerceAtLeast(10)
                 val maxLength = desiredSize.coerceAtLeast(20)
                 
-                _aiStatus.value = "Scanning for vibes..."
+                _aiStatus.value = context.getString(R.string.ai_state_status_scanning_vibes)
                 val candidatePool = dailyMixManager.generateDailyMix(
                     allSongs = allSongs,
                     favoriteSongIds = favoriteIds,
                     limit = 100
                 )
 
-                _aiStatus.value = "Applying AI filters..."
+                _aiStatus.value = context.getString(R.string.ai_state_status_applying_filters)
                 val result = aiPlaylistGenerator.get().generate(
                     userPrompt = prompt,
                     allSongs = allSongs,
@@ -274,6 +296,7 @@ class AiStateHolder @Inject constructor(
                     toastEmitter?.invoke(context.getString(R.string.ai_state_could_not_update, detail))
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Timber.tag("AiPlaylist").e(e, "Daily Mix refinement threw unhandled exception")
                 _aiError.value = resolveAiErrorMessage(e)
                 toastEmitter?.invoke(context.getString(R.string.ai_state_could_not_update, extractAiErrorDetail(e)))
@@ -315,6 +338,7 @@ $lyricsText
             )
             Result.success(response)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Result.failure(e)
         }
     }
@@ -349,7 +373,7 @@ $lyricsText
             // Timeout errors
             detail.contains("timed out", ignoreCase = true) || 
             detail.contains("timeout", ignoreCase = true) ->
-                "Request timed out. The AI provider is slow or overloaded. Try again in a moment."
+                context.getString(R.string.ai_state_error_timeout)
 
             // Network/WiFi errors
             detail.contains("network", ignoreCase = true) ||
@@ -359,18 +383,18 @@ $lyricsText
             detail.contains("no internet", ignoreCase = true) ||
             detail.contains("offline", ignoreCase = true) ||
             detail.contains("wifi", ignoreCase = true) ->
-                "No Internet Connection. Please check your WiFi or mobile data and try again."
+                context.getString(R.string.ai_state_error_network)
 
             // Airplane mode specific
             detail.contains("airplane", ignoreCase = true) ->
-                "Airplane mode is on. Turn it off to use AI features."
+                context.getString(R.string.ai_state_error_airplane_mode)
 
             // Permission/Auth errors
             detail.contains("permission", ignoreCase = true) ||
             detail.contains("denied", ignoreCase = true) ||
             detail.contains("forbidden", ignoreCase = true) ||
             detail.contains("403", ignoreCase = true) ->
-                "Permission denied by the AI provider. Check that this API key has access to the selected model and that the provider API is enabled."
+                context.getString(R.string.ai_state_error_permission_denied)
 
             detail.contains("unauthorized", ignoreCase = true) ||
             detail.contains("401", ignoreCase = true) ->
@@ -380,19 +404,19 @@ $lyricsText
             detail.contains("rate limit", ignoreCase = true) ||
             detail.contains("429", ignoreCase = true) ||
             detail.contains("too many requests", ignoreCase = true) ->
-                "Rate limited. The AI provider needs a short break. Wait 30 seconds and try again."
+                context.getString(R.string.ai_state_error_rate_limited)
 
             // Safety filter
             detail.contains("safety", ignoreCase = true) ||
             detail.contains("blocked", ignoreCase = true) ||
             detail.contains("filtered", ignoreCase = true) ->
-                "Content was blocked by the AI's safety filters. Try rephrasing your request."
+                context.getString(R.string.ai_state_error_safety_blocked)
 
             // Invalid response format
             detail.contains("valid playlist", ignoreCase = true) ||
             detail.contains("JSON array", ignoreCase = true) ||
             detail.contains("invalid response", ignoreCase = true) ->
-                "The AI returned an unexpected format. Try again or switch to a more capable model."
+                context.getString(R.string.ai_state_error_unexpected_format)
 
             // No API key configured
             detail.contains("No API key", ignoreCase = true) ||
@@ -401,11 +425,11 @@ $lyricsText
 
             // Cooldown
             detail.contains("cooldown", ignoreCase = true) ->
-                "AI providers are cooling down after recent errors. Wait a few minutes and try again."
+                context.getString(R.string.ai_state_error_cooldown)
 
             // Empty response
             detail.contains("empty response", ignoreCase = true) ->
-                "The AI returned an empty response. This typically means the model filtered the content. Try a different prompt."
+                context.getString(R.string.ai_state_error_empty_response)
 
             else ->
                 context.getString(R.string.ai_state_error_generic, detail)
@@ -421,7 +445,7 @@ $lyricsText
                 raw.replace(Regex("^AI\\s*Error:\\s*", RegexOption.IGNORE_CASE), "").trim()
             }
             .firstOrNull { it.isNotBlank() }
-            ?: "Unknown error"
+            ?: context.getString(R.string.common_error_unknown)
     }
 
     private fun Throwable.findProviderFailure(): AiProviderException? {
@@ -439,7 +463,7 @@ $lyricsText
         val baseName = requestedName?.trim().takeUnless { it.isNullOrEmpty() }
             ?: generateShortAiTitle(prompt)
 
-        var candidate = baseName.ifBlank { "AI Mix" }
+        var candidate = baseName.ifBlank { context.getString(R.string.ai_state_default_mix_name) }
         if (candidate.lowercase() !in normalizedExisting) {
             return candidate
         }
@@ -486,7 +510,7 @@ $lyricsText
             }
             .take(26)
             .trim()
-            .ifBlank { "AI Mix" }
+            .ifBlank { context.getString(R.string.ai_state_default_mix_name) }
     }
 
     private fun fallbackTitleByKeyword(text: String): String {

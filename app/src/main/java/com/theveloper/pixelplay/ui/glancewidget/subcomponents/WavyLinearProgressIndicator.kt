@@ -63,13 +63,18 @@ fun WavyLinearProgressIndicator(
     waveFrequency: Float = 0.08f
 ) {
     val context = LocalContext.current
-    val progressPercent = (progress * 100f).toInt().coerceIn(0, 100)
+    if (height == Dp.Unspecified || height <= 0.dp) return
+    val clampedProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
+    val targetBitmapHeight = (height.value * context.resources.displayMetrics.density)
+        .toInt()
+        .coerceAtLeast(1)
     // El componente en Glance es simplemente una Imagen. El Bitmap se genera bajo demanda.
     Image(
         provider = ImageProvider(
             createWavyProgressBitmap(
                 context = context, // Se pasa el contexto para la densidad
-                progress = progress,
+                progress = clampedProgress,
                 isPlaying = isPlaying,
                 phaseShift = phaseShift,
                 activeTrackColor = activeTrackColor,
@@ -80,7 +85,7 @@ fun WavyLinearProgressIndicator(
                 thumbRadius = thumbRadius,
                 waveAmplitude = waveAmplitude,
                 waveFrequency = waveFrequency,
-                bitmapHeight = (height.value * context.resources.displayMetrics.density).toInt()
+                bitmapHeight = targetBitmapHeight
             )
         ),
         contentDescription = context.getString(R.string.widget_wavy_progress_bar_desc, progressPercent),
@@ -108,7 +113,9 @@ private fun createWavyProgressBitmap(
     bitmapWidth: Int = 1000, // Ancho fijo para la resolución del bitmap
     bitmapHeight: Int
 ): Bitmap {
-    val bmp = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+    val safeBitmapWidth = bitmapWidth.coerceAtLeast(1)
+    val safeBitmapHeight = bitmapHeight.coerceAtLeast(1)
+    val bmp = Bitmap.createBitmap(safeBitmapWidth, safeBitmapHeight, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
 
     // Usar la densidad real del dispositivo para convertir Dp a Px.
@@ -118,9 +125,10 @@ private fun createWavyProgressBitmap(
     val waveAmplitudePx = if (isPlaying) waveAmplitude.value * density else 0f
 
     val centerY = canvas.height / 2f
-    val trackStart = thumbRadiusPx
-    val trackEnd = canvas.width - thumbRadiusPx
-    val trackWidth = trackEnd - trackStart
+    val safeThumbRadiusPx = thumbRadiusPx.coerceIn(0f, (canvas.width / 2f).coerceAtLeast(0f))
+    val trackStart = safeThumbRadiusPx
+    val trackEnd = (canvas.width - safeThumbRadiusPx).coerceAtLeast(trackStart)
+    val trackWidth = (trackEnd - trackStart).coerceAtLeast(0f)
 
     // Configurar Paints
     val activePaint = Paint().apply {

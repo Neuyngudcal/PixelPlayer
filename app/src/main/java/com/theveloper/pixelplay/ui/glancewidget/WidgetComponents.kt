@@ -36,54 +36,61 @@ fun AlbumArtImage(
     context: Context,
     cornerRadius: Dp
 ) {
-    val imageProvider = bitmapData?.let { data ->
-        val cacheKey = AlbumArtBitmapCache.getKey(data)
-        var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
+    val targetSizePx = if (size == Dp.Unspecified || size <= 0.dp) {
+        0
+    } else {
+        (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    }
+    val imageProvider = if (targetSizePx <= 0) {
+        null
+    } else {
+        bitmapData?.let { data ->
+            val cacheKey = "${AlbumArtBitmapCache.getKey(data)}:${targetSizePx}x${targetSizePx}"
+            var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
 
-        if (bitmap == null) {
-            try {
-                val options = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-                BitmapFactory.decodeByteArray(data, 0, data.size, options)
-
-                var inSampleSize = 1
-                // Calculate target size in pixels
-                val targetSizePx = (size.value * context.resources.displayMetrics.density).toInt()
-
-                if (options.outHeight > targetSizePx || options.outWidth > targetSizePx) {
-                    val halfHeight = options.outHeight / 2
-                    val halfWidth = options.outWidth / 2
-                    while (halfHeight / inSampleSize >= targetSizePx &&
-                        halfWidth / inSampleSize >= targetSizePx
-                    ) {
-                        inSampleSize *= 2
+            if (bitmap == null) {
+                try {
+                    val options = BitmapFactory.Options().apply {
+                        inJustDecodeBounds = true
                     }
+                    BitmapFactory.decodeByteArray(data, 0, data.size, options)
+
+                    var inSampleSize = 1
+                    if (options.outHeight > targetSizePx || options.outWidth > targetSizePx) {
+                        val halfHeight = options.outHeight / 2
+                        val halfWidth = options.outWidth / 2
+                        while (halfHeight / inSampleSize >= targetSizePx &&
+                            halfWidth / inSampleSize >= targetSizePx
+                        ) {
+                            inSampleSize *= 2
+                        }
+                    }
+
+                    options.inSampleSize = inSampleSize
+                    options.inJustDecodeBounds = false
+                    bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
+
+                    bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
+                } catch (e: Exception) {
+                    Timber.tag("WidgetImage").e(e, "Error decoding bitmap")
+                    bitmap = null
                 }
-
-                options.inSampleSize = inSampleSize
-                options.inJustDecodeBounds = false
-                bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
-
-                bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-            } catch (e: Exception) {
-                Timber.tag("WidgetImage").e(e, "Error decoding bitmap")
-                bitmap = null
             }
+            bitmap?.let { ImageProvider(it) }
+        } ?: albumArtUri?.let { rawUri ->
+            val cacheKey = "uri:$rawUri:${targetSizePx}x${targetSizePx}"
+            var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
+            if (bitmap == null) {
+                bitmap = decodeWidgetAlbumArtBitmap(
+                    context = context,
+                    rawUri = rawUri,
+                    targetWidthPx = targetSizePx,
+                    targetHeightPx = targetSizePx
+                )
+                bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
+            }
+            bitmap?.let { ImageProvider(it) }
         }
-        bitmap?.let { ImageProvider(it) }
-    } ?: albumArtUri?.let { rawUri ->
-        val cacheKey = "uri:$rawUri"
-        var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
-        if (bitmap == null) {
-            bitmap = decodeAlbumArtFromUri(
-                context = context,
-                rawUri = rawUri,
-                requestedSize = size
-            )
-            bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-        }
-        bitmap?.let { ImageProvider(it) }
     }
 
     val cdAlbumArt = context.getString(R.string.widget_album_art)
@@ -102,6 +109,11 @@ fun AlbumArtImage(
             )
         } else {
             // Placeholder
+            val placeholderIconSize = if (size == Dp.Unspecified || size <= 0.dp) {
+                24.dp
+            } else {
+                (size * 0.6f).coerceAtLeast(1.dp)
+            }
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
@@ -112,29 +124,13 @@ fun AlbumArtImage(
                 Image(
                     provider = ImageProvider(R.drawable.ic_music_placeholder),
                     contentDescription = cdPlaceholder,
-                    modifier = GlanceModifier.size(size * 0.6f),
+                    modifier = GlanceModifier.size(placeholderIconSize),
                     contentScale = ContentScale.Fit,
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant)
                 )
             }
         }
     }
-}
-
-private fun decodeAlbumArtFromUri(
-    context: Context,
-    rawUri: String,
-    requestedSize: Dp,
-): Bitmap? {
-    val targetPx = (requestedSize.value * context.resources.displayMetrics.density)
-        .toInt()
-        .coerceAtLeast(64)
-    return decodeWidgetAlbumArtBitmap(
-        context = context,
-        rawUri = rawUri,
-        targetWidthPx = targetPx,
-        targetHeightPx = targetPx,
-    )
 }
 
 @Composable

@@ -219,21 +219,4 @@
     <string name="presentation_batch_f_search_channel_title">البحث عن قناة</string>
     <string name="presentation_batch_f_search_channel_body">أدخل اسم المستخدم لقناة عامة أو الرابط الخاص بها\nلمزامنة ملفاتها الصوتية</string>
     <string name="presentation_batch_f_done">تم</string>
-
-    <plurals name="presentation_batch_f_n_songs">
-        <item quantity="zero">لا توجد أغانٍ</item>
-        <item quantity="one">أغنية واحدة (%d)</item>
-        <item quantity="two">أغنيتان (%d)</item>
-        <item quantity="few">%d أغانٍ</item>
-        <item quantity="many">%d أغنية</item>
-        <item quantity="other">%d أغنية</item>
-    </plurals>
-    <plurals name="presentation_batch_f_n_topics">
-        <item quantity="zero">لا توجد مواضيع</item>
-        <item quantity="one">موضوع واحد (%d)</item>
-        <item quantity="two">موضوعان (%d)</item>
-        <item quantity="few">%d مواضيع</item>
-        <item quantity="many">%d موضوعاً</item>
-        <item quantity="other">%d موضوع</item>
-    </plurals>
 </resources>

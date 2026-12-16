@@ -392,8 +392,8 @@ fun HomeScreen(
                                         )
                                     },
                                     onNavigateToGenre = { song ->
-                                        song.genre?.let {
-                                            navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                                        song.genre?.takeIf { it.isNotBlank() }?.let {
+                                            navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                                         }
                                     },
                                     playerViewModel = playerViewModel
@@ -536,8 +536,8 @@ fun HomeScreen(
                                 )
                             },
                             onNavigateToGenre = { song ->
-                                song.genre?.let {
-                                    navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                                song.genre?.takeIf { it.isNotBlank() }?.let {
+                                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                                 }
                             },
                             playerViewModel = playerViewModel

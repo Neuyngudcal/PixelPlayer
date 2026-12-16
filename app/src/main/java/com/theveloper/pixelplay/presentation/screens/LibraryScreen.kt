@@ -1074,11 +1074,7 @@ fun LibraryScreen(
                         }
 
                         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-                        val visiblePlaylists = remember(playlistUiState.playlists) {
-                            playlistUiState.playlists.filterNot {
-                                it.source == "TELEGRAM" || it.source == "TELEGRAM_TOPIC"
-                            }
-                        }
+                        val visiblePlaylists = playlistUiState.playlists
                         val isLibraryLoading by libraryViewModel.isLoadingLibrary.collectAsStateWithLifecycle()
                         val hasCurrentSong by remember(playerViewModel) {
                             playerViewModel.stablePlayerState
@@ -1090,19 +1086,6 @@ fun LibraryScreen(
                                 .map { it.isShuffleEnabled }
                                 .distinctUntilChanged()
                         }.collectAsStateWithLifecycle(initialValue = false)
-
-                        LaunchedEffect(
-                            playlistUiState.showTelegramCloudPlaylists,
-                            selectedPlaylists
-                        ) {
-                            if (playlistUiState.showTelegramCloudPlaylists) return@LaunchedEffect
-
-                            selectedPlaylists
-                                .filter { it.source == "TELEGRAM" || it.source == "TELEGRAM_TOPIC" }
-                                .forEach { playlist ->
-                                    playlistMultiSelectionState.removeFromSelection(playlist.id)
-                                }
-                        }
 
                         val currentSelectedSortOption: SortOption? = when (currentTabId) {
                             LibraryTabId.SONGS -> playerUiState.currentSongSortOption
@@ -1882,9 +1865,9 @@ fun LibraryScreen(
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {
-                    currentSong.genre?.let {
+                    currentSong.genre?.takeIf { it.isNotBlank() }?.let {
                         navController.navigateSafelyReplacing(
-                            route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
+                            route = Screen.GenreDetail.createRoute(it),
                             patternToPop = Screen.GenreDetail.route
                         )
                     }
@@ -2250,8 +2233,6 @@ private fun LibraryInlineSyncIndicator(
                 stringResource(R.string.library_sync_lyrics)
             SyncProgress.SyncPhase.CLEANING_CACHE ->
                 stringResource(R.string.library_sync_cache)
-            SyncProgress.SyncPhase.SYNCING_CLOUD ->
-                stringResource(R.string.library_sync_cloud)
             else ->
                 stringResource(R.string.library_sync_in_progress)
         }

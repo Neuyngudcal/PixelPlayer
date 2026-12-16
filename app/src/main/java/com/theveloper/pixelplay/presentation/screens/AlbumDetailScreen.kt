@@ -561,9 +561,9 @@ fun AlbumDetailScreen(
                         showSongInfoBottomSheet = false
                     },
                     onNavigateToGenre = {
-                        currentSong.genre?.let {
+                        currentSong.genre?.takeIf { it.isNotBlank() }?.let {
                             navController.navigateSafelyReplacing(
-                                route = Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
+                                route = Screen.GenreDetail.createRoute(it),
                                 patternToPop = Screen.GenreDetail.route
                             )
                         }

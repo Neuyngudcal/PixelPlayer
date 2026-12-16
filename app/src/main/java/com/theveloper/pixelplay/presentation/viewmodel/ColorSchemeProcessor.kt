@@ -22,6 +22,7 @@ import com.theveloper.pixelplay.ui.theme.generateColorSchemeFromSeed
 import com.theveloper.pixelplay.ui.theme.quantizeContrastLevel
 import com.theveloper.pixelplay.utils.LocalArtworkUri
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
@@ -145,6 +146,9 @@ class ColorSchemeProcessor @Inject constructor(
                     )
                 deferred.complete(seed)
                 seed
+            } catch (ce: CancellationException) {
+                deferred.cancel(ce)
+                throw ce
             } catch (t: Throwable) {
                 deferred.complete(null)
                 throw t
@@ -385,7 +389,8 @@ class ColorSchemeProcessor @Inject constructor(
             }
 
             return seedArgb
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
             return null
         } finally {
             Trace.endSection()
@@ -446,7 +451,8 @@ class ColorSchemeProcessor @Inject constructor(
                 }
             }
             ExtractedBitmapHolder(bitmap = rasterized, ownsBitmap = true)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
             null
         }
     }

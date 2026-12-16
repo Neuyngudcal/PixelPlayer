@@ -20,19 +20,19 @@ class ThemePreferencesRepository @Inject constructor(
         val APP_THEME_MODE = stringPreferencesKey("app_theme_mode")
     }
 
-    val appThemeModeFlow: Flow<String> = dataStore.data.map { preferences ->
+    val appThemeModeFlow: Flow<String> = dataStore.safeData.map { preferences ->
         preferences[Keys.APP_THEME_MODE] ?: AppThemeMode.FOLLOW_SYSTEM
     }
 
-    val playerThemePreferenceFlow: Flow<String> = dataStore.data.map { preferences ->
+    val playerThemePreferenceFlow: Flow<String> = dataStore.safeData.map { preferences ->
         preferences[Keys.PLAYER_THEME_PREFERENCE] ?: ThemePreference.ALBUM_ART
     }
 
-    val albumArtPaletteStyleFlow: Flow<AlbumArtPaletteStyle> = dataStore.data.map { preferences ->
+    val albumArtPaletteStyleFlow: Flow<AlbumArtPaletteStyle> = dataStore.safeData.map { preferences ->
         AlbumArtPaletteStyle.fromStorageKey(preferences[Keys.ALBUM_ART_PALETTE_STYLE])
     }
 
-    val themeContrastLevelFlow: Flow<ThemeContrastLevel> = dataStore.data.map { preferences ->
+    val themeContrastLevelFlow: Flow<ThemeContrastLevel> = dataStore.safeData.map { preferences ->
         ThemeContrastLevel.fromStorageKey(preferences[Keys.THEME_CONTRAST_LEVEL])
     }
 

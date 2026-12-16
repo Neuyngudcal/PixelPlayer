@@ -10,6 +10,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.data.preferences.dataStore
+import com.theveloper.pixelplay.data.preferences.safeData
 import com.theveloper.pixelplay.utils.LyricsUtils
 import com.theveloper.pixelplay.utils.TtmlLyricsParser
 import java.io.IOException
@@ -149,16 +150,20 @@ object LyricsProviderPreferences {
     private val KEY_PROVIDER_CHAIN = stringPreferencesKey("mornye_lyrics_provider_chain_v1")
 
     fun observeProviderConfigs(context: Context): Flow<List<LyricsProviderConfig>> {
-        return context.dataStore.data.map { prefs ->
+        return context.dataStore.safeData.map { prefs ->
             decodeChain(prefs[KEY_PROVIDER_CHAIN])
         }
     }
 
     suspend fun getProviderConfigs(context: Context): List<LyricsProviderConfig> {
-        return runCatching {
-            val raw = context.dataStore.data.first()[KEY_PROVIDER_CHAIN]
+        return try {
+            val raw = context.dataStore.safeData.first()[KEY_PROVIDER_CHAIN]
             decodeChain(raw)
-        }.getOrElse { defaultConfigs() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            defaultConfigs()
+        }
     }
 
     suspend fun saveProviderConfigs(context: Context, configs: List<LyricsProviderConfig>) {
@@ -264,6 +269,7 @@ class MornyeLyricsProviderChain(
      * Searches the user's ordered provider chain using Mornye's bounded concurrency (max 3 workers)
      * + 5-second priority grace window.
      */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     suspend fun searchOrderedChain(
         context: Context,
         title: String,

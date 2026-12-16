@@ -8,7 +8,14 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,8 +24,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -35,6 +44,7 @@ import com.theveloper.pixelplay.presentation.screens.ArtistDetailScreen
 import com.theveloper.pixelplay.presentation.screens.ArtistSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.DailyMixScreen
 import com.theveloper.pixelplay.presentation.screens.EditTransitionScreen
+import com.theveloper.pixelplay.presentation.screens.ExperimentalSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.GenreDetailScreen
 import com.theveloper.pixelplay.presentation.screens.HomeScreen
 import com.theveloper.pixelplay.presentation.screens.LibraryScreen
@@ -226,6 +236,11 @@ fun AppNavigation(
                             playerViewModel = playerViewModel,
                             onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
                         )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_category_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                        )
                     }
                 }
             }
@@ -274,8 +289,8 @@ fun AppNavigation(
             ) { backStackEntry ->
                 val playlistId = backStackEntry.arguments?.getString("playlistId")
                 val playlistViewModel: PlaylistViewModel = hiltViewModel()
-                if (playlistId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    if (playlistId != null) {
                         PlaylistDetailScreen(
                             playlistId = playlistId,
                             playerViewModel = playerViewModel,
@@ -283,6 +298,11 @@ fun AppNavigation(
                             onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                             onDeletePlayListClick = { navController.popBackStackSafely() },
                             navController = navController
+                        )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_playlist_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
                         )
                     }
                 }
@@ -293,16 +313,19 @@ fun AppNavigation(
                 arguments = listOf(navArgument("genreId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val genreId = backStackEntry.arguments?.getString("genreId")
-                if (genreId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    if (genreId != null) {
                         GenreDetailScreen(
                             navController = navController,
                             genreId = genreId,
                             playerViewModel = playerViewModel
                         )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_genre_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                        )
                     }
-                } else {
-                    Text(stringResource(R.string.nav_error_genre_id_missing), modifier = Modifier)
                 }
             }
             composable(
@@ -324,12 +347,17 @@ fun AppNavigation(
                 },
             ) { backStackEntry ->
                 val albumId = backStackEntry.arguments?.getString("albumId")
-                if (albumId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    if (albumId != null) {
                         AlbumDetailScreen(
                             albumId = albumId,
                             navController = navController,
                             playerViewModel = playerViewModel
+                        )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_album_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
                         )
                     }
                 }
@@ -339,21 +367,37 @@ fun AppNavigation(
                 arguments = listOf(navArgument("artistId") { type = NavType.StringType }),
             ) { backStackEntry ->
                 val artistId = backStackEntry.arguments?.getString("artistId")
-                if (artistId != null) {
-                    ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    if (artistId != null) {
                         ArtistDetailScreen(
                             artistId = artistId,
                             navController = navController,
                             playerViewModel = playerViewModel
                         )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_artist_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                        )
                     }
                 }
             }
             composable(
-                "nav_bar_corner_radius",
+                Screen.NavBarCrRad.route,
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, wrapInTabletFloatingPane = true) {
                     NavBarCornerRadiusScreen(navController)
+                }
+            }
+            composable(
+                Screen.Experimental.route,
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, wrapInTabletFloatingPane = true) {
+                    ExperimentalSettingsScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel,
+                        onNavigationIconClick = dropUnlessResumed { navController.popBackStackSafely() }
+                    )
                 }
             }
             composable(
@@ -431,6 +475,15 @@ fun AppNavigation(
                     )
                 }
             }
+            composable(
+                Screen.GoogleSync.route,
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, wrapInTabletFloatingPane = true) {
+                    com.theveloper.pixelplay.presentation.screens.AccountsScreen(
+                        onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                    )
+                }
+            }
         }
         } // AlbumHeroTransitionHost
     }
@@ -440,6 +493,33 @@ private fun String.toRoute(): String = when (this) {
     LaunchTab.SEARCH -> Screen.Search.route
     LaunchTab.LIBRARY -> Screen.Library.route
     else -> Screen.Home.route
+}
+
+@Composable
+private fun MissingRouteArgumentFallback(
+    message: String,
+    onBackClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            FilledTonalButton(onClick = onBackClick) {
+                Text(stringResource(R.string.common_back))
+            }
+        }
+    }
 }
 
 /**

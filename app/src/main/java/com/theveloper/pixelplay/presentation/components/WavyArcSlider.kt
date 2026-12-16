@@ -55,7 +55,13 @@ fun WavyArcSlider(
     val thumbRadius = thumbSizePx / 2
     
     // Normalize value
-    val normalizedValue = ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
+    val range = valueRange.endInclusive - valueRange.start
+    val safeValue = if (value.isFinite()) {
+        if (range > 0f) value.coerceIn(valueRange.start, valueRange.endInclusive) else valueRange.start
+    } else {
+        valueRange.start
+    }
+    val normalizedValue = if (range <= 0f) 0f else ((safeValue - valueRange.start) / range).coerceIn(0f, 1f)
     
     // Animation for wave phase - REMOVED per user request (static wave)
     val phaseShift = 0f
@@ -68,7 +74,7 @@ fun WavyArcSlider(
     )
 
     // Store integer value for haptic feedback
-    var lastHapticValue by remember { mutableIntStateOf(value.roundToInt()) }
+    var lastHapticValue by remember { mutableIntStateOf(safeValue.roundToInt()) }
 
     BoxWithConstraints(
         modifier = modifier,
@@ -147,6 +153,7 @@ fun WavyArcSlider(
                     }
                 }
         ) {
+            if (arcDiameter <= 0f) return@Canvas
             val activeSweep = sweepAngle * normalizedValue
             
             // 1. Draw Inactive Track
@@ -189,8 +196,12 @@ fun WavyArcSlider(
                     // Calculate wave offset
                     // h = A * sin(k * x + phase)
                     // k = 2pi / wavelength
-                    val k = (2 * PI) / waveLengthPx
-                    val h = if (enabled) waveAmplitudePx * sin(k * distanceAlongArc + phaseShift) else 0.0
+                    val h = if (enabled && waveLengthPx > 0f && waveAmplitudePx > 0f) {
+                        val k = (2 * PI) / waveLengthPx
+                        waveAmplitudePx * sin(k * distanceAlongArc + phaseShift)
+                    } else {
+                        0.0
+                    }
                     
                     // Radius at this point
                     val r = arcRadius + h

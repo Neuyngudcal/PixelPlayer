@@ -217,8 +217,8 @@ fun DailyMixScreen(
                 showSongInfoSheet = false
             },
             onNavigateToGenre = {
-                song.genre?.let {
-                    navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                song.genre?.takeIf { it.isNotBlank() }?.let {
+                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                 }
                 showSongInfoSheet = false
             },

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SettingsCategory -->
+    <string name="settings_category_music_management_title">Quản lý nhạc</string>
+    <string name="settings_category_music_management_subtitle">Quản lý thư mục, quét lại thư viện, tùy chọn phân tích thẻ</string>
+    <string name="settings_category_appearance_title">Giao diện</string>
+    <string name="settings_category_appearance_subtitle">Chủ đề, bố cục và phong cách hiển thị</string>
+    <string name="settings_category_playback_title">Phát nhạc</string>
+    <string name="settings_category_playback_subtitle">Hành vi phát âm thanh, crossfade và phát nền</string>
+    <string name="settings_category_behavior_title">Hành vi</string>
+    <string name="settings_category_behavior_subtitle">Cử chỉ, rung phản hồi và điều hướng</string>
+    <string name="settings_category_ai_title">Tích hợp AI (β)</string>
+    <string name="settings_category_ai_subtitle">Nhà cung cấp AI, API key và cài đặt mô hình</string>
+    <string name="settings_category_backup_title">Sao lưu &amp; Khôi phục</string>
+    <string name="settings_category_backup_subtitle">Xuất, khôi phục và đồng bộ cài đặt ứng dụng</string>
+    <string name="settings_category_developer_title">Tùy chọn nhà phát triển</string>
+    <string name="settings_category_developer_subtitle">Tính năng thử nghiệm và gỡ lỗi</string>
+    <string name="settings_category_equalizer_title">Bộ chỉnh âm (Equalizer)</string>
+    <string name="settings_category_equalizer_subtitle">Điều chỉnh dải tần và các cấu hình âm thanh</string>
+    <string name="settings_category_device_capabilities_title">Khả năng thiết bị</string>
+    <string name="settings_category_device_capabilities_subtitle">Thông số âm thanh, codec và bộ giải mã</string>
+    <string name="settings_category_about_title">Giới thiệu</string>
+    <string name="settings_category_about_subtitle">Thông tin ứng dụng, phiên bản và ghi công</string>
+
+    <!-- Language names -->
+    <string name="settings_language_system">Mặc định hệ thống</string>
+    <string name="settings_language_english">Tiếng Anh</string>
+    <string name="settings_language_vietnamese">Tiếng Việt</string>
+
+    <!-- Backup & Restore category -->
+    <string name="settings_create_backup_section">Tạo bản sao lưu</string>
+    <string name="settings_export_backup_title">Xuất bản sao lưu</string>
+    <string name="settings_export_backup_none">Chưa chọn mục nào.</string>
+    <string name="settings_export_backup_all">Đã chọn tất cả các mục.</string>
+    <string name="settings_export_backup_partial">Đã chọn %1$d / %2$d mục.</string>
+    <string name="settings_export_backup_subtitle">%1$s Tạo tệp sao lưu .pxpl.</string>
+    <string name="settings_action_select_export">Chọn &amp; Xuất</string>
+    <string name="settings_restore_backup_section">Khôi phục bản sao lưu</string>
+    <string name="settings_import_backup_title">Nhập bản sao lưu</string>
+    <string name="settings_action_select_restore">Chọn &amp; Khôi phục</string>
+    <string name="settings_import_backup_subtitle">Chọn tệp hoặc bản sao lưu gần đây. Dữ liệu đã chọn sẽ thay thế dữ liệu hiện tại.</string>
+
+    <!-- Google Sign-In & Settings Sync -->
+    <string name="settings_google_sync_section">Đồng bộ tài khoản Google</string>
+    <string name="settings_google_sync_title">Đồng bộ cài đặt Google</string>
+    <string name="settings_google_sync_subtitle">Đăng nhập bằng Google để sao lưu và khôi phục tùy chọn ứng dụng giữa các thiết bị.</string>
+    <string name="google_sync_account_section_title">Tài khoản Google</string>
+    <string name="google_sync_signed_out_title">Đăng nhập bằng Google</string>
+    <string name="google_sync_signed_out_subtitle">Giữ cài đặt trình phát gọn nhẹ và được sao lưu vào thư mục ứng dụng riêng trên Google Drive. Nhạc của bạn luôn ở chế độ ngoại tuyến trên máy.</string>
+    <string name="google_sync_action_sign_in">Đăng nhập bằng Google</string>
+    <string name="google_sync_action_sign_out">Đăng xuất</string>
+    <string name="google_sync_drive_connected_badge">Đã kết nối Drive AppData</string>
+    <string name="google_sync_drive_pending_badge">Chưa cấp quyền Drive</string>
+    <string name="google_sync_preferences_section_title">Đồng bộ cài đặt</string>
+    <string name="google_sync_scope_summary">Bao gồm Cài đặt chung, Bộ chỉnh âm, Quy tắc chuyển bài và QuickFill Thể loại.</string>
+    <string name="google_sync_include_playlists_title">Bao gồm Danh sách phát &amp; Yêu thích</string>
+    <string name="google_sync_include_playlists_subtitle">Sao lưu thêm danh sách phát tự tạo và bài hát yêu thích cùng với cài đặt.</string>
+    <string name="google_sync_auto_sync_title">Tự động đồng bộ nền</string>
+    <string name="google_sync_auto_sync_subtitle">Kiểm tra hằng ngày khi có mạng và chỉ tải lên khi cài đặt có thay đổi.</string>
+    <string name="google_sync_last_synced_fmt">Lần đồng bộ gần nhất: %1$s</string>
+    <string name="google_sync_last_synced_never">Chưa đồng bộ</string>
+    <string name="google_sync_remote_snapshot_fmt">Bản lưu trên mây: %1$s (%2$s)</string>
+    <string name="google_sync_remote_snapshot_none">Chưa tìm thấy bản lưu cài đặt trên Google Drive</string>
+    <string name="google_sync_action_sync_now">Đồng bộ cài đặt ngay</string>
+    <string name="google_sync_action_restore">Khôi phục từ Google</string>
+    <string name="google_sync_restore_dialog_title">Khôi phục cài đặt từ Google?</string>
+    <string name="google_sync_restore_dialog_body">Thao tác này sẽ áp dụng bản sao lưu trong thư mục ứng dụng Google Drive lên các cài đặt hiện tại.</string>
+    <string name="google_sync_restore_preview_device_fmt">Thiết bị: %1$s</string>
+    <string name="google_sync_restore_preview_unknown_device">Thiết bị không xác định</string>
+    <string name="google_sync_restore_preview_version_fmt">Phiên bản ứng dụng: %1$s</string>
+    <string name="google_sync_restore_preview_date_fmt">Ngày tạo: %1$s</string>
+    <string name="google_sync_restore_preview_size_fmt">Dung lượng: %1$s</string>
+    <string name="google_sync_restore_preview_sections_label">Các mục sẽ khôi phục:</string>
+    <string name="google_sync_restore_preview_warnings_label">Cảnh báo:</string>
+    <string name="google_sync_restore_dialog_confirm">Khôi phục</string>
+    <string name="google_sync_config_missing_title">Chưa cấu hình Google OAuth Client ID</string>
+    <string name="google_sync_config_missing_body">Để bật đăng nhập Google thật trong bản build này, hãy thêm GOOGLE_WEB_CLIENT_ID=&lt;Web OAuth Client ID của bạn&gt; vào local.properties rồi build lại.</string>
+    <string name="google_sync_phase_signing_in">Đang đăng nhập bằng Google…</string>
+    <string name="google_sync_phase_authorizing">Đang xin quyền Google Drive AppData…</string>
+    <string name="google_sync_phase_uploading">Đang tải bản sao lưu cài đặt lên…</string>
+    <string name="google_sync_phase_inspecting">Đang kiểm tra bản sao lưu trên Google…</string>
+    <string name="google_sync_phase_restoring">Đang khôi phục cài đặt từ Google…</string>
+    <string name="google_sync_phase_signing_out">Đang đăng xuất…</string>
+    <string name="google_sync_status_signed_in_fmt">Đã đăng nhập với %1$s</string>
+    <string name="google_sync_status_synced">Đã đồng bộ cài đặt lên Google Drive AppData.</string>
+    <string name="google_sync_status_restored">Đã khôi phục cài đặt từ Google Drive AppData.</string>
+    <string name="google_sync_status_restored_partial_fmt">Đã khôi phục nhưng có cảnh báo: %1$s</string>
+    <string name="google_sync_status_signed_out">Đã đăng xuất khỏi tài khoản Google.</string>
+    <string name="google_sync_error_not_configured">GOOGLE_WEB_CLIENT_ID chưa được cấu hình trong bản build này.</string>
+    <string name="google_sync_error_sign_in_cancelled">Đã hủy đăng nhập Google.</string>
+    <string name="google_sync_error_no_account">Không tìm thấy tài khoản Google nào trên thiết bị này.</string>
+    <string name="google_sync_error_sign_in_failed">Đăng nhập Google thất bại.</string>
+    <string name="google_sync_error_sign_in_required">Vui lòng đăng nhập bằng Google trước.</string>
+    <string name="google_sync_error_drive_token_missing">Không lấy được token truy cập Google Drive.</string>
+    <string name="google_sync_error_drive_auth_failed">Cấp quyền Google Drive thất bại.</string>
+    <string name="google_sync_error_drive_auth_cancelled">Đã hủy cấp quyền Google Drive.</string>
+    <string name="google_sync_error_no_remote_backup">Chưa có bản sao lưu cài đặt nào trên Google Drive.</string>
+</resources>

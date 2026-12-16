@@ -26,15 +26,11 @@ import com.theveloper.pixelplay.data.database.FavoritesDao
 import com.theveloper.pixelplay.data.database.MusicDao
 import com.theveloper.pixelplay.data.database.SearchHistoryDao
 import com.theveloper.pixelplay.data.database.SearchHistoryEntity
-import com.theveloper.pixelplay.data.database.TelegramChannelEntity
-import com.theveloper.pixelplay.data.database.TelegramDao
+import com.theveloper.pixelplay.data.database.SongEntity
 import com.theveloper.pixelplay.data.database.toAlbum
 import com.theveloper.pixelplay.data.database.toArtist
 import com.theveloper.pixelplay.data.database.toSearchHistoryItem
 import com.theveloper.pixelplay.data.database.toSong
-import com.theveloper.pixelplay.data.database.toTelegramEntity
-import com.theveloper.pixelplay.data.database.toTelegramEntityWithThread
-import com.theveloper.pixelplay.data.database.TelegramTopicEntity
 import com.theveloper.pixelplay.data.model.Album
 import com.theveloper.pixelplay.data.model.Artist
 import com.theveloper.pixelplay.data.model.Genre
@@ -93,9 +89,6 @@ class MusicRepositoryImpl @Inject constructor(
     private val searchHistoryDao: SearchHistoryDao,
     private val musicDao: MusicDao,
     private val lyricsRepository: LyricsRepository,
-    private val telegramDao: TelegramDao,
-    private val telegramCacheManagerProvider: Lazy<com.theveloper.pixelplay.data.telegram.TelegramCacheManager>,
-    private val telegramRepositoryProvider: Lazy<com.theveloper.pixelplay.data.telegram.TelegramRepository>,
     private val songRepository: SongRepository,
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
@@ -120,11 +113,6 @@ class MusicRepositoryImpl @Inject constructor(
     @Volatile private var prefetchJob: Job? = null
     @Volatile private var currentSongArtistPrefetchJob: Job? = null
     @Volatile private var currentSongArtistPrefetchSongId: Long? = null
-    @Volatile private var telegramDownloadSyncObserverStarted = false
-    private val telegramCacheManager: com.theveloper.pixelplay.data.telegram.TelegramCacheManager
-        get() = telegramCacheManagerProvider.get()
-    override val telegramRepository: com.theveloper.pixelplay.data.telegram.TelegramRepository
-        get() = telegramRepositoryProvider.get()
 
     private val normalizedPathCache = java.util.concurrent.ConcurrentHashMap<String, String>()
     private fun normalizePath(path: String): String =
@@ -186,19 +174,6 @@ class MusicRepositoryImpl @Inject constructor(
         }
         .stateIn(repositoryScope, SharingStarted.Eagerly, CachedDirFilter())
 
-    private fun ensureTelegramDownloadSyncObserverStarted() {
-        if (telegramDownloadSyncObserverStarted) return
-        telegramDownloadSyncObserverStarted = true
-
-        repositoryScope.launch {
-            telegramRepository.songFileUpdated.collect {
-                androidx.work.WorkManager.getInstance(context).enqueue(
-                    com.theveloper.pixelplay.data.worker.SyncWorker.incrementalSyncWork()
-                )
-            }
-        }
-    }
-
     private fun List<Artist>.missingImageCandidates(): List<Pair<Long, String>> =
         asSequence()
             .filter { it.imageUrl == null && it.customImageUri.isNullOrBlank() && it.name.isNotBlank() }
@@ -206,15 +181,33 @@ class MusicRepositoryImpl @Inject constructor(
             .distinctBy { (_, name) -> name.trim().lowercase() }
             .toList()
 
+    private fun shouldFilterDirsInMemory(allowedParentDirs: List<String>, applyFilter: Boolean): Boolean {
+        return applyFilter && allowedParentDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT
+    }
+
+    private fun SongEntity.isAllowedByDirs(allowedDirSet: Set<String>): Boolean {
+        return id < 0 || parentDirectoryPath in allowedDirSet
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getAudioFiles(): Flow<List<Song>> {
         return directoryFilterFlow.flatMapLatest { filter ->
-            musicDao.getAllSongs(
-                allowedParentDirs = filter.allowedParentDirs,
-                applyDirectoryFilter = filter.applyFilter
-            )
-        }.map { entities ->
-            entities.map { it.toSong() }
+            if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.getAllSongs(
+                    allowedParentDirs = emptyList(),
+                    applyDirectoryFilter = false
+                ).map { entities ->
+                    entities.filter { it.isAllowedByDirs(allowedDirSet) }.map { it.toSong() }
+                }
+            } else {
+                musicDao.getAllSongs(
+                    allowedParentDirs = filter.allowedParentDirs,
+                    applyDirectoryFilter = filter.applyFilter
+                ).map { entities ->
+                    entities.map { it.toSong() }
+                }
+            }
         }.distinctUntilChanged().conflate().flowOn(Dispatchers.IO)
     }
 
@@ -230,20 +223,36 @@ class MusicRepositoryImpl @Inject constructor(
         minTracks: Int
     ): Flow<PagingData<Album>> {
         return directoryFilterFlow.flatMapLatest { filter ->
+            val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
+            val allowedAlbumIds = if (filterInMemory) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.getAllSongs(emptyList(), false).first()
+                    .asSequence()
+                    .filter { it.isAllowedByDirs(allowedDirSet) }
+                    .map { it.albumId }
+                    .toHashSet()
+            } else {
+                null
+            }
             Pager(
                 config = defaultLibraryPagingConfig,
                 pagingSourceFactory = {
                     musicDao.getAlbumsPaginated(
-                        allowedParentDirs = filter.allowedParentDirs,
-                        applyDirectoryFilter = filter.applyFilter,
+                        allowedParentDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs,
+                        applyDirectoryFilter = filter.applyFilter && !filterInMemory,
                         filterMode = storageFilter.toFilterMode(),
                         sortOrder = sortOption.storageKey,
                         minTracks = minTracks
                     )
                 }
-            ).flow
-        }.map { pagingData ->
-            pagingData.map { entity -> entity.toAlbum() }
+            ).flow.map { pagingData ->
+                val filtered = if (allowedAlbumIds != null) {
+                    pagingData.filter { it.id in allowedAlbumIds }
+                } else {
+                    pagingData
+                }
+                filtered.map { entity -> entity.toAlbum() }
+            }
         }.flowOn(Dispatchers.IO)
     }
 
@@ -253,12 +262,13 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter
     ): Flow<PagingData<Artist>> {
         return directoryFilterFlow.flatMapLatest { filter ->
+            val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
             Pager(
                 config = defaultLibraryPagingConfig,
                 pagingSourceFactory = {
                     musicDao.getArtistsPaginated(
-                        allowedParentDirs = filter.allowedParentDirs,
-                        applyDirectoryFilter = filter.applyFilter,
+                        allowedParentDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs,
+                        applyDirectoryFilter = filter.applyFilter && !filterInMemory,
                         filterMode = storageFilter.toFilterMode(),
                         sortOrder = sortOption.storageKey
                     )
@@ -285,14 +295,32 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getFavoriteSongsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = sortOption.storageKey,
-            filterMode = storageFilter.toFilterMode(),
-            limit = limit,
-            offset = offset
-        ).map { it.toSong() }
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            musicDao.getFavoriteSongsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = Int.MAX_VALUE,
+                offset = 0
+            )
+                .asSequence()
+                .filter { it.isAllowedByDirs(allowedDirSet) }
+                .drop(offset)
+                .take(limit)
+                .map { it.toSong() }
+                .toList()
+        } else {
+            musicDao.getFavoriteSongsPage(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = limit,
+                offset = offset
+            ).map { it.toSong() }
+        }
     }
 
     override fun getFavoriteSongCountFlow(storageFilter: StorageFilter): Flow<Int> {
@@ -309,7 +337,19 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun getRandomSongs(limit: Int): List<Song> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getRandomSongs(limit, filter.allowedParentDirs, filter.applyFilter).map { it.toSong() }
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            musicDao.getAllSongs(emptyList(), false)
+                .first()
+                .asSequence()
+                .filter { it.isAllowedByDirs(allowedDirSet) }
+                .shuffled()
+                .take(limit)
+                .map { it.toSong() }
+                .toList()
+        } else {
+            musicDao.getRandomSongs(limit, filter.allowedParentDirs, filter.applyFilter).map { it.toSong() }
+        }
     }
 
     override suspend fun getSongsPage(
@@ -319,14 +359,32 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getSongsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = sortOption.storageKey,
-            filterMode = storageFilter.toFilterMode(),
-            limit = limit,
-            offset = offset
-        ).map { it.toSong() }
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            musicDao.getSongsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = Int.MAX_VALUE,
+                offset = 0
+            )
+                .asSequence()
+                .filter { it.isAllowedByDirs(allowedDirSet) }
+                .drop(offset)
+                .take(limit)
+                .map { it.toSong() }
+                .toList()
+        } else {
+            musicDao.getSongsPage(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = limit,
+                offset = offset
+            ).map { it.toSong() }
+        }
     }
 
     override suspend fun getAlbumsPage(
@@ -337,15 +395,40 @@ class MusicRepositoryImpl @Inject constructor(
         minTracks: Int
     ): List<Album> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getAlbumsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = sortOption.storageKey,
-            filterMode = storageFilter.toFilterMode(),
-            minTracks = minTracks,
-            limit = limit,
-            offset = offset
-        ).map { it.toAlbum() }
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            val allowedAlbumIds = musicDao.getAllSongs(emptyList(), false)
+                .first()
+                .asSequence()
+                .filter { it.isAllowedByDirs(allowedDirSet) }
+                .map { it.albumId }
+                .toHashSet()
+            musicDao.getAlbumsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                minTracks = minTracks,
+                limit = Int.MAX_VALUE,
+                offset = 0
+            )
+                .asSequence()
+                .filter { it.id in allowedAlbumIds }
+                .drop(offset)
+                .take(limit)
+                .map { it.toAlbum() }
+                .toList()
+        } else {
+            musicDao.getAlbumsPage(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                minTracks = minTracks,
+                limit = limit,
+                offset = offset
+            ).map { it.toAlbum() }
+        }
     }
 
     override suspend fun getArtistsPage(
@@ -355,9 +438,10 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter
     ): List<Artist> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
+        val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
         musicDao.getArtistsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
+            allowedParentDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs,
+            applyDirectoryFilter = filter.applyFilter && !filterInMemory,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             limit = limit,
@@ -370,38 +454,22 @@ class MusicRepositoryImpl @Inject constructor(
         val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
         val (allowedParentDirs, applyDirectoryFilter) =
             computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getFirstPlayableSong(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        )?.toSong()
-    }
-
-    override suspend fun saveTelegramSongs(songs: List<Song>) {
-        val entities = songs.mapNotNull { it.toTelegramEntity() }
-        if (entities.isNotEmpty()) {
-            ensureTelegramDownloadSyncObserverStarted()
-            telegramDao.insertSongs(entities)
-            telegramRepository.warmUpArtworkForSongs(entities)
-            // Trigger sync to update main DB
-            androidx.work.WorkManager.getInstance(context).enqueue(
-                com.theveloper.pixelplay.data.worker.SyncWorker.incrementalSyncWork()
-            )
+        if (shouldFilterDirsInMemory(allowedParentDirs, applyDirectoryFilter)) {
+            val allowedDirSet = allowedParentDirs.toHashSet()
+            musicDao.getSongsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = SortOption.SongTitleAZ.storageKey,
+                filterMode = 0,
+                limit = Int.MAX_VALUE,
+                offset = 0
+            ).firstOrNull { it.isAllowedByDirs(allowedDirSet) }?.toSong()
+        } else {
+            musicDao.getFirstPlayableSong(
+                allowedParentDirs = allowedParentDirs,
+                applyDirectoryFilter = applyDirectoryFilter
+            )?.toSong()
         }
-    }
-
-    override suspend fun replaceTelegramSongsForChannel(chatId: Long, songs: List<Song>) {
-        val entities = songs.mapNotNull { it.toTelegramEntity() }.filter { it.chatId == chatId }
-        ensureTelegramDownloadSyncObserverStarted()
-        telegramDao.deleteSongsByChatId(chatId)
-        if (entities.isNotEmpty()) {
-            telegramDao.insertSongs(entities)
-            telegramRepository.warmUpArtworkForSongs(entities)
-        }
-        // Sync into the unified `songs` table is triggered later by saveTelegramChannel().
-        // We deliberately do NOT enqueue here: the SyncWorker gates Telegram processing on
-        // an existing channel row (telegramDao.getAllChannels()), and on first add this
-        // function runs BEFORE the channel entity is persisted. Triggering here would race
-        // and skip the sync, leaving songs invisible until the next app launch.
     }
 
     /**
@@ -446,9 +514,24 @@ class MusicRepositoryImpl @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getAlbums(storageFilter: StorageFilter, minTracks: Int): Flow<List<Album>> {
         return directoryFilterFlow.flatMapLatest { filter ->
-            musicDao.getAlbums(filter.allowedParentDirs, filter.applyFilter, storageFilter.toFilterMode(), minTracks)
-                .map { entities -> entities.map { it.toAlbum() } }
-                .distinctUntilChanged()
+            if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                combine(
+                    musicDao.getAlbums(emptyList(), false, storageFilter.toFilterMode(), minTracks),
+                    musicDao.getAllSongs(emptyList(), false)
+                ) { albums, songs ->
+                    val allowedAlbumIds = songs
+                        .asSequence()
+                        .filter { it.isAllowedByDirs(allowedDirSet) }
+                        .map { it.albumId }
+                        .toHashSet()
+                    albums.filter { it.id in allowedAlbumIds }.map { it.toAlbum() }
+                }.distinctUntilChanged()
+            } else {
+                musicDao.getAlbums(filter.allowedParentDirs, filter.applyFilter, storageFilter.toFilterMode(), minTracks)
+                    .map { entities -> entities.map { it.toAlbum() } }
+                    .distinctUntilChanged()
+            }
         }.conflate().flowOn(Dispatchers.IO)
     }
 
@@ -459,9 +542,10 @@ class MusicRepositoryImpl @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getArtists(storageFilter: StorageFilter): Flow<List<Artist>> {
         return directoryFilterFlow.flatMapLatest { filter ->
+            val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
             musicDao.getArtistsWithSongCountsFiltered(
-                allowedParentDirs = filter.allowedParentDirs,
-                applyDirectoryFilter = filter.applyFilter,
+                allowedParentDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter && !filterInMemory,
                 filterMode = storageFilter.toFilterMode()
             )
                 .distinctUntilChanged()
@@ -559,15 +643,33 @@ class MusicRepositoryImpl @Inject constructor(
     override fun searchSongs(query: String, titleOnly: Boolean): Flow<List<Song>> {
         if (query.isBlank()) return flowOf(emptyList())
         return directoryFilterFlow.flatMapLatest { filter ->
-            musicDao.searchSongsLimited(
-                query = query,
-                allowedParentDirs = filter.allowedParentDirs,
-                applyDirectoryFilter = filter.applyFilter,
-                limit = SEARCH_RESULTS_LIMIT,
-                titleOnly = titleOnly
-            )
-        }.map { entities ->
-            entities.map { it.toSong() }
+            if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.searchSongsLimited(
+                    query = query,
+                    allowedParentDirs = emptyList(),
+                    applyDirectoryFilter = false,
+                    limit = Int.MAX_VALUE,
+                    titleOnly = titleOnly
+                ).map { entities ->
+                    entities
+                        .asSequence()
+                        .filter { it.isAllowedByDirs(allowedDirSet) }
+                        .take(SEARCH_RESULTS_LIMIT)
+                        .map { it.toSong() }
+                        .toList()
+                }
+            } else {
+                musicDao.searchSongsLimited(
+                    query = query,
+                    allowedParentDirs = filter.allowedParentDirs,
+                    applyDirectoryFilter = filter.applyFilter,
+                    limit = SEARCH_RESULTS_LIMIT,
+                    titleOnly = titleOnly
+                ).map { entities ->
+                    entities.map { it.toSong() }
+                }
+            }
         }.flowOn(Dispatchers.IO)
     }
 
@@ -660,10 +762,13 @@ class MusicRepositoryImpl @Inject constructor(
             mockEnabled to filter
         }.flatMapLatest { (mockEnabled, filter) ->
             val genreName = if (mockEnabled) "Mock" else genreId
-            if (genreName.equals("unknown", ignoreCase = true)) {
+            val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
+            val daoDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs
+            val daoApply = filter.applyFilter && !filterInMemory
+            val rawFlow = if (genreName.equals("unknown", ignoreCase = true)) {
                 musicDao.getSongsWithNullGenre(
-                    allowedParentDirs = filter.allowedParentDirs,
-                    applyDirectoryFilter = filter.applyFilter
+                    allowedParentDirs = daoDirs,
+                    applyDirectoryFilter = daoApply
                 )
             } else {
                 // getSongsByGenreContaining uses a LIKE query so that a song stored as
@@ -675,9 +780,15 @@ class MusicRepositoryImpl @Inject constructor(
                     genreSuffix = "%,$genreName",          // "...,Rock"
                     genreMiddleWithSpace = "%, $genreName,%", // "..., Rock,..."
                     genreMiddle = "%,$genreName,%",        // "...,Rock,..."
-                    allowedParentDirs = filter.allowedParentDirs,
-                    applyDirectoryFilter = filter.applyFilter
+                    allowedParentDirs = daoDirs,
+                    applyDirectoryFilter = daoApply
                 )
+            }
+            if (filterInMemory) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                rawFlow.map { entities -> entities.filter { it.isAllowedByDirs(allowedDirSet) } }
+            } else {
+                rawFlow
             }
         }.map { entities ->
             entities.map { it.toSong() }
@@ -688,11 +799,50 @@ class MusicRepositoryImpl @Inject constructor(
         if (songIds.isEmpty()) return flowOf(emptyList())
         val longIds = songIds.mapNotNull { it.toLongOrNull() }
         if (longIds.isEmpty()) return flowOf(emptyList())
-        return musicDao.getSongsByIds(longIds, emptyList(), false).map { entities ->
+        return querySongsByIdsSafely(
+            songIds = longIds,
+            allowedParentDirs = emptyList(),
+            applyDirectoryFilter = false
+        ).map { entities ->
             val songMap = entities.associate { it.id.toString() to it.toSong() }
             // Preserve the requested order
             songIds.mapNotNull { songMap[it] }
         }.flowOn(Dispatchers.IO)
+    }
+
+    internal fun querySongsByIdsSafely(
+        songIds: List<Long>,
+        allowedParentDirs: List<String>,
+        applyDirectoryFilter: Boolean
+    ): Flow<List<SongEntity>> {
+        if (songIds.isEmpty()) return flowOf(emptyList())
+        val distinctIds = songIds.distinct()
+        val shouldFilterInMemory = applyDirectoryFilter &&
+            allowedParentDirs.size > MusicDao.SAFE_DIRECTORY_FILTER_BIND_LIMIT
+        val effectiveAllowedDirs = if (shouldFilterInMemory) emptyList() else allowedParentDirs
+        val effectiveApplyFilter = applyDirectoryFilter && !shouldFilterInMemory
+        val maxBatchSize = if (effectiveApplyFilter) {
+            (MusicDao.SAFE_IN_CLAUSE_BATCH_SIZE - effectiveAllowedDirs.size).coerceAtLeast(1)
+        } else {
+            MusicDao.SAFE_IN_CLAUSE_BATCH_SIZE
+        }
+        val chunks = distinctIds.chunked(maxBatchSize)
+        val baseFlow = if (chunks.size == 1) {
+            musicDao.getSongsByIds(chunks[0], effectiveAllowedDirs, effectiveApplyFilter)
+        } else {
+            combine(
+                chunks.map { chunk ->
+                    musicDao.getSongsByIds(chunk, effectiveAllowedDirs, effectiveApplyFilter)
+                }
+            ) { results ->
+                results.flatMap { it }
+            }
+        }
+        if (!shouldFilterInMemory) return baseFlow
+        val allowedDirSet = allowedParentDirs.toHashSet()
+        return baseFlow.map { entities ->
+            entities.filter { it.id < 0 || it.parentDirectoryPath in allowedDirSet }
+        }
     }
 
     override suspend fun getSongByPath(path: String): Song? {
@@ -711,19 +861,37 @@ class MusicRepositoryImpl @Inject constructor(
         val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
         val (allowedParentDirs, applyDirectoryFilter) =
             computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getAllSongs(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        ).first().map { it.toSong() }
+        if (shouldFilterDirsInMemory(allowedParentDirs, applyDirectoryFilter)) {
+            val allowedDirSet = allowedParentDirs.toHashSet()
+            musicDao.getAllSongs(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false
+            ).first().filter { it.isAllowedByDirs(allowedDirSet) }.map { it.toSong() }
+        } else {
+            musicDao.getAllSongs(
+                allowedParentDirs = allowedParentDirs,
+                applyDirectoryFilter = applyDirectoryFilter
+            ).first().map { it.toSong() }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getDistinctAlbumArtSongs(): Flow<List<Song>> {
         return directoryFilterFlow.flatMapLatest { filter ->
-            musicDao.getDistinctAlbumArtSongs(
-                allowedParentDirs = filter.allowedParentDirs,
-                applyDirectoryFilter = filter.applyFilter
-            )
+            if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.getDistinctAlbumArtSongs(
+                    allowedParentDirs = emptyList(),
+                    applyDirectoryFilter = false
+                ).map { entities ->
+                    entities.filter { it.isAllowedByDirs(allowedDirSet) }
+                }
+            } else {
+                musicDao.getDistinctAlbumArtSongs(
+                    allowedParentDirs = filter.allowedParentDirs,
+                    applyDirectoryFilter = filter.applyFilter
+                )
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -732,11 +900,26 @@ class MusicRepositoryImpl @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getHomeMixPreviewSongs(limit: Int): Flow<List<Song>> {
         return directoryFilterFlow.flatMapLatest { filter ->
-            musicDao.getHomeMixPreviewSongs(
-                limit = limit,
-                allowedParentDirs = filter.allowedParentDirs,
-                applyDirectoryFilter = filter.applyFilter
-            )
+            if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.getAllSongs(
+                    allowedParentDirs = emptyList(),
+                    applyDirectoryFilter = false
+                ).map { entities ->
+                    entities
+                        .asSequence()
+                        .filter { it.isAllowedByDirs(allowedDirSet) }
+                        .sortedWith(compareByDescending<SongEntity> { it.dateAdded }.thenByDescending { it.id })
+                        .take(limit)
+                        .toList()
+                }
+            } else {
+                musicDao.getHomeMixPreviewSongs(
+                    limit = limit,
+                    allowedParentDirs = filter.allowedParentDirs,
+                    applyDirectoryFilter = filter.applyFilter
+                )
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -744,22 +927,42 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun getAllAlbumsOnce(storageFilter: StorageFilter, minTracks: Int): List<Album> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getAlbumsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = SortOption.AlbumTitleAZ.storageKey,
-            filterMode = storageFilter.toFilterMode(),
-            minTracks = minTracks,
-            limit = Int.MAX_VALUE,
-            offset = 0
-        ).map { it.toAlbum() }
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            val allowedAlbumIds = musicDao.getAllSongs(emptyList(), false)
+                .first()
+                .asSequence()
+                .filter { it.isAllowedByDirs(allowedDirSet) }
+                .map { it.albumId }
+                .toHashSet()
+            musicDao.getAlbumsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = SortOption.AlbumTitleAZ.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                minTracks = minTracks,
+                limit = Int.MAX_VALUE,
+                offset = 0
+            ).filter { it.id in allowedAlbumIds }.map { it.toAlbum() }
+        } else {
+            musicDao.getAlbumsPage(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = SortOption.AlbumTitleAZ.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                minTracks = minTracks,
+                limit = Int.MAX_VALUE,
+                offset = 0
+            ).map { it.toAlbum() }
+        }
     }
 
     override suspend fun getAllArtistsOnce(): List<Artist> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
+        val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
         musicDao.getArtistsWithSongCountsFiltered(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
+            allowedParentDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs,
+            applyDirectoryFilter = filter.applyFilter && !filterInMemory,
             filterMode = StorageFilter.ALL.toFilterMode()
         ).first().map { it.toArtist() }
     }
@@ -799,34 +1002,38 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getSong(songId: String): Flow<Song?> {
-        val longId = songId.toLongOrNull()
-        return if (longId != null) {
-            musicDao.getSongById(longId).map { it?.toSong() }.flowOn(Dispatchers.IO)
-        } else {
-            combine(
-                telegramDao.getSongsByIds(listOf(songId)),
-                telegramDao.getAllChannels()
-            ) { songs, channels ->
-                val channelMap = channels.associateBy { it.chatId }
-                songs.firstOrNull()?.let {
-                    it.toSong(channelTitle = channelMap[it.chatId]?.title)
-                }
-            }.flowOn(Dispatchers.IO)
-        }
+        val longId = songId.toLongOrNull() ?: return flowOf(null)
+        return musicDao.getSongById(longId).map { it?.toSong() }.flowOn(Dispatchers.IO)
     }
 
     override fun getGenres(): Flow<List<Genre>> {
         return directoryFilterFlow.flatMapLatest { filter ->
-            combine(
-                musicDao.getUniqueGenres(
-                    allowedParentDirs = filter.allowedParentDirs,
-                    applyDirectoryFilter = filter.applyFilter
-                ),
-                musicDao.hasUnknownGenre(
-                    allowedParentDirs = filter.allowedParentDirs,
-                    applyDirectoryFilter = filter.applyFilter
-                )
-            ) { genreNames, hasUnknown ->
+            val genreFlow = if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+                val allowedDirSet = filter.allowedParentDirs.toHashSet()
+                musicDao.getAllSongs(emptyList(), false).map { entities ->
+                    val allowedSongs = entities.filter { it.isAllowedByDirs(allowedDirSet) }
+                    val names = allowedSongs
+                        .mapNotNull { it.genre?.takeIf { g -> g.isNotEmpty() } }
+                        .distinct()
+                        .sorted()
+                    val hasUnknown = allowedSongs.any { it.genre.isNullOrEmpty() }
+                    names to hasUnknown
+                }
+            } else {
+                combine(
+                    musicDao.getUniqueGenres(
+                        allowedParentDirs = filter.allowedParentDirs,
+                        applyDirectoryFilter = filter.applyFilter
+                    ),
+                    musicDao.hasUnknownGenre(
+                        allowedParentDirs = filter.allowedParentDirs,
+                        applyDirectoryFilter = filter.applyFilter
+                    )
+                ) { genreNames, hasUnknown ->
+                    genreNames to hasUnknown
+                }
+            }
+            genreFlow.map { (genreNames, hasUnknown) ->
                 val knownGenres = genreNames
                     .asSequence()
                     .flatMap { raw -> raw.split(",") } // split "Rock, Pop" → ["Rock", "Pop"]
@@ -928,13 +1135,20 @@ class MusicRepositoryImpl @Inject constructor(
                 allowedDirs = config.allowedDirs,
                 blockedDirs = config.blockedDirs
             )
+            val filterInMemory = shouldFilterDirsInMemory(allowedParentDirs, applyDirectoryFilter)
+            val allowedDirSet = if (filterInMemory) allowedParentDirs.toHashSet() else emptySet()
             musicDao.getFolderSongs(
-                allowedParentDirs = allowedParentDirs,
-                applyDirectoryFilter = applyDirectoryFilter,
+                allowedParentDirs = if (filterInMemory) emptyList() else allowedParentDirs,
+                applyDirectoryFilter = applyDirectoryFilter && !filterInMemory,
                 filterMode = storageFilter.toFilterMode()
             ).map { folderSongs ->
+                val filteredFolderSongs = if (filterInMemory) {
+                    folderSongs.filter { it.id < 0 || it.parentDirectoryPath in allowedDirSet }
+                } else {
+                    folderSongs
+                }
                 folderTreeBuilder.buildFolderTree(
-                    folderSongs = folderSongs,
+                    folderSongs = filteredFolderSongs,
                     allowedDirs = config.allowedDirs,
                     blockedDirs = config.blockedDirs,
                     isFolderFilterActive = config.isFolderFilterActive,
@@ -956,146 +1170,29 @@ class MusicRepositoryImpl @Inject constructor(
         musicDao.deleteById(id)
     }
 
-    override suspend fun clearTelegramData() {
-        // Delete all Telegram playlists from app playlists
-        val allChannels = telegramDao.getAllChannels().first()
-        allChannels.forEach { channel ->
-            telegramRepository.deleteAppPlaylistForTelegramChannel(channel.chatId)
-            telegramRepository.deleteAllTopicPlaylistsForChannel(channel.chatId)
-        }
-
-        musicDao.clearAllTelegramSongs()
-        telegramDao.clearAll()
-        // Clear all Telegram caches (TDLib files, embedded art, memory)
-        telegramRepository.clearMemoryCache()
-        telegramCacheManager.clearAllCache()
-    }
-
-    override suspend fun saveTelegramChannel(channel: TelegramChannelEntity) {
-        telegramDao.insertChannel(channel)
-
-        // Create or update the corresponding app playlist.
-        // Forum channels use per-topic playlists (managed by replaceTelegramSongsForTopic),
-        // so we skip the flat channel-level playlist when topics exist.
-        try {
-            val topics = withContext(Dispatchers.IO) {
-                telegramDao.getTopicsByChannelOnce(channel.chatId)
-            }
-            if (topics.isEmpty()) {
-                // Flat (non-forum) channel: create/update a single channel playlist
-                val channelSongs = withContext(Dispatchers.IO) {
-                    telegramDao.getSongsByChatId(channel.chatId)
-                }
-                telegramRepository.updateAppPlaylistForTelegramChannel(
-                    channel.chatId,
-                    channel.title,
-                    channelSongs
-                )
-            }
-            // Forum channels: topic playlists are managed by replaceTelegramSongsForTopic
-        } catch (e: Exception) {
-            Log.e("MusicRepo", "Failed to update app playlist for Telegram channel ${channel.chatId}", e)
-        }
-
-        // Trigger the unified-library sync now that the channel row exists. SyncWorker's
-        // Telegram phase is gated on telegramDao.getAllChannels() being non-empty, so this
-        // is the earliest moment the sync can succeed. KEEP (not REPLACE) ensures we never
-        // cancel a heavier full/rebuild that might be running under the same unique name.
-        requestTelegramUnifiedSync()
-    }
-
-    override fun getAllTelegramChannels(): Flow<List<TelegramChannelEntity>> {
-        return telegramDao.getAllChannels()
-    }
-
-    override suspend fun deleteTelegramChannel(chatId: Long) {
-        musicDao.clearTelegramSongsForChat(chatId)
-        telegramDao.deleteSongsByChatId(chatId)
-        telegramDao.deleteTopicsByChannel(chatId)     // NEW: remove topics
-        telegramDao.deleteChannel(chatId)
-        telegramRepository.deleteAppPlaylistForTelegramChannel(chatId)
-        telegramRepository.deleteAllTopicPlaylistsForChannel(chatId)  // NEW: remove topic playlists
-    }
-
-    override suspend fun saveTelegramTopics(chatId: Long, topics: List<TelegramTopicEntity>) {
-        telegramDao.insertTopics(topics)
-    }
-
-    override suspend fun replaceTopicsForChannel(
-        chatId: Long,
-        freshTopics: List<TelegramTopicEntity>
-    ) {
-        val existingTopics = telegramDao.getTopicsByChannelOnce(chatId)
-        val freshThreadIds = freshTopics.map { it.threadId }.toSet()
-
-        // Delete topics that are no longer returned by Telegram
-        val removedTopics = existingTopics.filter { it.threadId !in freshThreadIds }
-        for (removed in removedTopics) {
-            // Delete their songs from the telegram_songs table
-            telegramDao.deleteSongsByTopicId(chatId, removed.threadId)
-            // Delete their songs from the main music DB
-            musicDao.clearTelegramSongsForTopic(chatId, removed.threadId)
-            // Delete their playlist from the app playlist store
-            telegramRepository.deleteAppPlaylistForTopic(chatId, removed.threadId)
-            // Delete the topic row itself
-            telegramDao.deleteTopic(removed.id)
-        }
-
-        // Insert/update the fresh topic list
-        if (freshTopics.isNotEmpty()) {
-            telegramDao.insertTopics(freshTopics)
-        }
-    }
-
-    override suspend fun getTopicsForChannel(chatId: Long): List<TelegramTopicEntity> {
-        return telegramDao.getTopicsByChannelOnce(chatId)
-    }
-    override fun getAllTelegramTopics(): Flow<List<TelegramTopicEntity>> {
-        return telegramDao.getAllTopics()
-    }
-
-    override suspend fun replaceTelegramSongsForTopic(
-        chatId: Long,
-        threadId: Long,
-        topicName: String,
-        songs: List<Song>
-    ) {
-        // Stamp each song entity with the threadId before inserting
-        val entities = songs.mapNotNull { it.toTelegramEntityWithThread(threadId) }
-            .filter { it.chatId == chatId }
-
-        ensureTelegramDownloadSyncObserverStarted()
-        telegramDao.deleteSongsByTopicId(chatId, threadId)
-        if (entities.isNotEmpty()) {
-            telegramDao.insertSongs(entities)
-            telegramRepository.warmUpArtworkForSongs(entities)
-        }
-
-        // Create/update the per-topic app playlist
-        telegramRepository.updateAppPlaylistForTopic(chatId, threadId, topicName, entities)
-
-        // Best-effort sync trigger: if no worker is in flight yet, KEEP enqueues a fresh
-        // incremental run that will catch the rows being committed during the topic
-        // loop. This is the safety net for forum flows that fail mid-loop and never
-        // reach the final saveTelegramChannel() call (the dashboard's syncForumChannel
-        // path in particular — its only sync trigger is the end-of-flow channel save).
-        // Subsequent topic insertions are no-ops here because the existing worker is
-        // running; the calling VM's finally block ensures a follow-up sync runs
-        // afterwards to pick up rows added past the worker's Telegram phase.
-        requestTelegramUnifiedSync()
-    }
-
     override suspend fun getSongIdsSorted(
         sortOption: SortOption,
         storageFilter: com.theveloper.pixelplay.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getSongIdsSorted(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = sortOption.storageKey,
-            filterMode = storageFilter.toFilterMode()
-        )
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            musicDao.getSongsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = Int.MAX_VALUE,
+                offset = 0
+            ).asSequence().filter { it.isAllowedByDirs(allowedDirSet) }.map { it.id }.toList()
+        } else {
+            musicDao.getSongIdsSorted(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode()
+            )
+        }
     }
 
     override suspend fun getFavoriteSongIdsSorted(
@@ -1103,28 +1200,28 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: com.theveloper.pixelplay.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
         val filter = cachedDirFilter.value
-        musicDao.getFavoriteSongIdsSorted(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
-            sortOrder = sortOption.storageKey,
-            filterMode = storageFilter.toFilterMode()
-        )
+        if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
+            val allowedDirSet = filter.allowedParentDirs.toHashSet()
+            musicDao.getFavoriteSongsPage(
+                allowedParentDirs = emptyList(),
+                applyDirectoryFilter = false,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode(),
+                limit = Int.MAX_VALUE,
+                offset = 0
+            ).asSequence().filter { it.isAllowedByDirs(allowedDirSet) }.map { it.id }.toList()
+        } else {
+            musicDao.getFavoriteSongIdsSorted(
+                allowedParentDirs = filter.allowedParentDirs,
+                applyDirectoryFilter = filter.applyFilter,
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.toFilterMode()
+            )
+        }
     }
 
     override suspend fun getSongIdByContentUri(contentUri: String): Long? =
         withContext(Dispatchers.IO) {
             musicDao.getSongIdByContentUri(contentUri)
         }
-
-    override fun requestTelegramUnifiedSync() {
-        // KEEP — never disturb a full/rebuild sync that shares this unique work name.
-        // If no worker is queued or running, this enqueues a fresh incremental run.
-        // If one is already in flight, we let it complete; its Telegram phase reads
-        // telegram_songs at run time and will pick up rows committed before then.
-        androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
-            com.theveloper.pixelplay.data.worker.SyncWorker.WORK_NAME,
-            androidx.work.ExistingWorkPolicy.KEEP,
-            com.theveloper.pixelplay.data.worker.SyncWorker.incrementalSyncWork()
-        )
-    }
 }

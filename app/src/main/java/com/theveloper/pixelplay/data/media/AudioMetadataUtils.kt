@@ -13,19 +13,21 @@ import java.util.Locale
 import timber.log.Timber
 
 internal fun createTempAudioFileFromUri(context: Context, uri: Uri): File? {
+    var tempFile: File? = null
     return try {
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
         val fileExtension = resolveAudioFileExtension(context, uri)
-        val inputStream = context.contentResolver.openInputStream(uri)
-        val tempFile = File.createTempFile("pixelplay_audio_", fileExtension, context.cacheDir)
-        tempFile.deleteOnExit()
-        val outputStream = FileOutputStream(tempFile)
-        inputStream?.use { input ->
-            outputStream.use { output ->
+        val createdFile = File.createTempFile("pixelplay_audio_", fileExtension, context.cacheDir)
+        tempFile = createdFile
+        createdFile.deleteOnExit()
+        inputStream.use { input ->
+            FileOutputStream(createdFile).use { output ->
                 input.copyTo(output)
             }
         }
-        tempFile
+        createdFile
     } catch (error: Exception) {
+        tempFile?.delete()
         Timber.tag("AudioMetadataUtils").e(error, "Error creating temp file from URI: $uri")
         null
     }

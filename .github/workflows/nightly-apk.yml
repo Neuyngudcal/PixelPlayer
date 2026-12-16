@@ -116,6 +116,9 @@ jobs:
           echo "keyAlias=pixelplay-nightly-key" >> keystore.properties
           echo "keyPassword=994273" >> keystore.properties
 
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest :wear:testDebugUnitTest :shared:testDebugUnitTest --no-daemon
+
       - name: Build Phone nightly release APKs
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
@@ -126,8 +129,7 @@ jobs:
         run: |
           BUILD_TOOLS_VERSION="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           for apk in \
-            app/build/outputs/apk/release/app-arm64-v8a-release.apk \
-            app/build/outputs/apk/release/app-armeabi-v7a-release.apk
+            app/build/outputs/apk/release/app-arm64-v8a-release.apk
           do
             "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2" dump badging "$apk" >/dev/null
             "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner" verify --verbose "$apk"
@@ -139,7 +141,6 @@ jobs:
           name: PixelPlay-phone-nightly-${{ needs.changes.outputs.short-sha }}
           path: |
             app/build/outputs/apk/release/app-arm64-v8a-release.apk
-            app/build/outputs/apk/release/app-armeabi-v7a-release.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

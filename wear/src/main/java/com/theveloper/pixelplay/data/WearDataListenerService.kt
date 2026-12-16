@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.data
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
 import com.google.android.gms.wearable.ChannelClient
@@ -64,6 +65,8 @@ class WearDataListenerService : WearableListenerService() {
         private const val TAG = "WearDataListener"
         private const val AUTO_LAUNCH_COOLDOWN_MS = 2_500L
         private const val AUTO_LAUNCH_KEEP_ALIVE_MS = 7_000L
+        private const val MAX_ARTWORK_DIMENSION_PX = 1024
+        private const val MAX_ARTWORK_BYTES = 4 * 1024 * 1024
 
         @Volatile
         private var lastAutoLaunchElapsedMs = 0L
@@ -122,9 +125,14 @@ class WearDataListenerService : WearableListenerService() {
                 try {
                     val dataClient = Wearable.getDataClient(this@WearDataListenerService)
                     val response = dataClient.getFdForAsset(asset).await()
-                    val inputStream = response.inputStream
-                    val bitmap = BitmapFactory.decodeStream(inputStream)
-                    inputStream.close()
+                    val artworkBytes = try {
+                        response.inputStream.use { inputStream ->
+                            readBytesCapped(inputStream, MAX_ARTWORK_BYTES)
+                        }
+                    } finally {
+                        response.release()
+                    }
+                    val bitmap = artworkBytes?.let { decodeBoundedArtworkBytes(it) }
                     stateRepository.updateAlbumArt(bitmap)
                     Timber.tag(TAG).d("Album art updated")
                 } catch (e: Exception) {
@@ -135,6 +143,54 @@ class WearDataListenerService : WearableListenerService() {
         } else {
             stateRepository.updateAlbumArt(null)
         }
+    }
+
+    private fun readBytesCapped(inputStream: java.io.InputStream, maxBytes: Int): ByteArray? {
+        val buffer = ByteArray(16 * 1024)
+        val output = java.io.ByteArrayOutputStream()
+        var total = 0
+        while (true) {
+            val read = inputStream.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) {
+                Timber.tag(TAG).w("Album art asset exceeded max size (%d bytes)", total)
+                return null
+            }
+            output.write(buffer, 0, read)
+        }
+        return output.toByteArray().takeIf { it.isNotEmpty() }
+    }
+
+    internal fun decodeBoundedArtworkBytes(
+        bytes: ByteArray,
+        maxDimensionPx: Int = MAX_ARTWORK_DIMENSION_PX,
+    ): Bitmap? {
+        if (bytes.isEmpty()) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val srcWidth = bounds.outWidth
+        val srcHeight = bounds.outHeight
+        if (srcWidth <= 0 || srcHeight <= 0) return null
+
+        var sampleSize = 1
+        while (
+            (srcWidth / sampleSize) > maxDimensionPx * 2 ||
+            (srcHeight / sampleSize) > maxDimensionPx * 2
+        ) {
+            sampleSize *= 2
+        }
+
+        return BitmapFactory.decodeByteArray(
+            bytes,
+            0,
+            bytes.size,
+            BitmapFactory.Options().apply {
+                inSampleSize = sampleSize.coerceAtLeast(1)
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inMutable = false
+            },
+        )
     }
 
     private fun WearPlayerState.withTransportLatencyApplied(dataMap: DataMap): WearPlayerState {

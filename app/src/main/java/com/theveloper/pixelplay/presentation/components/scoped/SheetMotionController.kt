@@ -23,6 +23,9 @@ internal class SheetMotionController(
     @Volatile
     private var activeTargetExpanded: Boolean? = null
 
+    @Volatile
+    private var latestCollapsedY: Float = Float.NaN
+
     suspend fun animateTo(
         targetExpanded: Boolean,
         canExpand: Boolean,
@@ -32,7 +35,7 @@ internal class SheetMotionController(
     ) {
         val effectiveTargetExpanded = canExpand && targetExpanded
         val targetFraction = if (effectiveTargetExpanded) 1f else 0f
-        val targetY = if (targetExpanded) expandedY else collapsedY
+        val targetY = if (effectiveTargetExpanded) expandedY else collapsedY
         val velocityScale = (collapsedY - expandedY).coerceAtLeast(1f)
 
         // If a velocity-preserving gesture fling is already animating toward this exact target,
@@ -56,6 +59,7 @@ internal class SheetMotionController(
 
         mutex.mutate {
             activeTargetExpanded = effectiveTargetExpanded
+            latestCollapsedY = collapsedY
             try {
                 coroutineScope {
                     launch {
@@ -80,6 +84,12 @@ internal class SheetMotionController(
                             initialVelocity = initialVelocity / velocityScale,
                             animationSpec = fractionAnimationSpec
                         )
+                    }
+                }
+                if (!effectiveTargetExpanded && !latestCollapsedY.isNaN() && latestCollapsedY != collapsedY) {
+                    val adjustedY = latestCollapsedY + (expandedY - latestCollapsedY) * expansionFraction.value
+                    if (translationY.value != adjustedY) {
+                        translationY.snapTo(adjustedY)
                     }
                 }
             } finally {
@@ -112,8 +122,14 @@ internal class SheetMotionController(
     }
 
     suspend fun syncToExpansion(collapsedY: Float) {
+        latestCollapsedY = collapsedY
+        // Do not cancel an active user/programmatic expand or collapse animation when
+        // sheetCollapsedTargetY shifts slightly (e.g. inset or navbar layout change).
+        if (activeTargetExpanded != null || translationY.isRunning || expansionFraction.isRunning) {
+            return
+        }
         val adjustedY = collapsedY + (expandedY - collapsedY) * expansionFraction.value
-        if (translationY.value == adjustedY && !translationY.isRunning) return
+        if (translationY.value == adjustedY) return
         mutex.mutate {
             translationY.snapTo(adjustedY)
         }

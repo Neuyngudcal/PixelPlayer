@@ -1,11 +1,14 @@
 package com.theveloper.pixelplay.utils
 
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.nio.ByteBuffer
@@ -13,84 +16,127 @@ import java.nio.ByteBuffer
 object AudioDecoder {
 
     private const val TIMEOUT_US = 1000L
-    private const val ENCODING_PCM_16BIT = 2
-    private const val ENCODING_PCM_FLOAT = 4
 
     suspend fun decodeToFloatArray(context: Context, uri: Uri, requiredSamples: Int): Result<FloatArray> = withContext(Dispatchers.IO) {
+        if (requiredSamples <= 0) {
+            return@withContext Result.success(FloatArray(0))
+        }
         runCatching {
-            val extractor = MediaExtractor()
-            extractor.setDataSource(context, uri, null)
+            var extractor: MediaExtractor? = null
+            var decoder: MediaCodec? = null
+            try {
+                val localExtractor = MediaExtractor().also { extractor = it }
+                localExtractor.setDataSource(context, uri, null)
 
-            val trackIndex = findAudioTrack(extractor)
-            if (trackIndex == -1) {
-                extractor.release()
-                error("No audio track found in the file.")
-            }
-            extractor.selectTrack(trackIndex)
-            val format = extractor.getTrackFormat(trackIndex)
+                val trackIndex = findAudioTrack(localExtractor)
+                if (trackIndex == -1) {
+                    error("No audio track found in the file.")
+                }
+                localExtractor.selectTrack(trackIndex)
+                val inputFormat = localExtractor.getTrackFormat(trackIndex)
 
-            val mime = format.getString(MediaFormat.KEY_MIME) ?: error("MIME type not found.")
-            val decoder = MediaCodec.createDecoderByType(mime)
-            decoder.configure(format, null, null, 0)
-            decoder.start()
+                val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: error("MIME type not found.")
+                val localDecoder = MediaCodec.createDecoderByType(mime).also { decoder = it }
+                localDecoder.configure(inputFormat, null, null, 0)
+                localDecoder.start()
 
-            val pcmData = mutableListOf<Float>()
-            val bufferInfo = MediaCodec.BufferInfo()
-            var isEndOfStream = false
+                var outputFormat = localDecoder.outputFormat
+                val pcmData = mutableListOf<Float>()
+                val bufferInfo = MediaCodec.BufferInfo()
+                var inputDone = false
+                var outputDone = false
 
-            while (!isEndOfStream && pcmData.size < requiredSamples) { // --- MODIFICADO: Condición de parada ---
-                val inputBufferIndex = decoder.dequeueInputBuffer(TIMEOUT_US)
-                if (inputBufferIndex >= 0) {
-                    val inputBuffer = decoder.getInputBuffer(inputBufferIndex)
-                    if (inputBuffer == null) {
-                        Timber.tag("AudioDecoder").w("Decoder input buffer was null, ending decode early")
-                        decoder.queueInputBuffer(inputBufferIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        isEndOfStream = true
-                        continue
+                while (!outputDone && pcmData.size < requiredSamples) {
+                    coroutineContext.ensureActive()
+                    if (!inputDone) {
+                        val inputBufferIndex = localDecoder.dequeueInputBuffer(TIMEOUT_US)
+                        if (inputBufferIndex >= 0) {
+                            val inputBuffer = localDecoder.getInputBuffer(inputBufferIndex)
+                            if (inputBuffer == null) {
+                                Timber.tag("AudioDecoder").w("Decoder input buffer was null, ending input early")
+                                localDecoder.queueInputBuffer(
+                                    inputBufferIndex,
+                                    0,
+                                    0,
+                                    0,
+                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                                )
+                                inputDone = true
+                            } else {
+                                val sampleSize = localExtractor.readSampleData(inputBuffer, 0)
+                                if (sampleSize < 0) {
+                                    localDecoder.queueInputBuffer(
+                                        inputBufferIndex,
+                                        0,
+                                        0,
+                                        0,
+                                        MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                                    )
+                                    inputDone = true
+                                } else {
+                                    localDecoder.queueInputBuffer(
+                                        inputBufferIndex,
+                                        0,
+                                        sampleSize,
+                                        localExtractor.sampleTime,
+                                        0
+                                    )
+                                    localExtractor.advance()
+                                }
+                            }
+                        }
                     }
-                    val sampleSize = extractor.readSampleData(inputBuffer, 0)
-                    if (sampleSize < 0) {
-                        decoder.queueInputBuffer(inputBufferIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        isEndOfStream = true
-                    } else {
-                        decoder.queueInputBuffer(inputBufferIndex, 0, sampleSize, extractor.sampleTime, 0)
-                        extractor.advance()
+
+                    var outputBufferIndex = localDecoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+                    while (outputBufferIndex >= 0 || outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                        if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                            outputFormat = localDecoder.outputFormat
+                            outputBufferIndex = localDecoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+                            continue
+                        }
+
+                        val outputBuffer = localDecoder.getOutputBuffer(outputBufferIndex)
+                        if (outputBuffer == null) {
+                            Timber.tag("AudioDecoder").w("Decoder output buffer was null, skipping chunk")
+                        } else if (bufferInfo.size > 0) {
+                            val activeFormat = runCatching { localDecoder.outputFormat }.getOrDefault(outputFormat)
+                            pcmData.addAll(
+                                byteBufferToFloatArray(
+                                    buffer = outputBuffer,
+                                    offset = bufferInfo.offset,
+                                    size = bufferInfo.size,
+                                    format = activeFormat
+                                ).asList()
+                            )
+                        }
+                        localDecoder.releaseOutputBuffer(outputBufferIndex, false)
+
+                        if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                            outputDone = true
+                            break
+                        }
+                        if (pcmData.size >= requiredSamples) break
+
+                        outputBufferIndex = localDecoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
                     }
                 }
 
-                var outputBufferIndex = decoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
-                while (outputBufferIndex >= 0) {
-                    val outputBuffer = decoder.getOutputBuffer(outputBufferIndex)
-                    if (outputBuffer == null) {
-                        Timber.tag("AudioDecoder").w("Decoder output buffer was null, skipping chunk")
-                        decoder.releaseOutputBuffer(outputBufferIndex, false)
-                        outputBufferIndex = decoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
-                        continue
-                    }
-                    pcmData.addAll(byteBufferToFloatArray(outputBuffer, format).asList())
-                    decoder.releaseOutputBuffer(outputBufferIndex, false)
+                Timber.tag("AudioDecoder").d("Successfully decoded ${pcmData.size} samples.")
 
-                    // Si ya tenemos suficientes muestras, salimos del bucle interno
-                    if (pcmData.size >= requiredSamples) break
-
-                    outputBufferIndex = decoder.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
+                // Pad with silence if the track is shorter than the requested sample count.
+                if (pcmData.size < requiredSamples) {
+                    val padding = FloatArray(requiredSamples - pcmData.size) { 0f }
+                    pcmData.addAll(padding.asList())
                 }
+
+                pcmData.toFloatArray().copyOf(requiredSamples)
+            } finally {
+                runCatching { decoder?.stop() }
+                runCatching { decoder?.release() }
+                runCatching { extractor?.release() }
             }
-
-            decoder.stop()
-            decoder.release()
-            extractor.release()
-
-            Timber.tag("AudioDecoder").d("Successfully decoded ${pcmData.size} samples.")
-
-            // --- MODIFICADO: Rellenamos con silencio si la canción es más corta que lo requerido ---
-            if (pcmData.size < requiredSamples) {
-                val padding = FloatArray(requiredSamples - pcmData.size) { 0f }
-                pcmData.addAll(padding.asList())
-            }
-
-            // Devolvemos el array con el tamaño exacto
-            pcmData.toFloatArray().copyOf(requiredSamples)
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
         }
     }
 
@@ -105,19 +151,35 @@ object AudioDecoder {
         return -1
     }
 
-    private fun byteBufferToFloatArray(buffer: ByteBuffer, format: MediaFormat): FloatArray {
-        val pcmEncoding = format.getInteger(MediaFormat.KEY_PCM_ENCODING, ENCODING_PCM_16BIT)
-        buffer.rewind()
+    internal fun byteBufferToFloatArray(
+        buffer: ByteBuffer,
+        offset: Int,
+        size: Int,
+        format: MediaFormat
+    ): FloatArray {
+        if (size <= 0) return FloatArray(0)
+        val safeOffset = offset.coerceIn(0, buffer.capacity())
+        val safeLimit = (safeOffset + size).coerceIn(safeOffset, buffer.capacity())
+        val sliced = buffer.duplicate().apply {
+            position(safeOffset)
+            limit(safeLimit)
+        }.slice().order(buffer.order())
+
+        val pcmEncoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+            format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+        } else {
+            AudioFormat.ENCODING_PCM_16BIT
+        }
 
         return when (pcmEncoding) {
-            ENCODING_PCM_16BIT -> {
-                val shortBuffer = buffer.asShortBuffer()
+            AudioFormat.ENCODING_PCM_16BIT -> {
+                val shortBuffer = sliced.asShortBuffer()
                 FloatArray(shortBuffer.remaining()) {
                     shortBuffer.get().toFloat() / Short.MAX_VALUE
                 }
             }
-            ENCODING_PCM_FLOAT -> {
-                val floatBuffer = buffer.asFloatBuffer()
+            AudioFormat.ENCODING_PCM_FLOAT -> {
+                val floatBuffer = sliced.asFloatBuffer()
                 FloatArray(floatBuffer.remaining()) { floatBuffer.get() }
             }
             else -> throw UnsupportedOperationException("Unsupported PCM encoding: $pcmEncoding")

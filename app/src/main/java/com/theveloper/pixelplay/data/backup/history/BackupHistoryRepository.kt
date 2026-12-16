@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.theveloper.pixelplay.data.backup.model.BackupHistoryEntry
+import com.theveloper.pixelplay.data.preferences.safeData
 import com.theveloper.pixelplay.di.BackupGson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,7 +26,7 @@ class BackupHistoryRepository @Inject constructor(
 
     private val listType = TypeToken.getParameterized(List::class.java, BackupHistoryEntry::class.java).type
 
-    val historyFlow: Flow<List<BackupHistoryEntry>> = dataStore.data.map { preferences ->
+    val historyFlow: Flow<List<BackupHistoryEntry>> = dataStore.safeData.map { preferences ->
         val json = preferences[BACKUP_HISTORY_KEY]
         if (json != null) {
             try {

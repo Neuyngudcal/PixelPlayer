@@ -89,6 +89,12 @@ sealed interface SettingsDetailDestination : Parcelable {
         override val isSubDestination: Boolean get() = true
     }
 
+    @Parcelize
+    data object GoogleSync : SettingsDetailDestination {
+        override val parentCategory: SettingsCategory get() = SettingsCategory.BACKUP_RESTORE
+        override val isSubDestination: Boolean get() = true
+    }
+
     companion object {
         fun forCategory(category: SettingsCategory): SettingsDetailDestination = when (category) {
             SettingsCategory.EQUALIZER -> Equalizer
@@ -262,6 +268,14 @@ object SettingsSearchIndex {
             titleRes = R.string.settings_category_backup_title,
             subtitleRes = R.string.settings_category_backup_subtitle,
             keywords = listOf("backup", "restore", "export", "import", "sao luu", "khoi phuc", "xuat", "nhap")
+        ),
+        SettingsSearchEntry(
+            id = "google_settings_sync",
+            category = SettingsCategory.BACKUP_RESTORE,
+            destination = SettingsDetailDestination.GoogleSync,
+            titleRes = R.string.settings_google_sync_title,
+            subtitleRes = R.string.settings_google_sync_subtitle,
+            keywords = listOf("google", "account", "sign in", "sync", "drive", "dang nhap", "dong bo", "tai khoan")
         ),
 
         // Device Capabilities

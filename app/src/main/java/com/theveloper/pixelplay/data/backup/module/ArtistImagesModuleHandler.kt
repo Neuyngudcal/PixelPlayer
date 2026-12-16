@@ -50,7 +50,21 @@ class ArtistImagesModuleHandler @Inject constructor(
         }
     }
 
-    override suspend fun snapshot(): String = export()
+    override suspend fun snapshot(): String = withContext(Dispatchers.IO) {
+        val artists = musicDao.getAllArtistsListRaw()
+        val entries = artists.map { artist ->
+            val imageUrl = artist.imageUrl?.takeIf { it.isNotBlank() }
+            val customImageBase64 = artist.customImageUri
+                ?.takeIf { it.isNotBlank() }
+                ?.let { readFileAsBase64(it) }
+            ArtistImageBackupEntry(
+                artistName = artist.name,
+                imageUrl = imageUrl ?: "",
+                customImageBase64 = customImageBase64
+            )
+        }
+        gson.toJson(entries)
+    }
 
     override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
         val type = TypeToken.getParameterized(List::class.java, ArtistImageBackupEntry::class.java).type
@@ -76,7 +90,31 @@ class ArtistImagesModuleHandler @Inject constructor(
         }
     }
 
-    override suspend fun rollback(snapshot: String) = restore(snapshot)
+    override suspend fun rollback(snapshot: String) = withContext(Dispatchers.IO) {
+        val type = TypeToken.getParameterized(List::class.java, ArtistImageBackupEntry::class.java).type
+        val entries: List<ArtistImageBackupEntry> = gson.fromJson(snapshot, type)
+        entries.forEach { entry ->
+            val artistId = musicDao.getArtistIdByName(entry.artistName) ?: return@forEach
+            musicDao.updateArtistImageUrl(artistId, entry.imageUrl.takeIf { it.isNotBlank() })
+
+            val customFile = File(context.filesDir, "artist_art_${artistId}.jpg")
+            val customBase64 = entry.customImageBase64
+            if (customBase64 != null) {
+                try {
+                    val bytes = Base64.decode(customBase64, Base64.NO_WRAP)
+                    customFile.writeBytes(bytes)
+                    musicDao.updateArtistCustomImage(artistId, customFile.absolutePath)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to rollback custom image for artist: ${entry.artistName}", e)
+                }
+            } else {
+                musicDao.updateArtistCustomImage(artistId, null)
+                if (customFile.exists()) {
+                    customFile.delete()
+                }
+            }
+        }
+    }
 
     private fun readFileAsBase64(path: String): String? {
         return try {

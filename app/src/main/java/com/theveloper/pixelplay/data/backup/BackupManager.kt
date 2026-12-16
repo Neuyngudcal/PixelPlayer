@@ -164,12 +164,13 @@ class BackupManager @Inject constructor(
     suspend fun restore(
         uri: Uri,
         plan: RestorePlan,
+        recordHistory: Boolean = true,
         onProgress: (BackupTransferProgressUpdate) -> Unit
     ): RestoreResult = withContext(Dispatchers.IO) {
         val result = restoreExecutor.execute(uri, plan, onProgress)
 
         // Add to backup history on successful inspection/restore
-        if (result is RestoreResult.Success) {
+        if (result is RestoreResult.Success && recordHistory) {
             try {
                 val docFile = androidx.documentfile.provider.DocumentFile.fromSingleUri(context, uri)
                 backupHistoryRepository.addEntry(

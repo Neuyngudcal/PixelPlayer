@@ -7,18 +7,12 @@ import android.media.MediaMetadataRetriever
 import android.os.Build
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.core.net.toUri
-import com.theveloper.pixelplay.data.gdrive.GDriveStreamProxy
 import com.google.android.gms.wearable.Wearable
 import com.theveloper.pixelplay.data.model.Song
-import com.theveloper.pixelplay.data.navidrome.NavidromeStreamProxy
-import com.theveloper.pixelplay.data.netease.NeteaseStreamProxy
 import com.theveloper.pixelplay.data.preferences.AlbumArtPaletteStyle
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
 import com.theveloper.pixelplay.data.preferences.ThemePreference
-import com.theveloper.pixelplay.data.qqmusic.QqMusicStreamProxy
 import com.theveloper.pixelplay.data.repository.MusicRepository
-import com.theveloper.pixelplay.data.telegram.TelegramRepository
-import com.theveloper.pixelplay.data.telegram.TelegramStreamProxy
 import com.theveloper.pixelplay.presentation.viewmodel.ColorSchemeProcessor
 import com.theveloper.pixelplay.shared.WearDataPaths
 import com.theveloper.pixelplay.shared.WearThemePalette
@@ -60,13 +54,6 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
     private val systemContrastObserver: SystemContrastObserver,
     private val transferStateStore: PhoneWatchTransferStateStore,
     private val transferCancellationStore: PhoneWatchTransferCancellationStore,
-    private val telegramRepository: TelegramRepository,
-    private val telegramStreamProxy: Lazy<TelegramStreamProxy>,
-    private val neteaseStreamProxy: NeteaseStreamProxy,
-    private val qqMusicStreamProxy: QqMusicStreamProxy,
-    private val navidromeStreamProxy: NavidromeStreamProxy,
-    private val jellyfinStreamProxy: com.theveloper.pixelplay.data.jellyfin.JellyfinStreamProxy,
-    private val gDriveStreamProxy: GDriveStreamProxy,
     private val okHttpClient: OkHttpClient,
 ) {
     private val contentResolver by lazy { application.contentResolver }
@@ -224,8 +211,6 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
                     transfer.error == WearTransferProgress.ERROR_ALREADY_ON_WATCH
             } == true
             if (duplicateRejected) {
-                runCatching { openedSongSource.close() }
-                openedSongSource = null
                 return
             }
 
@@ -251,8 +236,6 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
                     totalBytes = fileSize,
                     status = WearTransferProgress.STATUS_CANCELLED,
                 )
-                runCatching { openedSongSource.close() }
-                openedSongSource = null
                 return
             }
 
@@ -263,8 +246,6 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
                 inputStream = songSource.inputStream,
                 fileSize = fileSize,
             )
-            runCatching { songSource.close() }
-            openedSongSource = null
         } catch (error: Exception) {
             Timber.tag(TAG).e(error, "Direct transfer failed for songId=%s", songId)
             sendTransferProgress(
@@ -276,16 +257,23 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
                 status = WearTransferProgress.STATUS_FAILED,
                 error = error.message,
             )
+        } finally {
             runCatching { openedSongSource?.close() }
+                .onFailure { error ->
+                    Timber.tag(TAG).w(error, "Failed to close opened song source for songId=%s", songId)
+                }
         }
     }
 
     private fun isSongTransferEligible(song: Song): Boolean {
-        val contentUri = song.contentUriString
+        val contentUri = song.contentUriString.trim().lowercase()
         if (
             contentUri.startsWith("telegram://") ||
             contentUri.startsWith("netease://") ||
-            contentUri.startsWith("gdrive://")
+            contentUri.startsWith("gdrive://") ||
+            contentUri.startsWith("qqmusic://") ||
+            contentUri.startsWith("navidrome://") ||
+            contentUri.startsWith("jellyfin://")
         ) {
             return false
         }
@@ -370,16 +358,19 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
             }
 
             "content" -> {
+                var openedStream: InputStream? = null
                 runCatching {
-                    val inputStream = contentResolver.openInputStream(uri) ?: return@runCatching null
+                    val stream = contentResolver.openInputStream(uri) ?: return@runCatching null
+                    openedStream = stream
                     val size = contentResolver.openAssetFileDescriptor(uri, "r")?.use { afd ->
                         afd.length.takeIf { it > 0L } ?: afd.declaredLength.takeIf { it > 0L }
                     } ?: 0L
                     OpenedSongSource(
-                        inputStream = inputStream,
+                        inputStream = stream,
                         fileSize = size.coerceAtLeast(0L),
                     )
                 }.onFailure { error ->
+                    runCatching { openedStream?.close() }
                     Timber.tag(TAG).w(error, "Failed to open content source for songId=%s", song.id)
                 }.getOrNull()
             }
@@ -393,79 +384,8 @@ class PhoneDirectWatchTransferCoordinator @Inject constructor(
         val uri = runCatching { rawUri.toUri() }.getOrNull() ?: return null
         return when (uri.scheme?.lowercase()) {
             "http", "https" -> rawUri
-            "telegram" -> resolveTelegramStreamUrl(song, uri, rawUri)
-            "netease" -> {
-                ensureCloudProxyReady(neteaseStreamProxy) || return null
-                neteaseStreamProxy.resolveNeteaseUri(rawUri)
-            }
-            "qqmusic" -> {
-                ensureCloudProxyReady(qqMusicStreamProxy) || return null
-                qqMusicStreamProxy.warmUpStreamUrl(rawUri)
-                qqMusicStreamProxy.resolveQqMusicUri(rawUri)
-            }
-            "navidrome" -> {
-                ensureCloudProxyReady(navidromeStreamProxy) || return null
-                navidromeStreamProxy.warmUpStreamUrl(rawUri)
-                navidromeStreamProxy.resolveNavidromeUri(rawUri)
-            }
-            "jellyfin" -> {
-                ensureCloudProxyReady(jellyfinStreamProxy) || return null
-                jellyfinStreamProxy.warmUpStreamUrl(rawUri)
-                jellyfinStreamProxy.resolveJellyfinUri(rawUri)
-            }
-            "gdrive" -> {
-                ensureGDriveProxyReady() || return null
-                gDriveStreamProxy.resolveGDriveUri(rawUri)
-            }
             else -> null
         }
-    }
-
-    private suspend fun resolveTelegramStreamUrl(song: Song, uri: android.net.Uri, rawUri: String): String? {
-        if (!telegramRepository.isReady()) {
-            val ready = telegramRepository.awaitReady(10_000L)
-            if (!ready) {
-                Timber.tag(TAG).w("Telegram repository not ready for watch handoff")
-                return null
-            }
-        }
-
-        val resolved = telegramRepository.resolveTelegramUri(rawUri)
-        val fileId = resolved?.first
-            ?: song.telegramFileId
-            ?: uri.host?.toIntOrNull()
-            ?: uri.pathSegments.firstOrNull()?.toIntOrNull()
-            ?: return null
-        val knownSize = (resolved?.second ?: 0L).coerceAtLeast(0L)
-
-        val proxy = telegramStreamProxy.get()
-        val ready = proxy.ensureReady(5_000L)
-        if (!ready) {
-            Timber.tag(TAG).w("Telegram stream proxy not ready for watch handoff")
-            return null
-        }
-        return proxy.getProxyUrl(fileId, knownSize)
-    }
-
-    private suspend fun ensureCloudProxyReady(proxy: Any): Boolean {
-        return when (proxy) {
-            is NeteaseStreamProxy -> proxy.ensureReady(5_000L)
-            is QqMusicStreamProxy -> proxy.ensureReady(5_000L)
-            is NavidromeStreamProxy -> proxy.ensureReady(5_000L)
-            is com.theveloper.pixelplay.data.jellyfin.JellyfinStreamProxy -> proxy.ensureReady(5_000L)
-            else -> false
-        }
-    }
-
-    private suspend fun ensureGDriveProxyReady(): Boolean {
-        if (gDriveStreamProxy.isReady()) return true
-        gDriveStreamProxy.start()
-        repeat(50) {
-            if (gDriveStreamProxy.isReady()) return true
-            delay(100L)
-        }
-        Timber.tag(TAG).w("GDrive stream proxy not ready for watch handoff")
-        return false
     }
 
     private suspend fun openHttpSongSource(url: String): OpenedSongSource? {

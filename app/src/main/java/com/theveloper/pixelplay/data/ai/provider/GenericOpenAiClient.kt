@@ -1,5 +1,6 @@
 package com.theveloper.pixelplay.data.ai.provider
 
+import com.theveloper.pixelplay.data.stream.CloudStreamSecurity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -48,6 +49,7 @@ class GenericOpenAiClient(
     private data class ModelsResponse(val data: List<ModelItem>)
     
     private val client = OkHttpClient.Builder()
+        .addNetworkInterceptor(CloudStreamSecurity.createLanOnlyCleartextInterceptor())
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
@@ -146,15 +148,15 @@ class GenericOpenAiClient(
                     .get()
                     .build()
                 
-                val response = client.newCall(request).execute()
-                
-                if (!response.isSuccessful) {
-                    return@withContext listOf(defaultModelId)
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext listOf(defaultModelId)
+                    }
+
+                    val responseBody = response.body.string()
+                    val modelsResponse = json.decodeFromString<ModelsResponse>(responseBody)
+                    modelsResponse.data.map { it.id }.let { UnifiedModelFilter.filterChatModels(it) }
                 }
-                
-                val responseBody = response.body.string()
-                val modelsResponse = json.decodeFromString<ModelsResponse>(responseBody)
-                modelsResponse.data.map { it.id }.let { UnifiedModelFilter.filterChatModels(it) }
             } catch (e: Exception) {
                 listOf(defaultModelId)
             }
@@ -171,8 +173,9 @@ class GenericOpenAiClient(
                     .get()
                     .build()
                 
-                val response = client.newCall(request).execute()
-                response.isSuccessful
+                client.newCall(request).execute().use { response ->
+                    response.isSuccessful
+                }
             } catch (e: Exception) {
                 false
             }

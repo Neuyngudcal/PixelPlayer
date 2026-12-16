@@ -83,7 +83,7 @@ class ModelBenchmarkRunner @Inject constructor(
                 stepIndex = 1,
                 totalSteps = 4,
                 progressFraction = 0.15f,
-                statusText = "Bước 1/4: Kiểm tra kiến trúc CPU 64-bit, RAM và bộ nhớ trống..."
+                statusText = "Step 1/4: Checking 64-bit CPU architecture, RAM, and free storage..."
             )
         )
 
@@ -98,9 +98,9 @@ class ModelBenchmarkRunner @Inject constructor(
                     BenchmarkStepState.BlockedOrFailed(
                         reason = staticResult.reason,
                         suggestion = if (staticResult.isStorageError) {
-                            "Hãy dọn dẹp bộ nhớ thiết bị và thử lại."
+                            "Please free up storage space and try again."
                         } else {
-                            "Thiết bị không đạt mức phần cứng tối thiểu để chạy mô hình LLM cục bộ."
+                            "Device does not meet minimum hardware requirements for local LLM inference."
                         }
                     )
                 )
@@ -120,8 +120,8 @@ class ModelBenchmarkRunner @Inject constructor(
         if (modelPath.isNullOrBlank() || !File(modelPath).exists()) {
             emit(
                 BenchmarkStepState.BlockedOrFailed(
-                    reason = "Chưa tìm thấy file mô hình GGUF trên bộ nhớ máy.",
-                    suggestion = "Vui lòng tải xuống mô hình hoặc chọn lại file .gguf hợp lệ trước khi kiểm tra."
+                    reason = "GGUF model file not found on device storage.",
+                    suggestion = "Please download a model or select a valid .gguf file before running the check."
                 )
             )
             return@flow
@@ -134,7 +134,7 @@ class ModelBenchmarkRunner @Inject constructor(
                 stepIndex = 2,
                 totalSteps = 4,
                 progressFraction = 0.35f,
-                statusText = "Bước 2/4: Xác thực cấu trúc tệp nhị phân GGUF (${modelFile.name})..."
+                statusText = "Step 2/4: Verifying GGUF binary file structure (${modelFile.name})..."
             )
         )
 
@@ -142,8 +142,8 @@ class ModelBenchmarkRunner @Inject constructor(
         if (!ggufHeader.isValid) {
             emit(
                 BenchmarkStepState.BlockedOrFailed(
-                    reason = ggufHeader.errorReason ?: "File .gguf bị hỏng hoặc sai định dạng.",
-                    suggestion = "Hãy tải lại mô hình hoặc chọn một file GGUF v2/v3 hợp lệ."
+                    reason = ggufHeader.errorReason ?: "Corrupted or invalid .gguf file format.",
+                    suggestion = "Please re-download the model or choose a valid GGUF v2/v3 file."
                 )
             )
             return@flow
@@ -182,7 +182,7 @@ class ModelBenchmarkRunner @Inject constructor(
                     stepIndex = 3,
                     totalSteps = 4,
                     progressFraction = 0.60f,
-                    statusText = "Bước 3/4: Nạp thử nghiệm mô hình với Context ngắn (512 tokens)..."
+                    statusText = "Step 3/4: Loading model with short context (512 tokens)..."
                 )
             )
 
@@ -203,7 +203,7 @@ class ModelBenchmarkRunner @Inject constructor(
                     stepIndex = 4,
                     totalSteps = 4,
                     progressFraction = 0.85f,
-                    statusText = "Bước 4/4: Chạy Dry-Run sinh 16 tokens ('Hello') & đo tốc độ suy luận..."
+                    statusText = "Step 4/4: Running dry-run benchmark (16 tokens) & measuring speed..."
                 )
             )
 
@@ -224,13 +224,13 @@ class ModelBenchmarkRunner @Inject constructor(
 
             val summaryMsg = when {
                 isCriticalOomRisk ->
-                    "Hệ điều hành phát tín hiệu thiếu hụt RAM nghiêm trọng (TRIM_MEMORY_RUNNING_CRITICAL). Không an toàn để chạy cùng trình phát nhạc."
+                    "System reported critical low memory (TRIM_MEMORY_RUNNING_CRITICAL). Not safe to run alongside music playback."
                 isTooSlow ->
-                    "Tốc độ suy luận quá chậm (${String.format("%.1f", tokensPerSecond)} tokens/s < 1.0 token/s). Vui lòng chọn mô hình nhẹ hơn (như Llama 3.2 1B)."
+                    "Inference speed is too slow (${String.format("%.1f", tokensPerSecond)} tokens/s < 1.0 token/s). Please choose a lighter model (such as Llama 3.2 1B)."
                 isSlowWarning ->
-                    "Đạt chuẩn phần cứng (Tốc độ ${String.format("%.1f", tokensPerSecond)} tokens/s - hơi chậm nhưng ổn định, không tràn RAM)."
+                    "Hardware check passed (${String.format("%.1f", tokensPerSecond)} tokens/s — slightly slow but stable with no RAM overflow)."
                 else ->
-                    "Vượt qua bài kiểm tra xuất sắc! Tốc độ đạt ${String.format("%.1f", tokensPerSecond)} tokens/s, RAM ổn định."
+                    "Hardware check passed! Speed: ${String.format("%.1f", tokensPerSecond)} tokens/s, stable RAM usage."
             }
 
             val metrics = DryRunBenchmarkMetrics(
@@ -252,7 +252,7 @@ class ModelBenchmarkRunner @Inject constructor(
                 emit(
                     BenchmarkStepState.BlockedOrFailed(
                         reason = summaryMsg,
-                        suggestion = "Khuyên chuyển sang mô hình nhẹ hơn (Llama 3.2 1B hoặc Qwen 2.5 1.5B) và đóng bớt các ứng dụng chạy nền.",
+                        suggestion = "Consider switching to a lighter model (Llama 3.2 1B or Qwen 2.5 1.5B) and closing background apps.",
                         metrics = metrics
                     )
                 )
@@ -261,16 +261,16 @@ class ModelBenchmarkRunner @Inject constructor(
             Timber.tag("ModelBenchmarkRunner").e(oom, "OOM during dry-run benchmark")
             emit(
                 BenchmarkStepState.BlockedOrFailed(
-                    reason = "Tràn bộ nhớ (OutOfMemoryError) khi nạp mô hình ${model.displayName}.",
-                    suggestion = "Thiết bị không đủ RAM trống cho mô hình này. Hãy chuyển sang mô hình nhẹ hơn."
+                    reason = "Out of memory (OutOfMemoryError) while loading ${model.displayName}.",
+                    suggestion = "Not enough free RAM for this model. Please switch to a lighter model."
                 )
             )
         } catch (e: Throwable) {
             Timber.tag("ModelBenchmarkRunner").e(e, "Dry-run benchmark failed")
             emit(
                 BenchmarkStepState.BlockedOrFailed(
-                    reason = "Không thể chạy thử mô hình: ${e.message ?: "Lỗi không xác định"}",
-                    suggestion = "Kiểm tra lại file .gguf hoặc chọn mô hình đề xuất từ danh mục."
+                    reason = "Failed to test model: ${e.message ?: "Unknown error"}",
+                    suggestion = "Verify the .gguf file or select a recommended model from the catalog."
                 )
             )
         } finally {

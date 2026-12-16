@@ -7,13 +7,17 @@ import com.theveloper.pixelplay.data.model.Genre
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 
 // --- Model Types for Sectioned Display ---
@@ -98,22 +102,29 @@ data class GenreDetailUiState(
 )
 
 @HiltViewModel
-class GenreDetailViewModel @Inject constructor(
+class GenreDetailViewModel internal constructor(
     private val musicRepository: MusicRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val defaultDispatcher: CoroutineDispatcher
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        musicRepository: MusicRepository,
+        savedStateHandle: SavedStateHandle
+    ) : this(musicRepository, savedStateHandle, Dispatchers.Default)
 
     private val _uiState = MutableStateFlow(GenreDetailUiState())
     val uiState: StateFlow<GenreDetailUiState> = _uiState.asStateFlow()
 
     private var artistMap: Map<String, String?> = emptyMap()
+    private var sortJob: Job? = null
 
     init {
         savedStateHandle.get<String>("genreId")?.let { genreId ->
-            val decodedGenreId = java.net.URLDecoder.decode(genreId, "UTF-8")
-            loadGenreDetails(decodedGenreId)
+            loadGenreDetails(genreId)
         } ?: run {
-            _uiState.value = _uiState.value.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false)
+            _uiState.update { it.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false) }
         }
     }
 
@@ -127,22 +138,22 @@ class GenreDetailViewModel @Inject constructor(
 
     private fun loadGenreDetails(genreId: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoadingGenreName = true, isLoadingSongs = true, error = null)
+            _uiState.update { it.copy(isLoadingGenreName = true, isLoadingSongs = true, error = null) }
 
             try {
                 // Step 1: Fast load of the Genre object to stabilize the UI theme as early as possible.
                 // This prevents a major recomposition (theme switch) mid-animation.
-                val initialGenre = withContext(Dispatchers.Default) {
+                val initialGenre = withContext(defaultDispatcher) {
                     val genres = musicRepository.getGenres().first()
                     genres.find { it.id.equals(genreId, ignoreCase = true) }
                 }
                 
                 if (initialGenre != null) {
-                    _uiState.value = _uiState.value.copy(genre = initialGenre, isLoadingGenreName = false)
+                    _uiState.update { it.copy(genre = initialGenre, isLoadingGenreName = false) }
                 }
 
                 // Step 2: Heavy data processing for songs and sections
-                val result = withContext(Dispatchers.Default) {
+                val result = withContext(defaultDispatcher) {
                     val genres = musicRepository.getGenres().first()
                     val genre = initialGenre ?: genres.find { it.id.equals(genreId, ignoreCase = true) }
                         ?: Genre(
@@ -156,28 +167,34 @@ class GenreDetailViewModel @Inject constructor(
                     val artists = musicRepository.getArtists().first()
                     artistMap = artists.associate { it.name.trim().lowercase() to it.imageUrl }
 
-                    val sections = buildDisplaySections(songs, SortOption.ARTIST)
+                    val currentSort = _uiState.value.sortOption
+                    val sections = buildDisplaySections(songs, currentSort)
                     val flattened = flattenSections(sections, artistMap)
-                    val sorted = songs.sortedBy { it.artist ?: "Unknown Artist" }
+                    val sorted = sortSongs(songs, currentSort)
                     
                     ProcessingResult(genre, songs, sorted, sections, flattened)
                 }
 
-                _uiState.value = _uiState.value.copy(
-                    genre = result.genre,
-                    songs = result.songs,
-                    sortedSongs = result.sortedSongs,
-                    displaySections = result.sections,
-                    flattenedItems = result.flattened,
-                    isLoadingGenreName = false,
-                    isLoadingSongs = false
-                )
+                _uiState.update {
+                    it.copy(
+                        genre = result.genre,
+                        songs = result.songs,
+                        sortedSongs = result.sortedSongs,
+                        displaySections = result.sections,
+                        flattenedItems = result.flattened,
+                        isLoadingGenreName = false,
+                        isLoadingSongs = false
+                    )
+                }
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    error = "Failed to load genre details: ${e.message}",
-                    isLoadingGenreName = false,
-                    isLoadingSongs = false
-                )
+                if (e is CancellationException) throw e
+                _uiState.update {
+                    it.copy(
+                        error = "Failed to load genre details: ${e.message}",
+                        isLoadingGenreName = false,
+                        isLoadingSongs = false
+                    )
+                }
             }
         }
     }
@@ -186,29 +203,35 @@ class GenreDetailViewModel @Inject constructor(
      * Updates the sort option and re-groups the songs.
      */
     fun updateSortOption(newSort: SortOption) {
-        val currentState = _uiState.value
-        if (currentState.sortOption == newSort) return
+        if (_uiState.value.sortOption == newSort) return
 
-        viewModelScope.launch {
-            _uiState.value = currentState.copy(isLoadingSongs = true)
-            val (updatedSections, updatedFlattened, updatedSorted) = withContext(Dispatchers.Default) {
-                val sections = buildDisplaySections(currentState.songs, newSort)
-                val flattened = flattenSections(sections, artistMap)
-                val sorted = when (newSort) {
-                    SortOption.ARTIST -> currentState.songs.sortedBy { it.artist ?: "Unknown Artist" }
-                    SortOption.ALBUM -> currentState.songs.sortedBy { it.album ?: "Unknown Album" }
-                    SortOption.TITLE -> currentState.songs.sortedBy { it.title }
-                }
+        sortJob?.cancel()
+        sortJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingSongs = true) }
+            val songsSnapshot = _uiState.value.songs
+            val artistMapSnapshot = artistMap
+            val (updatedSections, updatedFlattened, updatedSorted) = withContext(defaultDispatcher) {
+                val sections = buildDisplaySections(songsSnapshot, newSort)
+                val flattened = flattenSections(sections, artistMapSnapshot)
+                val sorted = sortSongs(songsSnapshot, newSort)
                 Triple(sections, flattened, sorted)
             }
-            _uiState.value = currentState.copy(
-                sortOption = newSort,
-                displaySections = updatedSections,
-                flattenedItems = updatedFlattened,
-                sortedSongs = updatedSorted,
-                isLoadingSongs = false
-            )
+            _uiState.update { current ->
+                current.copy(
+                    sortOption = newSort,
+                    displaySections = updatedSections,
+                    flattenedItems = updatedFlattened,
+                    sortedSongs = updatedSorted,
+                    isLoadingSongs = false
+                )
+            }
         }
+    }
+
+    private fun sortSongs(songs: List<Song>, sort: SortOption): List<Song> = when (sort) {
+        SortOption.ARTIST -> songs.sortedBy { it.artist ?: "Unknown Artist" }
+        SortOption.ALBUM -> songs.sortedBy { it.album ?: "Unknown Album" }
+        SortOption.TITLE -> songs.sortedBy { it.title }
     }
 
     private fun flattenSections(sections: List<SectionData>, artistMap: Map<String, String?> = emptyMap()): List<GenreDetailListItem> {

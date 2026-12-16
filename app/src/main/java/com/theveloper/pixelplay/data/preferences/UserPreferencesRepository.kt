@@ -2,10 +2,12 @@ package com.theveloper.pixelplay.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -22,17 +24,33 @@ import com.theveloper.pixelplay.data.model.Playlist
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.data.model.TransitionSettings
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import timber.log.Timber
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
+
+internal val DataStore<Preferences>.safeData: Flow<Preferences>
+    get() = data.catch { exception ->
+        if (exception is IOException) {
+            Timber.e(exception, "Error reading preferences DataStore; falling back to emptyPreferences()")
+            emit(emptyPreferences())
+        } else {
+            throw exception
+        }
+    }
 
 object ThemePreference {
     const val DEFAULT = "default"
@@ -130,9 +148,7 @@ class UserPreferencesRepository @Inject constructor(
         val LIBRARY_TABS_ORDER = stringPreferencesKey("library_tabs_order")
         val IS_FOLDER_FILTER_ACTIVE = booleanPreferencesKey("is_folder_filter_active")
         val IS_FOLDERS_PLAYLIST_VIEW = booleanPreferencesKey("is_folders_playlist_view")
-        val SHOW_TELEGRAM_CLOUD_PLAYLISTS = booleanPreferencesKey("show_telegram_cloud_playlists")
         val HIDE_LOCAL_MEDIA = booleanPreferencesKey("hide_local_media")
-        val TELEGRAM_TOPIC_DISPLAY_MODE = stringPreferencesKey("telegram_topic_display_mode")
         val FOLDERS_SOURCE = stringPreferencesKey("folders_source")
         val FOLDER_BACK_GESTURE_NAVIGATION = booleanPreferencesKey("folder_back_gesture_navigation")
         val USE_SMOOTH_CORNERS = booleanPreferencesKey("use_smooth_corners")
@@ -252,7 +268,7 @@ class UserPreferencesRepository @Inject constructor(
 
     /** Shorthand to map a single value out of the DataStore. */
     private fun <T> pref(transform: (Preferences) -> T): Flow<T> =
-        dataStore.data.map(transform).distinctUntilChanged()
+        dataStore.safeData.map(transform).distinctUntilChanged()
 
     /**
      * Shorthand for JSON-encoded string preferences: filters out unrelated DataStore
@@ -261,7 +277,7 @@ class UserPreferencesRepository @Inject constructor(
     private fun <T> jsonPref(
         key: Preferences.Key<String>,
         decode: (String?) -> T
-    ): Flow<T> = dataStore.data
+    ): Flow<T> = dataStore.safeData
         .map { it[key] }
         .distinctUntilChanged()
         .map(decode)
@@ -840,7 +856,7 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     }
 
     suspend fun ensureLibrarySortDefaults() {
-        val current = dataStore.data.first()
+        val current = dataStore.safeData.first()
         val songsMigrated = current[PreferencesKeys.SONGS_SORT_OPTION_MIGRATED] ?: false
         val needsEdit = !songsMigrated ||
             current[PreferencesKeys.SONGS_SORT_OPTION] != SortOption.fromStorageKey(current[PreferencesKeys.SONGS_SORT_OPTION], SortOption.SONGS, SortOption.SongTitleAZ).storageKey ||
@@ -896,7 +912,6 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     val lastStorageFilterFlow: Flow<StorageFilter> =
         pref { preferences ->
             when (preferences[PreferencesKeys.LAST_STORAGE_FILTER]) {
-                "ONLINE"  -> StorageFilter.ONLINE
                 "OFFLINE" -> StorageFilter.OFFLINE
                 else      -> StorageFilter.ALL
             }
@@ -925,7 +940,7 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     }
 
     suspend fun migrateTabOrder() {
-        val currentOrderJson = dataStore.data.first()[PreferencesKeys.LIBRARY_TABS_ORDER] ?: return
+        val currentOrderJson = dataStore.safeData.first()[PreferencesKeys.LIBRARY_TABS_ORDER] ?: return
         val currentOrder = runCatching {
             json.decodeFromString<List<String>>(currentOrderJson)
         }.getOrNull() ?: return
@@ -959,25 +974,11 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
         dataStore.edit { it[PreferencesKeys.IS_FOLDERS_PLAYLIST_VIEW] = isPlaylistView }
     }
 
-    val showTelegramCloudPlaylistsFlow: Flow<Boolean> =
-        pref { it[PreferencesKeys.SHOW_TELEGRAM_CLOUD_PLAYLISTS] ?: true }
-
-    suspend fun setShowTelegramCloudPlaylists(show: Boolean) {
-        dataStore.edit { it[PreferencesKeys.SHOW_TELEGRAM_CLOUD_PLAYLISTS] = show }
-    }
-
     val hideLocalMediaFlow: Flow<Boolean> =
         pref { it[PreferencesKeys.HIDE_LOCAL_MEDIA] ?: false }.distinctUntilChanged()
 
     suspend fun setHideLocalMedia(hide: Boolean) {
         dataStore.edit { it[PreferencesKeys.HIDE_LOCAL_MEDIA] = hide }
-    }
-
-    val telegramTopicDisplayModeFlow: Flow<TelegramTopicDisplayMode> =
-        pref { TelegramTopicDisplayMode.fromStorageKey(it[PreferencesKeys.TELEGRAM_TOPIC_DISPLAY_MODE]) }
-
-    suspend fun setTelegramTopicDisplayMode(mode: TelegramTopicDisplayMode) {
-        dataStore.edit { it[PreferencesKeys.TELEGRAM_TOPIC_DISPLAY_MODE] = mode.storageKey }
     }
 
     val foldersSourceFlow: Flow<FolderSource> =
@@ -1355,7 +1356,7 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     }
 
     suspend fun exportPreferencesForBackup(): List<PreferenceBackupEntry> {
-        val snapshot = dataStore.data.first().asMap()
+        val snapshot = dataStore.safeData.first().asMap()
         return snapshot.mapNotNull { (key, value) ->
             if (isExcludedFromBackup(key.name)) return@mapNotNull null
             when (value) {

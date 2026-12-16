@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -39,6 +41,7 @@ class PlaylistsModuleHandler @Inject constructor(
 ) : BackupModuleHandler {
 
     private val handlerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val pendingResolutionMutex = Mutex()
 
     init {
         resolvePendingPlaylists()
@@ -61,27 +64,33 @@ class PlaylistsModuleHandler @Inject constructor(
 
     private fun resolvePendingPlaylists() {
         handlerScope.launch {
+            resolvePendingPlaylistsNow()
+        }
+    }
+
+    internal suspend fun resolvePendingPlaylistsNow() = withContext(Dispatchers.IO) {
+        pendingResolutionMutex.withLock {
             val pendingFile = File(context.filesDir, "pending_playlists_restore.json")
-            if (!pendingFile.exists()) return@launch
+            if (!pendingFile.exists()) return@withContext
 
             Log.i(TAG, "Found pending playlist restore file, attempting resolution...")
             val payload = try {
                 pendingFile.readText()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read pending playlist restore file", e)
-                return@launch
+                return@withContext
             }
 
             val parsed = runCatching {
                 gson.fromJson(payload, PlaylistsBackupPayload::class.java)
-            }.getOrNull() ?: return@launch
+            }.getOrNull() ?: return@withContext
 
             val backupPlaylists = parsed.playlists.orEmpty()
             val songMetadata = parsed.songMetadata
 
             if (songMetadata == null || songMetadata.isEmpty()) {
                 pendingFile.delete()
-                return@launch
+                return@withContext
             }
 
             val resolutionResult = resolvePlaylists(backupPlaylists, songMetadata)
@@ -92,13 +101,12 @@ class PlaylistsModuleHandler @Inject constructor(
 
             var databaseUpdated = false
             val updatedPlaylists = currentPlaylists.map { currentPlaylist ->
-                val backupPlaylist = backupPlaylists.find { it.id == currentPlaylist.id }
                 val resolvedPlaylist = resolvedPlaylists.find { it.id == currentPlaylist.id }
-
-                if (backupPlaylist != null && resolvedPlaylist != null) {
-                    if (currentPlaylist.songIds.size < resolvedPlaylist.songIds.size) {
+                if (resolvedPlaylist != null && resolvedPlaylist.songIds.isNotEmpty()) {
+                    val missingResolved = resolvedPlaylist.songIds.filter { it !in currentPlaylist.songIds }
+                    if (missingResolved.isNotEmpty()) {
                         databaseUpdated = true
-                        currentPlaylist.copy(songIds = resolvedPlaylist.songIds)
+                        currentPlaylist.copy(songIds = currentPlaylist.songIds + missingResolved)
                     } else {
                         currentPlaylist
                     }
@@ -116,6 +124,12 @@ class PlaylistsModuleHandler @Inject constructor(
                 pendingFile.delete()
                 Log.i(TAG, "All pending playlist songs resolved, deleted pending file.")
             } else {
+                // Persist only still-unresolved song IDs so resolved songs deleted later by the user are not re-added.
+                val remainingPayload = parsed.copy(
+                    playlists = resolutionResult.unresolvedPlaylists,
+                    songMetadata = resolutionResult.unresolvedMetadata.ifEmpty { null }
+                )
+                runCatching { pendingFile.writeText(gson.toJson(remainingPayload)) }
                 Log.i(TAG, "Some playlist songs remain unresolved ($unresolvedCount). Keeping pending file for next sync completion.")
             }
         }
@@ -193,57 +207,68 @@ class PlaylistsModuleHandler @Inject constructor(
     }
 
     override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
-        val element = JsonParser.parseString(payload)
-        if (element.isJsonArray) {
-            restoreLegacyPreferenceEntries(payload)
-            return@withContext
-        }
-
-        val parsed = runCatching {
-            gson.fromJson(payload, PlaylistsBackupPayload::class.java)
-        }.getOrNull() ?: PlaylistsBackupPayload()
-
-        val backupPlaylists = parsed.playlists.orEmpty()
-        val songMetadata = parsed.songMetadata
-        val coverImages = parsed.coverImages
-
-        // Resolve song IDs against the current device library
-        val resolutionResult = if (songMetadata != null && songMetadata.isNotEmpty()) {
-            resolvePlaylists(backupPlaylists, songMetadata)
-        } else {
-            PlaylistsResolutionResult(backupPlaylists, 0)
-        }
-        val resolvedPlaylists = resolutionResult.playlists
-        val unresolvedCount = resolutionResult.unresolvedCount
-
-        // Save pending restore payload if there are unresolved songs
-        val pendingFile = File(context.filesDir, "pending_playlists_restore.json")
-        if (unresolvedCount > 0) {
-            try {
-                pendingFile.writeText(payload)
-                Log.i(TAG, "Saved pending playlist restore file: ${pendingFile.absolutePath}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to save pending playlist restore file", e)
+        pendingResolutionMutex.withLock {
+            val element = JsonParser.parseString(payload)
+            if (element.isJsonArray) {
+                restoreLegacyPreferenceEntries(payload)
+                return@withContext
             }
-        } else {
-            if (pendingFile.exists()) {
-                pendingFile.delete()
+
+            val parsed = runCatching {
+                gson.fromJson(payload, PlaylistsBackupPayload::class.java)
+            }.getOrNull() ?: PlaylistsBackupPayload()
+
+            val backupPlaylists = parsed.playlists.orEmpty()
+            val songMetadata = parsed.songMetadata
+            val coverImages = parsed.coverImages
+
+            // Resolve song IDs against the current device library
+            val resolutionResult = if (songMetadata != null && songMetadata.isNotEmpty()) {
+                resolvePlaylists(backupPlaylists, songMetadata)
+            } else {
+                PlaylistsResolutionResult(
+                    playlists = backupPlaylists,
+                    unresolvedCount = 0,
+                    unresolvedPlaylists = emptyList(),
+                    unresolvedMetadata = emptyMap()
+                )
             }
-        }
+            val resolvedPlaylists = resolutionResult.playlists
+            val unresolvedCount = resolutionResult.unresolvedCount
 
-        // Restore cover images and update playlist URIs
-        val finalPlaylists = if (coverImages != null && coverImages.isNotEmpty()) {
-            restoreCoverImages(resolvedPlaylists, coverImages)
-        } else {
-            resolvedPlaylists
-        }
+            // Save pending restore payload if there are unresolved songs (only still-unresolved IDs)
+            val pendingFile = File(context.filesDir, "pending_playlists_restore.json")
+            if (unresolvedCount > 0) {
+                try {
+                    val pendingPayload = PlaylistsBackupPayload(
+                        playlists = resolutionResult.unresolvedPlaylists,
+                        songMetadata = resolutionResult.unresolvedMetadata.ifEmpty { null }
+                    )
+                    pendingFile.writeText(gson.toJson(pendingPayload))
+                    Log.i(TAG, "Saved pending playlist restore file: ${pendingFile.absolutePath}")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to save pending playlist restore file", e)
+                }
+            } else {
+                if (pendingFile.exists()) {
+                    pendingFile.delete()
+                }
+            }
 
-        playlistPreferencesRepository.replaceAllPlaylists(finalPlaylists)
-        playlistPreferencesRepository.setPlaylistSongOrderModes(parsed.playlistSongOrderModes.orEmpty())
-        playlistPreferencesRepository.setPlaylistsSortOption(
-            parsed.playlistsSortOption ?: SortOption.PlaylistNameAZ.storageKey
-        )
-        userPreferencesRepository.clearLegacyUserPlaylists()
+            // Restore cover images and update playlist URIs
+            val finalPlaylists = if (coverImages != null && coverImages.isNotEmpty()) {
+                restoreCoverImages(resolvedPlaylists, coverImages)
+            } else {
+                resolvedPlaylists
+            }
+
+            playlistPreferencesRepository.replaceAllPlaylists(finalPlaylists)
+            playlistPreferencesRepository.setPlaylistSongOrderModes(parsed.playlistSongOrderModes.orEmpty())
+            playlistPreferencesRepository.setPlaylistsSortOption(
+                parsed.playlistsSortOption ?: SortOption.PlaylistNameAZ.storageKey
+            )
+            userPreferencesRepository.clearLegacyUserPlaylists()
+        }
     }
 
     override suspend fun rollback(snapshot: String) = restore(snapshot)
@@ -328,20 +353,40 @@ class PlaylistsModuleHandler @Inject constructor(
             Log.w(TAG, "Playlist restore: $resolvedCount/$totalSongs songs resolved, $unresolvedCount unresolved")
         }
 
-        // Apply resolution to playlists, dropping unresolved songs
+        // Apply resolution to playlists, tracking unresolved IDs separately for deferred resolution
+        val unresolvedPlaylists = mutableListOf<Playlist>()
+        val unresolvedMetadata = mutableMapOf<String, SongMetadataEntry>()
         val resolvedPlaylists = playlists.map { playlist ->
-            val resolvedSongIds = playlist.songIds.mapNotNull { songId ->
-                resolutionCache[songId]
+            val resolvedSongIds = mutableListOf<String>()
+            val unresolvedSongIds = mutableListOf<String>()
+            playlist.songIds.forEach { songId ->
+                val resolved = resolutionCache[songId]
+                if (resolved != null) {
+                    resolvedSongIds.add(resolved)
+                } else {
+                    unresolvedSongIds.add(songId)
+                    songMetadata[songId]?.let { meta -> unresolvedMetadata[songId] = meta }
+                }
+            }
+            if (unresolvedSongIds.isNotEmpty()) {
+                unresolvedPlaylists.add(playlist.copy(songIds = unresolvedSongIds))
             }
             playlist.copy(songIds = resolvedSongIds)
         }
 
-        return PlaylistsResolutionResult(resolvedPlaylists, unresolvedCount)
+        return PlaylistsResolutionResult(
+            playlists = resolvedPlaylists,
+            unresolvedCount = unresolvedCount,
+            unresolvedPlaylists = unresolvedPlaylists,
+            unresolvedMetadata = unresolvedMetadata
+        )
     }
 
     private data class PlaylistsResolutionResult(
         val playlists: List<Playlist>,
-        val unresolvedCount: Int
+        val unresolvedCount: Int,
+        val unresolvedPlaylists: List<Playlist>,
+        val unresolvedMetadata: Map<String, SongMetadataEntry>
     )
 
     private fun resolveSongId(
@@ -412,14 +457,7 @@ class PlaylistsModuleHandler @Inject constructor(
         return text.trim().lowercase()
     }
 
-    private suspend fun buildCloudSongIdSet(): Set<String> {
-        val cloudIds = mutableSetOf<String>()
-        musicDao.getAllTelegramSongIds().mapTo(cloudIds) { it.toString() }
-        musicDao.getAllNeteaseSongIds().mapTo(cloudIds) { it.toString() }
-        musicDao.getAllGDriveSongIds().mapTo(cloudIds) { it.toString() }
-        musicDao.getAllQqMusicSongIds().mapTo(cloudIds) { it.toString() }
-        return cloudIds
-    }
+    internal suspend fun buildCloudSongIdSet(): Set<String> = emptySet()
 
     // ---- Legacy format ----
 

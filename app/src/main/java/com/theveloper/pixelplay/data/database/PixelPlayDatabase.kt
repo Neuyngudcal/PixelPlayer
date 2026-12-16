@@ -15,28 +15,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ArtistEntity::class,
         TransitionRuleEntity::class,
         SongArtistCrossRef::class,
-        TelegramSongEntity::class,
-        TelegramChannelEntity::class,
         SongEngagementEntity::class,
         FavoritesEntity::class,
         LyricsEntity::class,
-        NeteaseSongEntity::class,
-        NeteasePlaylistEntity::class,
-        GDriveSongEntity::class,
-        GDriveFolderEntity::class,
         PlaylistEntity::class,
         PlaylistSongEntity::class,
-        QqMusicSongEntity::class,
-        QqMusicPlaylistEntity::class,
-        NavidromeSongEntity::class,
-        NavidromePlaylistEntity::class,
-        TelegramTopicEntity::class,
-        JellyfinSongEntity::class,
-        JellyfinPlaylistEntity::class,
         AiCacheEntity::class,
         AiUsageEntity::class
     ],
-    version = 43,
+    version = 45,
     exportSchema = true
 )
 abstract class PixelPlayDatabase : RoomDatabase() {
@@ -44,16 +31,10 @@ abstract class PixelPlayDatabase : RoomDatabase() {
     abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun musicDao(): MusicDao
     abstract fun transitionDao(): TransitionDao
-    abstract fun telegramDao(): TelegramDao
     abstract fun engagementDao(): EngagementDao
     abstract fun favoritesDao(): FavoritesDao
     abstract fun lyricsDao(): LyricsDao
-    abstract fun neteaseDao(): NeteaseDao
-    abstract fun gdriveDao(): GDriveDao
     abstract fun localPlaylistDao(): LocalPlaylistDao
-    abstract fun qqmusicDao(): QqMusicDao
-    abstract fun navidromeDao(): NavidromeDao
-    abstract fun jellyfinDao(): JellyfinDao
     abstract fun aiCacheDao(): AiCacheDao
     abstract fun aiUsageDao(): AiUsageDao
 
@@ -928,6 +909,10 @@ abstract class PixelPlayDatabase : RoomDatabase() {
 
             db.execSQL("ALTER TABLE songs_new RENAME TO songs")
             createSongsEntityIndexes(db)
+            if (tableExists(db, "songs_fts")) {
+                installSongsSearchSyncTriggers(db)
+                rebuildSongsSearchIndex(db)
+            }
         }
 
         private fun createSongsEntityIndexes(db: SupportSQLiteDatabase) {
@@ -1542,6 +1527,353 @@ abstract class PixelPlayDatabase : RoomDatabase() {
                 createSongsSearchVirtualTable(db)
                 installSongsSearchSyncTriggers(db)
                 rebuildSongsSearchIndex(db)
+            }
+        }
+
+        val MIGRATION_43_44 = object : Migration(43, 44) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Shift Google Drive unified IDs from 6T/7T/8T to 15T/16T/17T (delta = -9T)
+                // so they no longer collide with QQ Music (which stays on 6T/7T/8T).
+                db.execSQL("DROP TABLE IF EXISTS temp_gdrive_song_id_map")
+                db.execSQL(
+                    """
+                        CREATE TEMP TABLE temp_gdrive_song_id_map (
+                            old_id INTEGER NOT NULL PRIMARY KEY,
+                            new_id INTEGER NOT NULL
+                        )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO temp_gdrive_song_id_map (old_id, new_id)
+                        SELECT id, id - 9000000000000
+                        FROM songs
+                        WHERE source_type = 3
+                          AND id BETWEEN -6999999999999 AND -6000000000000
+                    """.trimIndent()
+                )
+
+                // Copy all 8T artist rows referenced by GDrive songs, their 7T albums, or cross-refs
+                // into the 17T range before inserting shifted albums/songs/cross-refs.
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO artists (id, name, track_count, image_url, custom_image_uri)
+                        SELECT a.id - 9000000000000, a.name, a.track_count, a.image_url, a.custom_image_uri
+                        FROM artists a
+                        WHERE a.id BETWEEN -8999999999999 AND -8000000000000
+                          AND a.id IN (
+                              SELECT s.artist_id
+                              FROM songs s
+                              INNER JOIN temp_gdrive_song_id_map m ON m.old_id = s.id
+                              UNION
+                              SELECT al.artist_id
+                              FROM albums al
+                              INNER JOIN songs s ON s.album_id = al.id
+                              INNER JOIN temp_gdrive_song_id_map m ON m.old_id = s.id
+                              WHERE al.id BETWEEN -7999999999999 AND -7000000000000
+                              UNION
+                              SELECT cr.artist_id
+                              FROM song_artist_cross_ref cr
+                              INNER JOIN temp_gdrive_song_id_map m ON m.old_id = cr.song_id
+                          )
+                    """.trimIndent()
+                )
+
+                // Copy GDrive 7T albums into 16T, shifting their artist_id if in 8T.
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO albums (
+                            id, title, artist_name, artist_id, album_art_uri_string, song_count, date_added, year, album_artist
+                        )
+                        SELECT
+                            al.id - 9000000000000,
+                            al.title,
+                            al.artist_name,
+                            CASE
+                                WHEN al.artist_id BETWEEN -8999999999999 AND -8000000000000 THEN al.artist_id - 9000000000000
+                                ELSE al.artist_id
+                            END,
+                            al.album_art_uri_string,
+                            al.song_count,
+                            al.date_added,
+                            al.year,
+                            al.album_artist
+                        FROM albums al
+                        WHERE al.id BETWEEN -7999999999999 AND -7000000000000
+                          AND al.id IN (
+                              SELECT DISTINCT s.album_id
+                              FROM songs s
+                              INNER JOIN temp_gdrive_song_id_map m ON m.old_id = s.id
+                          )
+                    """.trimIndent()
+                )
+
+                // Insert shifted 15T song rows.
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO songs (
+                            id, title, artist_name, artist_id, album_artist, album_name, album_id,
+                            content_uri_string, album_art_uri_string, duration, genre, file_path,
+                            parent_directory_path, is_favorite, lyrics, track_number, disc_number,
+                            year, date_added, mime_type, bitrate, sample_rate, telegram_chat_id,
+                            telegram_file_id, artists_json, source_type
+                        )
+                        SELECT
+                            m.new_id,
+                            s.title,
+                            s.artist_name,
+                            CASE
+                                WHEN s.artist_id BETWEEN -8999999999999 AND -8000000000000 THEN s.artist_id - 9000000000000
+                                ELSE s.artist_id
+                            END,
+                            s.album_artist,
+                            s.album_name,
+                            CASE
+                                WHEN s.album_id BETWEEN -7999999999999 AND -7000000000000 THEN s.album_id - 9000000000000
+                                ELSE s.album_id
+                            END,
+                            s.content_uri_string,
+                            s.album_art_uri_string,
+                            s.duration,
+                            s.genre,
+                            s.file_path,
+                            s.parent_directory_path,
+                            s.is_favorite,
+                            s.lyrics,
+                            s.track_number,
+                            s.disc_number,
+                            s.year,
+                            s.date_added,
+                            s.mime_type,
+                            s.bitrate,
+                            s.sample_rate,
+                            s.telegram_chat_id,
+                            s.telegram_file_id,
+                            s.artists_json,
+                            s.source_type
+                        FROM songs s
+                        INNER JOIN temp_gdrive_song_id_map m ON m.old_id = s.id
+                    """.trimIndent()
+                )
+
+                // Copy song_artist_cross_ref rows to shifted song_id / artist_id.
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO song_artist_cross_ref (song_id, artist_id, is_primary)
+                        SELECT
+                            m.new_id,
+                            CASE
+                                WHEN cr.artist_id BETWEEN -8999999999999 AND -8000000000000 THEN cr.artist_id - 9000000000000
+                                ELSE cr.artist_id
+                            END,
+                            cr.is_primary
+                        FROM song_artist_cross_ref cr
+                        INNER JOIN temp_gdrive_song_id_map m ON m.old_id = cr.song_id
+                    """.trimIndent()
+                )
+
+                // Delete old 6T GDrive songs before mutating favorites so trg_favorites_delete_sync_song
+                // does not clear is_favorite on any active song row.
+                db.execSQL(
+                    """
+                        DELETE FROM songs
+                        WHERE id IN (SELECT old_id FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO favorites (songId, isFavorite, timestamp)
+                        SELECT m.new_id, f.isFavorite, f.timestamp
+                        FROM favorites f
+                        INNER JOIN temp_gdrive_song_id_map m ON m.old_id = f.songId
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM favorites
+                        WHERE songId IN (SELECT old_id FROM temp_gdrive_song_id_map)
+                          AND NOT EXISTS (SELECT 1 FROM songs WHERE songs.id = favorites.songId)
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO lyrics (songId, content, isSynced, source)
+                        SELECT m.new_id, l.content, l.isSynced, l.source
+                        FROM lyrics l
+                        INNER JOIN temp_gdrive_song_id_map m ON m.old_id = l.songId
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM lyrics
+                        WHERE songId IN (SELECT old_id FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO playlist_songs (playlist_id, song_id, sort_order)
+                        SELECT ps.playlist_id, CAST(m.new_id AS TEXT), ps.sort_order
+                        FROM playlist_songs ps
+                        INNER JOIN temp_gdrive_song_id_map m ON ps.song_id = CAST(m.old_id AS TEXT)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM playlist_songs
+                        WHERE song_id IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO song_engagements (song_id, play_count, total_play_duration_ms, last_played_timestamp)
+                        SELECT CAST(m.new_id AS TEXT), se.play_count, se.total_play_duration_ms, se.last_played_timestamp
+                        FROM song_engagements se
+                        INNER JOIN temp_gdrive_song_id_map m ON se.song_id = CAST(m.old_id AS TEXT)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM song_engagements
+                        WHERE song_id IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                        INSERT OR IGNORE INTO transition_rules (
+                            playlistId, fromTrackId, toTrackId, mode, durationMs, curveIn, curveOut
+                        )
+                        SELECT
+                            tr.playlistId,
+                            COALESCE(
+                                (SELECT CAST(m1.new_id AS TEXT) FROM temp_gdrive_song_id_map m1 WHERE CAST(m1.old_id AS TEXT) = tr.fromTrackId),
+                                tr.fromTrackId
+                            ),
+                            COALESCE(
+                                (SELECT CAST(m2.new_id AS TEXT) FROM temp_gdrive_song_id_map m2 WHERE CAST(m2.old_id AS TEXT) = tr.toTrackId),
+                                tr.toTrackId
+                            ),
+                            tr.mode,
+                            tr.durationMs,
+                            tr.curveIn,
+                            tr.curveOut
+                        FROM transition_rules tr
+                        WHERE tr.fromTrackId IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                           OR tr.toTrackId IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM transition_rules
+                        WHERE fromTrackId IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                           OR toTrackId IN (SELECT CAST(old_id AS TEXT) FROM temp_gdrive_song_id_map)
+                    """.trimIndent()
+                )
+
+                // Clean up orphaned 7T/8T albums and artists (QQ Music rows stay referenced).
+                db.execSQL(
+                    """
+                        DELETE FROM albums
+                        WHERE id BETWEEN -7999999999999 AND -7000000000000
+                          AND NOT EXISTS (SELECT 1 FROM songs WHERE songs.album_id = albums.id)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM artists
+                        WHERE id BETWEEN -8999999999999 AND -8000000000000
+                          AND NOT EXISTS (SELECT 1 FROM song_artist_cross_ref WHERE song_artist_cross_ref.artist_id = artists.id)
+                          AND NOT EXISTS (SELECT 1 FROM songs WHERE songs.artist_id = artists.id)
+                          AND NOT EXISTS (SELECT 1 FROM albums WHERE albums.artist_id = artists.id)
+                    """.trimIndent()
+                )
+
+                db.execSQL("DROP TABLE IF EXISTS temp_gdrive_song_id_map")
+
+                if (tableExists(db, "songs_fts")) {
+                    installSongsSearchSyncTriggers(db)
+                    rebuildSongsSearchIndex(db)
+                }
+            }
+        }
+
+        val MIGRATION_44_45 = object : Migration(44, 45) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val cloudTables = listOf(
+                    "telegram_songs",
+                    "telegram_channels",
+                    "telegram_topics",
+                    "netease_songs",
+                    "netease_playlists",
+                    "gdrive_songs",
+                    "gdrive_folders",
+                    "qqmusic_songs",
+                    "qqmusic_playlists",
+                    "navidrome_songs",
+                    "navidrome_playlists",
+                    "jellyfin_songs",
+                    "jellyfin_playlists"
+                )
+                cloudTables.forEach { table ->
+                    db.execSQL("DROP TABLE IF EXISTS $table")
+                }
+
+                // Remove legacy cloud songs and cascade-clean orphaned relational rows.
+                db.execSQL("DELETE FROM songs WHERE source_type != 0 OR id < 0")
+                db.execSQL(
+                    """
+                        DELETE FROM favorites
+                        WHERE NOT EXISTS (SELECT 1 FROM songs WHERE songs.id = favorites.songId)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM lyrics
+                        WHERE NOT EXISTS (SELECT 1 FROM songs WHERE songs.id = lyrics.songId)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM playlist_songs
+                        WHERE NOT EXISTS (SELECT 1 FROM songs WHERE CAST(songs.id AS TEXT) = playlist_songs.song_id)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM song_engagements
+                        WHERE NOT EXISTS (SELECT 1 FROM songs WHERE CAST(songs.id AS TEXT) = song_engagements.song_id)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM transition_rules
+                        WHERE (fromTrackId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM songs WHERE CAST(songs.id AS TEXT) = transition_rules.fromTrackId))
+                           OR (toTrackId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM songs WHERE CAST(songs.id AS TEXT) = transition_rules.toTrackId))
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM albums
+                        WHERE NOT EXISTS (SELECT 1 FROM songs WHERE songs.album_id = albums.id)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                        DELETE FROM artists
+                        WHERE NOT EXISTS (SELECT 1 FROM song_artist_cross_ref WHERE song_artist_cross_ref.artist_id = artists.id)
+                          AND NOT EXISTS (SELECT 1 FROM songs WHERE songs.artist_id = artists.id)
+                          AND NOT EXISTS (SELECT 1 FROM albums WHERE albums.artist_id = artists.id)
+                    """.trimIndent()
+                )
+
+                if (tableExists(db, "songs_fts")) {
+                    installSongsSearchSyncTriggers(db)
+                    rebuildSongsSearchIndex(db)
+                }
             }
         }
 

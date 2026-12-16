@@ -20,7 +20,6 @@ import com.theveloper.pixelplay.PixelPlayApplication
 import com.theveloper.pixelplay.data.database.AlbumArtThemeDao
 import com.theveloper.pixelplay.data.database.EngagementDao
 import com.theveloper.pixelplay.data.database.FavoritesDao
-import com.theveloper.pixelplay.data.database.GDriveDao
 import com.theveloper.pixelplay.data.database.LyricsDao
 import com.theveloper.pixelplay.data.database.AiCacheDao
 import com.theveloper.pixelplay.data.database.AiUsageDao
@@ -34,7 +33,6 @@ import com.theveloper.pixelplay.data.preferences.PlaylistPreferencesRepository
 import com.theveloper.pixelplay.data.preferences.dataStore
 import com.theveloper.pixelplay.data.media.SongMetadataEditor
 import com.theveloper.pixelplay.data.network.deezer.DeezerApiService
-import com.theveloper.pixelplay.data.network.netease.NeteaseApiService
 import com.theveloper.pixelplay.data.network.lyrics.LrcLibApiService
 import com.theveloper.pixelplay.data.repository.ArtistImageRepository
 import com.theveloper.pixelplay.data.repository.LyricsRepository
@@ -46,6 +44,7 @@ import com.theveloper.pixelplay.data.repository.SongRepository
 import com.theveloper.pixelplay.data.repository.TransitionRepository
 import com.theveloper.pixelplay.data.repository.TransitionRepositoryImpl
 import com.theveloper.pixelplay.data.repository.FolderTreeBuilder
+import com.theveloper.pixelplay.data.stream.CloudStreamSecurity
 import dagger.Module
 import dagger.Provides
 import dagger.Lazy
@@ -166,7 +165,9 @@ object AppModule {
             PixelPlayDatabase.MIGRATION_39_40,
             PixelPlayDatabase.MIGRATION_40_41,
             PixelPlayDatabase.MIGRATION_41_42,
-            PixelPlayDatabase.MIGRATION_42_43
+            PixelPlayDatabase.MIGRATION_42_43,
+            PixelPlayDatabase.MIGRATION_43_44,
+            PixelPlayDatabase.MIGRATION_44_45
         )
             .addCallback(PixelPlayDatabase.createRuntimeArtifactsCallback())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
@@ -225,28 +226,10 @@ object AppModule {
 
     @Singleton
     @Provides
-    fun provideGDriveDao(database: PixelPlayDatabase): GDriveDao {
-        return database.gdriveDao()
-    }
-
-    @Singleton
-    @Provides
     fun provideLocalPlaylistDao(database: PixelPlayDatabase): LocalPlaylistDao {
         return database.localPlaylistDao()
     }
 
-    @Singleton
-    @Provides
-    fun provideQqMusicDao(database: PixelPlayDatabase): com.theveloper.pixelplay.data.database.QqMusicDao {
-        return database.qqmusicDao()
-    }
-
-    @Singleton
-    @Provides
-    fun provideNavidromeDao(database: PixelPlayDatabase): com.theveloper.pixelplay.data.database.NavidromeDao {
-        return database.navidromeDao()
-    }
-    
     @Singleton
     @Provides
     fun provideAiCacheDao(database: PixelPlayDatabase): AiCacheDao {
@@ -258,34 +241,13 @@ object AppModule {
         return database.aiUsageDao()
     }
 
-    @Singleton
-    @Provides
-    fun provideJellyfinDao(database: PixelPlayDatabase): com.theveloper.pixelplay.data.database.JellyfinDao {
-        return database.jellyfinDao()
-    }
-
     @Provides
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context
     ): ImageLoader {
-        // Add interceptor for QQ Music images
         val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val url = request.url.toString()
-
-                // Add Referer header for QQ Music images
-                val newRequest = if (url.contains("y.qq.com")) {
-                    request.newBuilder()
-                        .header("Referer", "https://y.qq.com/")
-                        .build()
-                } else {
-                    request
-                }
-
-                chain.proceed(newRequest)
-            }
+            .addNetworkInterceptor(buildLanOnlyCleartextInterceptor())
             .build()
 
         return ImageLoader.Builder(context)
@@ -320,19 +282,13 @@ object AppModule {
         @ApplicationContext context: Context,
         lrcLibApiService: LrcLibApiService,
         lyricsDao: LyricsDao,
-        okHttpClient: OkHttpClient,
-        neteaseRepository: Lazy<com.theveloper.pixelplay.data.netease.NeteaseRepository>,
-        jellyfinRepository: Lazy<com.theveloper.pixelplay.data.jellyfin.JellyfinRepository>,
-        navidromeRepository: Lazy<com.theveloper.pixelplay.data.navidrome.NavidromeRepository>
+        okHttpClient: OkHttpClient
     ): LyricsRepository {
         return LyricsRepositoryImpl(
             context = context,
             lrcLibApiService = lrcLibApiService,
             lyricsDao = lyricsDao,
-            okHttpClient = okHttpClient,
-            neteaseRepository = neteaseRepository,
-            jellyfinRepository = jellyfinRepository,
-            navidromeRepository = navidromeRepository
+            okHttpClient = okHttpClient
         )
     }
 
@@ -354,18 +310,6 @@ object AppModule {
         )
     }
 
-    @Singleton
-    @Provides
-    fun provideTelegramDao(database: PixelPlayDatabase): com.theveloper.pixelplay.data.database.TelegramDao {
-        return database.telegramDao()
-    }
-
-    @Singleton
-    @Provides
-    fun provideNeteaseDao(database: PixelPlayDatabase): com.theveloper.pixelplay.data.database.NeteaseDao {
-        return database.neteaseDao()
-    }
-
     @Provides
     @Singleton
     fun provideFolderTreeBuilder(): FolderTreeBuilder {
@@ -381,9 +325,6 @@ object AppModule {
         searchHistoryDao: SearchHistoryDao,
         musicDao: MusicDao,
         lyricsRepository: LyricsRepository,
-        telegramDao: com.theveloper.pixelplay.data.database.TelegramDao,
-        telegramCacheManager: Lazy<com.theveloper.pixelplay.data.telegram.TelegramCacheManager>,
-        telegramRepository: Lazy<com.theveloper.pixelplay.data.telegram.TelegramRepository>,
         songRepository: SongRepository,
         favoritesDao: FavoritesDao,
         artistImageRepository: ArtistImageRepository,
@@ -396,9 +337,6 @@ object AppModule {
             searchHistoryDao = searchHistoryDao,
             musicDao = musicDao,
             lyricsRepository = lyricsRepository,
-            telegramDao = telegramDao,
-            telegramCacheManagerProvider = telegramCacheManager,
-            telegramRepositoryProvider = telegramRepository,
             songRepository = songRepository,
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
@@ -420,16 +358,18 @@ object AppModule {
     fun provideSongMetadataEditor(
         @ApplicationContext context: Context,
         musicDao: MusicDao,
-        telegramDao: com.theveloper.pixelplay.data.database.TelegramDao,
         userPreferencesRepository: UserPreferencesRepository
     ): SongMetadataEditor {
-        return SongMetadataEditor(context, musicDao, telegramDao, userPreferencesRepository)
+        return SongMetadataEditor(context, musicDao, userPreferencesRepository)
     }
 
     /**
      * Provee una instancia singleton de OkHttpClient con logging e interceptor de User-Agent.
      * Retry logic with backoff is handled in coroutine-based callers.
      */
+    private fun buildLanOnlyCleartextInterceptor(): okhttp3.Interceptor =
+        CloudStreamSecurity.createLanOnlyCleartextInterceptor()
+
     private fun buildLoggingInterceptor(): HttpLoggingInterceptor? {
         if (!BuildConfig.DEBUG) return null
         return HttpLoggingInterceptor().apply {
@@ -473,6 +413,7 @@ object AppModule {
                 chain.proceed(requestWithUserAgent)
             }
             .apply { buildLoggingInterceptor()?.let(::addInterceptor) }
+            .addNetworkInterceptor(buildLanOnlyCleartextInterceptor())
             .build()
     }
 
@@ -515,6 +456,7 @@ object AppModule {
                 chain.proceed(requestWithHeaders)
             }
             .apply { buildLoggingInterceptor()?.let(::addInterceptor) }
+            .addNetworkInterceptor(buildLanOnlyCleartextInterceptor())
             .build()
     }
 

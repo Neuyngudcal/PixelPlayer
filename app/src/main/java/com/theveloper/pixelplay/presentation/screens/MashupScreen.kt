@@ -239,11 +239,11 @@ private fun DeckUi(
                     horizontalArrangement = Arrangement.SpaceAround,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedButton(onClick = { onNudge(-100) }, enabled = deckState.song != null) { Text("<<", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    OutlinedButton(onClick = { onNudge(-100) }, enabled = deckState.song != null) { Text(stringResource(R.string.mashup_nudge_back_symbol), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     IconButton(onClick = onPlayPause, enabled = deckState.song != null, modifier = Modifier.size(56.dp)) {
                         Icon(painter = painterResource(if (deckState.isPlaying) R.drawable.rounded_pause_24 else R.drawable.rounded_play_arrow_24), contentDescription = stringResource(R.string.mashup_cd_play_pause), modifier = Modifier.fillMaxSize())
                     }
-                    OutlinedButton(onClick = { onNudge(100) }, enabled = deckState.song != null) { Text(">>", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    OutlinedButton(onClick = { onNudge(100) }, enabled = deckState.song != null) { Text(stringResource(R.string.mashup_nudge_forward_symbol), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
 
                 Column(modifier = Modifier.padding(top = 8.dp)) {

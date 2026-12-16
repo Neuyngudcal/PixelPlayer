@@ -3,9 +3,11 @@ package com.theveloper.pixelplay.utils
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.theveloper.pixelplay.data.model.Song
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -60,6 +62,7 @@ object ZipShareHelper {
             val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val zipFile = File(zipDir, "PixelPlay_Songs_$timestamp.zip")
             
+            var addedEntries = 0
             // Create ZIP file
             ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zipOut ->
                 val totalSongs = songs.size
@@ -91,9 +94,11 @@ object ZipShareHelper {
                                 }
                                 
                                 zipOut.closeEntry()
+                                addedEntries++
                             }
                         }
                     } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                         Timber.w(e, "Failed to add song to ZIP: ${song.title}")
                         // Continue with other songs
                     }
@@ -101,6 +106,13 @@ object ZipShareHelper {
                     // Report progress
                     onProgress?.invoke((index + 1).toFloat() / totalSongs)
                 }
+            }
+
+            if (addedEntries == 0) {
+                runCatching { zipFile.delete() }
+                return@withContext Result.failure(
+                    IllegalStateException("No songs could be added to ZIP archive")
+                )
             }
             
             // Get shareable URI via FileProvider
@@ -112,11 +124,12 @@ object ZipShareHelper {
             
             // Share the ZIP file
             withContext(Dispatchers.Main) {
-                shareZipFile(context, zipUri, songs.size)
+                shareZipFile(context, zipUri, addedEntries)
             }
             
             Result.success(Unit)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.e(e, "Failed to create ZIP archive")
             Result.failure(e)
         }
@@ -128,7 +141,7 @@ object ZipShareHelper {
      *
      * @param context Application context
      * @param songs List of songs to calculate size for
-     * @return Total size in bytes, or -1 if calculation fails
+     * @return Total size in bytes
      */
     suspend fun calculateTotalSize(
         context: Context,
@@ -136,16 +149,52 @@ object ZipShareHelper {
     ): Long = withContext(Dispatchers.IO) {
         var totalSize = 0L
         songs.forEach { song ->
-            try {
-                val songUri = song.contentUriString.toUri()
-                context.contentResolver.openInputStream(songUri)?.use { inputStream ->
-                    totalSize += inputStream.available().toLong()
-                }
-            } catch (e: Exception) {
-                // Ignore and continue
-            }
+            totalSize += resolveSongFileSize(context, song)
         }
         totalSize
+    }
+
+    internal fun resolveSongFileSize(context: Context, song: Song): Long {
+        val songUri = runCatching { song.contentUriString.toUri() }.getOrNull()
+        if (songUri != null) {
+            if (songUri.scheme.equals("file", ignoreCase = true)) {
+                songUri.path?.let(::File)?.takeIf { it.isFile }?.length()?.let { return it }
+            }
+            val queriedSize = runCatching {
+                context.contentResolver.query(
+                    songUri,
+                    arrayOf(OpenableColumns.SIZE),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeColumn >= 0 && cursor.moveToFirst() && !cursor.isNull(sizeColumn)) {
+                        cursor.getLong(sizeColumn).takeIf { it > 0L }
+                    } else {
+                        null
+                    }
+                }
+            }.getOrNull()
+            if (queriedSize != null) {
+                return queriedSize
+            }
+
+            val afdSize = runCatching {
+                context.contentResolver.openAssetFileDescriptor(songUri, "r")?.use { afd ->
+                    afd.length.takeIf { it > 0L } ?: afd.declaredLength.takeIf { it > 0L }
+                }
+            }.getOrNull()
+            if (afdSize != null) {
+                return afdSize
+            }
+        }
+
+        val pathFile = song.path.takeIf { it.isNotBlank() }?.let(::File)
+        if (pathFile != null && pathFile.isFile) {
+            return pathFile.length()
+        }
+        return 0L
     }
     
     /**

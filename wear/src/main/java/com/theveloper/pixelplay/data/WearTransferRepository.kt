@@ -13,6 +13,7 @@ import com.theveloper.pixelplay.shared.WearLibraryState
 import com.theveloper.pixelplay.shared.WearTransferMetadata
 import com.theveloper.pixelplay.shared.WearTransferProgress
 import com.theveloper.pixelplay.shared.WearTransferRequest
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,10 +23,13 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -67,7 +71,7 @@ data class TransferState(
  * 5. Progress updates arrive via [onProgressReceived] during streaming
  */
 @Singleton
-class WearTransferRepository @Inject constructor(
+class WearTransferRepository internal constructor(
     private val application: Application,
     private val localSongDao: LocalSongDao,
     private val channelClient: ChannelClient,
@@ -76,8 +80,31 @@ class WearTransferRepository @Inject constructor(
     private val localPlayerRepository: WearLocalPlayerRepository,
     private val stateRepository: WearStateRepository,
     private val playbackController: WearPlaybackController,
+    ioDispatcher: CoroutineDispatcher,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    constructor(
+        application: Application,
+        localSongDao: LocalSongDao,
+        channelClient: ChannelClient,
+        messageClient: MessageClient,
+        nodeClient: NodeClient,
+        localPlayerRepository: WearLocalPlayerRepository,
+        stateRepository: WearStateRepository,
+        playbackController: WearPlaybackController,
+    ) : this(
+        application = application,
+        localSongDao = localSongDao,
+        channelClient = channelClient,
+        messageClient = messageClient,
+        nodeClient = nodeClient,
+        localPlayerRepository = localPlayerRepository,
+        stateRepository = stateRepository,
+        playbackController = playbackController,
+        ioDispatcher = Dispatchers.IO,
+    )
+
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Observable map of active transfers: requestId -> TransferState */
@@ -102,6 +129,9 @@ class WearTransferRepository @Inject constructor(
             }
             emit(validSongs)
         }
+        .flowOn(ioDispatcher)
+        .distinctUntilChanged()
+        .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     /** Set of song IDs that are already downloaded and still valid on disk */
     val downloadedSongIds: Flow<Set<String>> = localSongs
@@ -331,6 +361,7 @@ class WearTransferRepository @Inject constructor(
             metadata.transferMode == WearTransferRequest.MODE_SAVE_TO_LIBRARY &&
             existingSong?.hasPlayableLocalFile() == true
         ) {
+            rememberCancelledRequest(metadata.requestId)
             notifyPhoneTransferFailure(
                 targetNodeId = sourceNodeId,
                 requestId = metadata.requestId,
@@ -388,8 +419,22 @@ class WearTransferRepository @Inject constructor(
             progress.status
         }
 
+        var ignoredTerminalOrLate = false
         _activeTransfers.update { map ->
-            val current = map[progress.requestId] ?: TransferState(
+            val current = map[progress.requestId]
+            if (current == null && normalizedStatus == WearTransferProgress.STATUS_COMPLETED) {
+                ignoredTerminalOrLate = true
+                return@update map
+            }
+            if (current != null && (
+                    current.status == WearTransferProgress.STATUS_FAILED ||
+                        current.status == WearTransferProgress.STATUS_CANCELLED
+                )
+            ) {
+                ignoredTerminalOrLate = true
+                return@update map
+            }
+            val base = current ?: TransferState(
                 requestId = progress.requestId,
                 songId = progress.songId,
                 songTitle = pendingMetadata[progress.requestId]?.title.orEmpty(),
@@ -397,12 +442,15 @@ class WearTransferRepository @Inject constructor(
                 totalBytes = 0L,
                 status = normalizedStatus,
             )
-            map + (progress.requestId to current.copy(
-                bytesTransferred = maxOf(current.bytesTransferred, progress.bytesTransferred),
-                totalBytes = maxOf(current.totalBytes, progress.totalBytes),
+            map + (progress.requestId to base.copy(
+                bytesTransferred = maxOf(base.bytesTransferred, progress.bytesTransferred),
+                totalBytes = maxOf(base.totalBytes, progress.totalBytes),
                 status = normalizedStatus,
                 error = progress.error,
             ))
+        }
+        if (ignoredTerminalOrLate) {
+            return
         }
 
         if (normalizedStatus == WearTransferProgress.STATUS_FAILED) {

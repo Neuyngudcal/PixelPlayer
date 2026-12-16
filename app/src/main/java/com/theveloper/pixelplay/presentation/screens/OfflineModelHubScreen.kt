@@ -77,11 +77,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.ai.offline.AiCoreAvailabilityStatus
 import com.theveloper.pixelplay.data.ai.offline.AiCoreModelInfo
 import com.theveloper.pixelplay.data.ai.offline.CustomImportState
@@ -248,11 +250,11 @@ fun OfflineModelHubScreen(
                 )
             }
 
-            // 2. [DANH SÁCH MÔ HÌNH ĐỀ XUẤT]
+            // 2. [RECOMMENDED MODELS]
             item(key = "recommended_header") {
                 SectionHeaderTitle(
-                    title = "DANH SÁCH MÔ HÌNH ĐỀ XUẤT",
-                    subtitle = "Tải trực tiếp vào bộ nhớ ứng dụng, hỗ trợ Tạm dừng / Tiếp tục."
+                    title = stringResource(R.string.offline_hub_recommended_title),
+                    subtitle = stringResource(R.string.offline_hub_recommended_subtitle)
                 )
             }
 
@@ -273,11 +275,11 @@ fun OfflineModelHubScreen(
                 )
             }
 
-            // 3. [TÙY CHỌN RIÊNG - SAF CUSTOM FILE PICKER]
+            // 3. [CUSTOM GGUF PICKER]
             item(key = "custom_header") {
                 SectionHeaderTitle(
-                    title = "TÙY CHỌN RIÊNG (.GGUF TỰ CHỌN)",
-                    subtitle = "Chọn file .gguf bất kỳ từ bộ nhớ máy qua SAF."
+                    title = stringResource(R.string.offline_hub_custom_title),
+                    subtitle = stringResource(R.string.offline_hub_custom_subtitle)
                 )
             }
 
@@ -327,7 +329,7 @@ fun OfflineModelHubScreen(
 
         if (!embeddedInPane) {
             CollapsibleCommonTopBar(
-                title = "Quản lý Mô hình AI Offline",
+                title = stringResource(R.string.offline_hub_screen_title),
                 collapseFraction = collapseFraction,
                 headerHeight = currentTopBarHeightDp,
                 onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
@@ -376,12 +378,16 @@ private fun AndroidAiCoreStatusCard(
         AiCoreAvailabilityStatus.ERROR -> MaterialTheme.colorScheme.onErrorContainer
     }
     val badgeLabel = when (info.availability) {
-        AiCoreAvailabilityStatus.AVAILABLE -> if (isActiveProvider) "Đang kích hoạt (NPU)" else "Hỗ trợ AICore (Sẵn sàng)"
-        AiCoreAvailabilityStatus.DOWNLOADABLE -> "Hỗ trợ NPU • Chưa tải"
-        AiCoreAvailabilityStatus.DOWNLOADING -> "Đang tải Gemini Nano"
-        AiCoreAvailabilityStatus.CHECKING -> "Đang kiểm tra..."
-        AiCoreAvailabilityStatus.UNAVAILABLE -> "Không hỗ trợ"
-        AiCoreAvailabilityStatus.ERROR -> "Lỗi kiểm tra"
+        AiCoreAvailabilityStatus.AVAILABLE -> if (isActiveProvider) {
+            stringResource(R.string.offline_hub_aicore_badge_active)
+        } else {
+            stringResource(R.string.offline_hub_aicore_badge_ready)
+        }
+        AiCoreAvailabilityStatus.DOWNLOADABLE -> stringResource(R.string.offline_hub_aicore_badge_downloadable)
+        AiCoreAvailabilityStatus.DOWNLOADING -> stringResource(R.string.offline_hub_aicore_badge_downloading)
+        AiCoreAvailabilityStatus.CHECKING -> stringResource(R.string.offline_hub_aicore_badge_checking)
+        AiCoreAvailabilityStatus.UNAVAILABLE -> stringResource(R.string.offline_hub_aicore_badge_unavailable)
+        AiCoreAvailabilityStatus.ERROR -> stringResource(R.string.offline_hub_aicore_badge_error)
     }
 
     Surface(
@@ -410,7 +416,7 @@ private fun AndroidAiCoreStatusCard(
                     )
                     Column {
                         Text(
-                            text = "ANDROID AICORE (GEMINI NANO NPU)",
+                            text = stringResource(R.string.offline_hub_aicore_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = contentColor
@@ -432,7 +438,7 @@ private fun AndroidAiCoreStatusCard(
                     IconButton(onClick = onCheckSupport, modifier = Modifier.size(32.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "Kiểm tra lại hỗ trợ AICore",
+                            contentDescription = stringResource(R.string.offline_hub_aicore_cd_recheck),
                             tint = contentColor
                         )
                     }
@@ -485,53 +491,65 @@ private fun AndroidAiCoreStatusCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "THÔNG TIN MODEL AICORE ĐANG CHẠY",
+                        text = stringResource(R.string.offline_hub_aicore_info_header),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     AiCoreInfoRow(
-                        label = "Model Base (AICore)",
+                        label = stringResource(R.string.offline_hub_aicore_label_base_model),
                         value = info.baseModelName.ifBlank {
-                            if (info.isSupportedOnDevice) "Chưa đọc (Bấm 'Nạp NPU & Xem Model')" else "Không có trên thiết bị"
+                            if (info.isSupportedOnDevice) {
+                                stringResource(R.string.offline_hub_aicore_base_unread)
+                            } else {
+                                stringResource(R.string.offline_hub_aicore_base_unavailable)
+                            }
                         }
                     )
                     AiCoreInfoRow(
-                        label = "Dịch vụ hệ thống",
+                        label = stringResource(R.string.offline_hub_aicore_label_system_service),
                         value = if (info.isSystemServiceInstalled) {
-                            "${info.aicorePackageVersion} (com.google.android.aicore)"
+                            stringResource(R.string.offline_hub_aicore_service_installed_fmt, info.aicorePackageVersion)
                         } else {
-                            "Chưa cài com.google.android.aicore"
+                            stringResource(R.string.offline_hub_aicore_service_not_installed)
                         }
                     )
                     AiCoreInfoRow(
-                        label = "Trạng thái NPU Runtime",
+                        label = stringResource(R.string.offline_hub_aicore_label_npu_status),
                         value = when {
-                            info.isWarmedUpInNpu -> "Đã nạp sẵn trong NPU (Warmup • 0 MB RAM app)"
-                            info.availability == AiCoreAvailabilityStatus.AVAILABLE -> "Sẵn sàng (Tự nạp NPU khi chạy • 0 MB RAM app)"
-                            else -> "Không khả dụng"
+                            info.isWarmedUpInNpu -> stringResource(R.string.offline_hub_aicore_npu_warmed)
+                            info.availability == AiCoreAvailabilityStatus.AVAILABLE -> stringResource(R.string.offline_hub_aicore_npu_ready)
+                            else -> stringResource(R.string.offline_hub_aicore_npu_unavailable)
                         }
                     )
                     if (info.tokenLimit > 0) {
                         AiCoreInfoRow(
-                            label = "Context & System Prompt",
-                            value = "${info.tokenLimit} tokens • System Prompt: ${if (info.supportsSystemPrompt) "Hỗ trợ" else "Ghép chuỗi"}"
+                            label = stringResource(R.string.offline_hub_aicore_label_context_prompt),
+                            value = stringResource(
+                                R.string.offline_hub_aicore_context_value_fmt,
+                                info.tokenLimit,
+                                if (info.supportsSystemPrompt) {
+                                    stringResource(R.string.offline_hub_aicore_sys_prompt_supported)
+                                } else {
+                                    stringResource(R.string.offline_hub_aicore_sys_prompt_concat)
+                                }
+                            )
                         )
                     }
                     if (info.supportedFeatures.isNotEmpty()) {
                         AiCoreInfoRow(
-                            label = "Tính năng NPU hỗ trợ",
+                            label = stringResource(R.string.offline_hub_aicore_label_features),
                             value = info.supportedFeatures.joinToString(", ")
                         )
                     }
                     if (info.lastInferenceDurationMs > 0L) {
                         AiCoreInfoRow(
-                            label = "Lần chạy NPU gần nhất",
-                            value = "${info.lastInferenceDurationMs} ms"
+                            label = stringResource(R.string.offline_hub_aicore_label_last_run),
+                            value = stringResource(R.string.offline_hub_aicore_last_run_ms_fmt, info.lastInferenceDurationMs)
                         )
                     }
                     AiCoreInfoRow(
-                        label = "Thiết bị / SoC",
+                        label = stringResource(R.string.offline_hub_aicore_label_device_soc),
                         value = "${info.deviceModel} • ${info.socHardware} • ${info.androidVersion}"
                     )
                 }
@@ -553,7 +571,7 @@ private fun AndroidAiCoreStatusCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Kiểm tra NPU")
+                    Text(stringResource(R.string.offline_hub_aicore_action_check_npu))
                 }
 
                 when (info.availability) {
@@ -569,7 +587,7 @@ private fun AndroidAiCoreStatusCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Nạp & Xem Model")
+                            Text(stringResource(R.string.offline_hub_aicore_action_warmup))
                         }
                     }
                     AiCoreAvailabilityStatus.DOWNLOADABLE -> {
@@ -584,7 +602,7 @@ private fun AndroidAiCoreStatusCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Tải Gemini Nano")
+                            Text(stringResource(R.string.offline_hub_aicore_action_download))
                         }
                     }
                     else -> Unit
@@ -605,9 +623,9 @@ private fun AndroidAiCoreStatusCard(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         if (isActiveProvider) {
-                            "Đang kích hoạt Android AICore (NPU)"
+                            stringResource(R.string.offline_hub_aicore_active_btn)
                         } else {
-                            "Chuyển sang dùng Android AICore (NPU)"
+                            stringResource(R.string.offline_hub_aicore_switch_btn)
                         }
                     )
                 }
@@ -711,7 +729,7 @@ private fun DeviceHardwareSummaryCard(
                         tint = contentColor
                     )
                     Text(
-                        text = "THIẾT BỊ CỦA BẠN",
+                        text = stringResource(R.string.offline_hub_device_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = contentColor
@@ -720,7 +738,7 @@ private fun DeviceHardwareSummaryCard(
                 IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Làm mới thông số",
+                        contentDescription = stringResource(R.string.offline_hub_device_cd_refresh),
                         tint = contentColor
                     )
                 }
@@ -731,22 +749,37 @@ private fun DeviceHardwareSummaryCard(
                 val availRamStr = String.format(Locale.US, "%.1f GB", snapshot.availableRamGb)
                 val archStr = if (snapshot.is64Bit) "64-bit (${snapshot.primaryAbi})" else "32-bit (${snapshot.primaryAbi})"
                 val freeRomStr = String.format(Locale.US, "%.1f GB", snapshot.freeStorageGb)
-                val statusLabel = if (snapshot.isGenerallyCapable) "Đủ điều kiện sử dụng" else "Không đạt chuẩn tối thiểu"
+                val statusLabel = if (snapshot.isGenerallyCapable) {
+                    stringResource(R.string.offline_hub_device_capable)
+                } else {
+                    stringResource(R.string.offline_hub_device_not_capable)
+                }
 
                 Text(
-                    text = "RAM: $totalRamStr (Khả dụng: $availRamStr)  |  CPU: ${snapshot.cpuCores} nhân $archStr",
+                    text = stringResource(
+                        R.string.offline_hub_device_ram_cpu_fmt,
+                        totalRamStr,
+                        availRamStr,
+                        snapshot.cpuCores,
+                        archStr
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor
                 )
                 Text(
-                    text = "Bộ nhớ trống: $freeRomStr ($statusLabel)  •  SoC: ${snapshot.socHardware}",
+                    text = stringResource(
+                        R.string.offline_hub_device_storage_soc_fmt,
+                        freeRomStr,
+                        statusLabel,
+                        snapshot.socHardware
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = contentColor.copy(alpha = 0.9f)
                 )
             } else {
                 Text(
-                    text = "Đang đọc thông số phần cứng thiết bị...",
+                    text = stringResource(R.string.offline_hub_device_reading_specs),
                     style = MaterialTheme.typography.bodyMedium,
                     color = contentColor
                 )
@@ -761,18 +794,18 @@ private fun DeviceHardwareSummaryCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Đang kích hoạt: $activeModelName",
+                            text = stringResource(R.string.offline_hub_device_active_model_fmt, activeModelName),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = contentColor
                         )
                         val speedHint = if (lastBenchmarkSpeed > 0f) {
-                            String.format(Locale.US, " • %.1f tokens/s", lastBenchmarkSpeed)
+                            stringResource(R.string.offline_hub_device_speed_suffix_fmt, lastBenchmarkSpeed)
                         } else ""
                         val ramStateText = if (isModelLoadedInRam) {
-                            "Đang nạp trong RAM (Auto-unload sau 3 phút nghỉ)"
+                            stringResource(R.string.offline_hub_device_ram_loaded)
                         } else {
-                            "Đã giải phóng khỏi RAM (Tiết kiệm pin & bộ nhớ)"
+                            stringResource(R.string.offline_hub_device_ram_unloaded)
                         }
                         Text(
                             text = "$ramStateText$speedHint",
@@ -788,7 +821,7 @@ private fun DeviceHardwareSummaryCard(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Xả RAM")
+                            Text(stringResource(R.string.offline_hub_device_unload_ram))
                         }
                     }
                 }
@@ -881,7 +914,12 @@ private fun OfflineModelItemCard(
             )
 
             Text(
-                text = "• Dung lượng: $sizeStr  |  RAM cần: $runtimeRamStr (Máy >= ${String.format(Locale.US, "%.1f", model.minRamGb)} GB RAM)",
+                text = stringResource(
+                    R.string.offline_hub_model_specs_fmt,
+                    sizeStr,
+                    runtimeRamStr,
+                    String.format(Locale.US, "%.1f", model.minRamGb)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium
             )
@@ -900,7 +938,7 @@ private fun OfflineModelItemCard(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Trạng thái phần cứng: [✓ ĐÃ KIỂM TRA ĐẠT CHUẨN]",
+                            text = stringResource(R.string.offline_hub_model_hw_verified),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -927,7 +965,10 @@ private fun OfflineModelItemCard(
                             tint = MaterialTheme.colorScheme.tertiary
                         )
                         Text(
-                            text = "Yêu cầu khuyến nghị >= ${String.format(Locale.US, "%.0f", model.recommendedRamGb)} GB RAM (Cần chạy thử Dry-Run)",
+                            text = stringResource(
+                                R.string.offline_hub_model_hw_warning_fmt,
+                                String.format(Locale.US, "%.0f", model.recommendedRamGb)
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.tertiary
                         )
@@ -940,7 +981,7 @@ private fun OfflineModelItemCard(
                             tint = MaterialTheme.colorScheme.secondary
                         )
                         Text(
-                            text = "Tương thích phần cứng (${model.minChipsetHint})",
+                            text = stringResource(R.string.offline_hub_model_hw_compatible_fmt, model.minChipsetHint),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -965,7 +1006,12 @@ private fun OfflineModelItemCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Đang tải: ${downloadState.progressPercent}% ($dlMb / $totMb MB)",
+                                text = stringResource(
+                                    R.string.offline_hub_downloading_fmt,
+                                    downloadState.progressPercent,
+                                    dlMb,
+                                    totMb
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -989,7 +1035,7 @@ private fun OfflineModelItemCard(
                             ) {
                                 Icon(Icons.Rounded.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Tạm dừng")
+                                Text(stringResource(R.string.offline_hub_action_pause))
                             }
                             OutlinedButton(
                                 onClick = onDeleteModel,
@@ -997,7 +1043,7 @@ private fun OfflineModelItemCard(
                             ) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Hủy tải")
+                                Text(stringResource(R.string.offline_hub_action_cancel_download))
                             }
                         }
                     }
@@ -1008,7 +1054,12 @@ private fun OfflineModelItemCard(
                     val totMb = downloadState.totalBytes / OfflineModelCatalog.MB_BYTES
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Đã tạm dừng ở ${downloadState.progressPercent}% ($dlMb / $totMb MB)",
+                            text = stringResource(
+                                R.string.offline_hub_paused_fmt,
+                                downloadState.progressPercent,
+                                dlMb,
+                                totMb
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.tertiary
                         )
@@ -1026,7 +1077,7 @@ private fun OfflineModelItemCard(
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Tiếp tục tải")
+                                Text(stringResource(R.string.offline_hub_action_resume))
                             }
                             OutlinedButton(
                                 onClick = onDeleteModel,
@@ -1034,7 +1085,7 @@ private fun OfflineModelItemCard(
                             ) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Xóa")
+                                Text(stringResource(R.string.common_delete))
                             }
                         }
                     }
@@ -1060,7 +1111,7 @@ private fun OfflineModelItemCard(
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Thử tải lại / Tiếp tục")
+                            Text(stringResource(R.string.offline_hub_action_retry_resume))
                         }
                         OutlinedButton(onClick = onDeleteModel) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1081,7 +1132,7 @@ private fun OfflineModelItemCard(
                                 ) {
                                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("ĐANG SỬ DỤNG (Test lại)")
+                                    Text(stringResource(R.string.offline_hub_action_active_retest))
                                 }
                             } else {
                                 Button(
@@ -1090,14 +1141,14 @@ private fun OfflineModelItemCard(
                                 ) {
                                     Icon(Icons.Rounded.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Kiểm tra & Kích hoạt")
+                                    Text(stringResource(R.string.offline_hub_action_check_activate))
                                 }
                             }
 
                             OutlinedButton(onClick = onDeleteModel) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Xóa")
+                                Text(stringResource(R.string.common_delete))
                             }
                         }
                     } else {
@@ -1107,7 +1158,7 @@ private fun OfflineModelItemCard(
                         ) {
                             Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Tải về ($sizeStr)")
+                            Text(stringResource(R.string.offline_hub_action_download_fmt, sizeStr))
                         }
                     }
                 }
@@ -1124,22 +1175,22 @@ private fun ModelStatusBadge(
 ) {
     val (label, bg, fg) = when {
         isActiveModel -> Triple(
-            "ĐANG SỬ DỤNG",
+            stringResource(R.string.offline_hub_badge_active),
             MaterialTheme.colorScheme.primary,
             MaterialTheme.colorScheme.onPrimary
         )
         isDownloaded -> Triple(
-            "ĐÃ TẢI",
+            stringResource(R.string.offline_hub_badge_downloaded),
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer
         )
         staticEval is StaticHardwareEvalResult.Blocked || staticEval is StaticHardwareEvalResult.Warning -> Triple(
-            "CẢNH BÁO",
+            stringResource(R.string.offline_hub_badge_warning),
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer
         )
         else -> Triple(
-            "TẢI VỀ",
+            stringResource(R.string.offline_hub_badge_download),
             MaterialTheme.colorScheme.surfaceContainerHighest,
             MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -1181,7 +1232,7 @@ private fun CustomModelPickerCard(
             ) {
                 Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("+ Chọn file .gguf từ bộ nhớ máy")
+                Text(stringResource(R.string.offline_hub_custom_pick_gguf))
             }
 
             when (importState) {
@@ -1192,7 +1243,7 @@ private fun CustomModelPickerCard(
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Text(
-                            text = "Đang kiểm tra chữ ký GGUF của '${importState.fileName}'...",
+                            text = stringResource(R.string.offline_hub_custom_validating_fmt, importState.fileName),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -1202,7 +1253,12 @@ private fun CustomModelPickerCard(
                     val totalMb = importState.totalBytes / OfflineModelCatalog.MB_BYTES
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Đang sao chép vào vùng nhớ ứng dụng: ${importState.progressPercent}% ($copiedMb / $totalMb MB)",
+                            text = stringResource(
+                                R.string.offline_hub_custom_copying_fmt,
+                                importState.progressPercent,
+                                copiedMb,
+                                totalMb
+                            ),
                             style = MaterialTheme.typography.labelMedium
                         )
                         LinearProgressIndicator(
@@ -1234,7 +1290,7 @@ private fun CustomModelPickerCard(
                             IconButton(onClick = onDismissError, modifier = Modifier.size(24.dp)) {
                                 Icon(
                                     imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Đóng",
+                                    contentDescription = stringResource(R.string.common_close),
                                     tint = MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
@@ -1245,7 +1301,7 @@ private fun CustomModelPickerCard(
             }
 
             Text(
-                text = "* File tự chọn phải vượt qua bài kiểm tra RAM & chạy thử (Dry-run) trước khi kích hoạt.",
+                text = stringResource(R.string.offline_hub_custom_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1279,7 +1335,7 @@ private fun OfflineRuntimeConfigCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Cấu hình Lõi Suy Luận (Llama.cpp)",
+                    text = stringResource(R.string.offline_hub_runtime_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1291,12 +1347,12 @@ private fun OfflineRuntimeConfigCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Số luồng CPU (Threads)",
+                        text = stringResource(R.string.offline_hub_runtime_threads_label),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "$threadsCount luồng",
+                        text = stringResource(R.string.offline_hub_runtime_threads_count_fmt, threadsCount),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -1309,7 +1365,7 @@ private fun OfflineRuntimeConfigCard(
                     steps = 6
                 )
                 Text(
-                    text = "Khuyên dùng 4 luồng để cân bằng tốc độ sinh Playlist và nhiệt độ máy.",
+                    text = stringResource(R.string.offline_hub_runtime_threads_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1324,12 +1380,12 @@ private fun OfflineRuntimeConfigCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tăng tốc GPU (OpenCL / Vulkan)",
+                        text = stringResource(R.string.offline_hub_runtime_gpu_title),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Tận dụng GPU Adreno/Mali để giảm tải cho CPU khi suy luận.",
+                        text = stringResource(R.string.offline_hub_runtime_gpu_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

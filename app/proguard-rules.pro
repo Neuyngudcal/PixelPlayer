@@ -59,7 +59,6 @@
 
 # Mantener clases de datos y sus miembros para evitar que R8 Full elimine campos
 -keepclassmembers class com.theveloper.pixelplay.data.model.** { *; }
--keepclassmembers class com.theveloper.pixelplay.domain.model.** { *; }
 
 -keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault, *Annotation*
 
@@ -79,6 +78,7 @@
 -keep class com.theveloper.pixelplay.data.database.LyricsEntity { *; }
 -keep class com.theveloper.pixelplay.data.database.SearchHistoryEntity { *; }
 -keep class com.theveloper.pixelplay.data.database.TransitionRuleEntity { *; }
+-keep class com.theveloper.pixelplay.data.database.AiUsageEntity { *; }
 
 # Netty channel classes are instantiated reflectively and require public no-arg constructors.
 # Without these, release builds can fail with:
@@ -156,10 +156,6 @@
 -dontwarn org.eclipse.jetty.npn.NextProtoNego$ServerProvider
 -dontwarn org.eclipse.jetty.npn.NextProtoNego
 
-# TDLib (Telegram Database Library) rules
--keep class org.drinkless.tdlib.** { *; }
--keep interface org.drinkless.tdlib.** { *; }
-
 # Llama.cpp Android JNI bindings (Offline AI)
 -keep class org.nehuatl.llamacpp.** { *; }
 -keep class com.theveloper.pixelplay.data.ai.offline.** { *; }
@@ -171,9 +167,6 @@
 -dontwarn io.ktor.**
 -dontwarn kotlinx.coroutines.**
 -dontwarn io.netty.**
-
-# Ensure internal server can start
--keep class com.theveloper.pixelplay.data.telegram.TelegramStreamProxy { *; }
 
 # Keep Kotlin reflection if needed by Ktor/Serialization in Release
 -keep class kotlin.reflect.** { *; }
@@ -190,6 +183,11 @@
 
 # Glance Widget
 -keep class * extends androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# Google Sign-In & Settings Sync (Credential Manager + Drive AppData)
+-keep class com.theveloper.pixelplay.data.sync.google.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
 
 # =============================================================================
 # TIMBER LOGGING OPTIMIZATION FOR RELEASE BUILDS

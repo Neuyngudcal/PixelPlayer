@@ -47,6 +47,8 @@ class MashupViewModel @Inject constructor(
     private lateinit var deck1Controller: DeckController
     private lateinit var deck2Controller: DeckController
 
+    private var deck1Listener: Player.Listener? = null
+    private var deck2Listener: Player.Listener? = null
     private var progressJob: Job? = null
 
     init {
@@ -72,12 +74,16 @@ class MashupViewModel @Inject constructor(
         updateDeckState(deck) { it.copy(song = song) }
         val songUri = Uri.parse(song.contentUriString)
         val controller = if (deck == 1) deck1Controller else deck2Controller
+        val previousListener = if (deck == 1) deck1Listener else deck2Listener
+        previousListener?.let { controller.player?.removeListener(it) }
         controller.loadSong(songUri)
-        controller.player?.addListener(object : Player.Listener {
+        val newListener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updateDeckState(deck) { it.copy(isPlaying = isPlaying) }
             }
-        })
+        }
+        if (deck == 1) deck1Listener = newListener else deck2Listener = newListener
+        controller.player?.addListener(newListener)
         closeSongPicker()
     }
 
@@ -131,6 +137,10 @@ class MashupViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        deck1Listener?.let { deck1Controller.player?.removeListener(it) }
+        deck2Listener?.let { deck2Controller.player?.removeListener(it) }
+        deck1Listener = null
+        deck2Listener = null
         deck1Controller.release()
         deck2Controller.release()
         progressJob?.cancel()

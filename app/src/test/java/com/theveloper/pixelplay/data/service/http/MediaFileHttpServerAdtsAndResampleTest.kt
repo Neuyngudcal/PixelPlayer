@@ -1,9 +1,17 @@
 package com.theveloper.pixelplay.data.service.http
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Path
 
 class MediaFileHttpServerAdtsAndResampleTest {
 
@@ -76,5 +84,97 @@ class MediaFileHttpServerAdtsAndResampleTest {
         val outShorts = ByteBuffer.wrap(outBytes, 0, written).order(ByteOrder.nativeOrder()).asShortBuffer()
         assertThat(outShorts.get()).isEqualTo(500.toShort())   // 1000 * 0.5f
         assertThat(outShorts.get()).isEqualTo((-500).toShort()) // -1000 * 0.5f
+    }
+
+    @Test
+    fun copyGrowingFileToStream_drainsTrailingBytesWrittenBeforeDone(@TempDir tempDir: Path) = runTest {
+        val tempFile = tempDir.resolve("transcode_tail.aac").toFile()
+        val headBytes = ByteArray(1024) { (it % 127).toByte() }
+        val tailBytes = ByteArray(512) { ((it + 33) % 127).toByte() }
+        var done = false
+
+        val out = ByteArrayOutputStream()
+        FileOutputStream(tempFile).use { fos ->
+            fos.write(headBytes)
+            fos.flush()
+
+            val readerJob = async {
+                copyGrowingFileToStream(
+                    file = tempFile,
+                    isDone = { done },
+                    isFailed = { false },
+                    out = out,
+                    idleTimeoutMs = 5_000L,
+                    pollDelayMs = 10L
+                )
+            }
+
+            delay(30L)
+            fos.write(tailBytes)
+            fos.flush()
+            done = true
+
+            readerJob.await()
+        }
+
+        assertThat(out.toByteArray()).isEqualTo(headBytes + tailBytes)
+    }
+
+    @Test
+    fun selectTranscodeCacheEvictions_evictsUnprotectedLruEntriesFirstAndRespectsInFlight() {
+        val candidates = listOf(
+            TranscodeCacheEvictionCandidate("in-flight", 10_000L, isProtectedInSession = false, isEvictable = false),
+            TranscodeCacheEvictionCandidate("protected-old", 20_000L, isProtectedInSession = true, isEvictable = true),
+            TranscodeCacheEvictionCandidate("old-unprotected-1", 30_000L, isProtectedInSession = false, isEvictable = true),
+            TranscodeCacheEvictionCandidate("old-unprotected-2", 40_000L, isProtectedInSession = false, isEvictable = true),
+            TranscodeCacheEvictionCandidate("current-song", 50_000L, isProtectedInSession = true, isEvictable = false)
+        )
+
+        val evicted = selectTranscodeCacheEvictions(
+            candidatesInLruOrder = candidates,
+            maxEntries = 3,
+            maxTotalBytes = 100_000L
+        )
+
+        assertThat(evicted).containsExactly("old-unprotected-1", "old-unprotected-2").inOrder()
+    }
+
+    @Test
+    fun isTranscodeEntryEvictable_protectsEntriesWithActiveConsumers() {
+        assertThat(
+            isTranscodeEntryEvictable(
+                isExcluded = false,
+                isDone = true,
+                isFailed = false,
+                activeConsumers = 1
+            )
+        ).isFalse()
+
+        assertThat(
+            isTranscodeEntryEvictable(
+                isExcluded = false,
+                isDone = false,
+                isFailed = true,
+                activeConsumers = 2
+            )
+        ).isFalse()
+
+        assertThat(
+            isTranscodeEntryEvictable(
+                isExcluded = true,
+                isDone = true,
+                isFailed = false,
+                activeConsumers = 0
+            )
+        ).isFalse()
+
+        assertThat(
+            isTranscodeEntryEvictable(
+                isExcluded = false,
+                isDone = true,
+                isFailed = false,
+                activeConsumers = 0
+            )
+        ).isTrue()
     }
 }

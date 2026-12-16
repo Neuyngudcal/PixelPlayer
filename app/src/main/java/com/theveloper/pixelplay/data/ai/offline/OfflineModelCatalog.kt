@@ -4,10 +4,10 @@ import java.io.File
 import kotlin.math.max
 
 enum class OfflineModelTier(val labelVi: String) {
-    LITE("Siêu nhẹ (Lite)"),
-    STANDARD("Khuyên dùng (Standard)"),
-    PRO("Chất lượng cao (Pro)"),
-    CUSTOM("Tự chọn (.gguf)")
+    LITE("Lightweight (Lite)"),
+    STANDARD("Recommended (Standard)"),
+    PRO("High Quality (Pro)"),
+    CUSTOM("Custom (.gguf)")
 }
 
 data class OfflineModelInfo(
@@ -40,8 +40,8 @@ object OfflineModelCatalog {
     val recommendedModels: List<OfflineModelInfo> = listOf(
         OfflineModelInfo(
             id = "qwen2.5-1.5b-instruct-q4_k_m",
-            displayName = "Qwen 2.5 1.5B (Khuyên dùng)",
-            description = "Hiểu sâu tiếng Việt & V-Pop, xuất JSON chuẩn xác, chạy mượt trên máy từ 4GB - 6GB RAM.",
+            displayName = "Qwen 2.5 1.5B (Recommended)",
+            description = "Multilingual instruction model with reliable JSON output, runs smoothly on 4GB - 6GB RAM devices.",
             tier = OfflineModelTier.STANDARD,
             downloadUrl = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
             fileName = "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf",
@@ -53,8 +53,8 @@ object OfflineModelCatalog {
         ),
         OfflineModelInfo(
             id = "llama-3.2-1b-instruct-q4_k_m",
-            displayName = "Llama 3.2 1B (Bản siêu nhẹ)",
-            description = "Dung lượng nhỏ gọn (~750 MB), tốc độ sinh playlist cực nhanh cho máy cấu hình thấp.",
+            displayName = "Llama 3.2 1B (Lightweight)",
+            description = "Compact footprint (~750 MB) with fast playlist generation for lower-RAM devices.",
             tier = OfflineModelTier.LITE,
             downloadUrl = "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
             fileName = "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
@@ -66,8 +66,8 @@ object OfflineModelCatalog {
         ),
         OfflineModelInfo(
             id = "qwen2.5-3b-instruct-q4_k_m",
-            displayName = "Qwen 2.5 3B (Chất lượng cao)",
-            description = "Cảm thụ tâm trạng và gu âm nhạc sâu sắc hơn, yêu cầu máy từ 6GB - 8GB RAM trở lên.",
+            displayName = "Qwen 2.5 3B (High Quality)",
+            description = "Richer mood and music taste understanding; requires 6GB - 8GB+ RAM.",
             tier = OfflineModelTier.PRO,
             downloadUrl = "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
             fileName = "Qwen2.5-3B-Instruct-Q4_K_M.gguf",
@@ -104,7 +104,7 @@ object OfflineModelCatalog {
         return OfflineModelInfo(
             id = "custom_${file.name.lowercase()}",
             displayName = cleanName,
-            description = "Mô hình GGUF do người dùng tự chọn (${file.name}).",
+            description = "User-selected custom GGUF model (${file.name}).",
             tier = OfflineModelTier.CUSTOM,
             downloadUrl = "",
             fileName = file.name,

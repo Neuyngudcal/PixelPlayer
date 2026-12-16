@@ -756,12 +756,12 @@ object LyricsUtils {
         // If any non-metadata line matches [number,number] where the first
         // number is > 999 (i.e. milliseconds, not minutes), treat the whole
         // file as Kugou format.
-        if (looksLikeKugouFormat(lyricsText)) {
-            return parseKugouLyrics(lyricsText)
+        if (looksLikeKugouFormat(normalizedInput)) {
+            return parseKugouLyrics(normalizedInput)
         }
 
         // Support standard LRC [offset:+/-ms] header tag
-        val globalOffsetMs = lyricsText.lines()
+        val globalOffsetMs = normalizedInput.lines()
             .firstOrNull { it.trim().startsWith("[offset:", ignoreCase = true) }
             ?.trim()
             ?.substringAfter(":", "")
@@ -779,7 +779,7 @@ object LyricsUtils {
         var isSynced = false
         var lastAddedCount = 0
 
-        lyricsText.lines().forEach { rawLine ->
+        normalizedInput.lines().forEach { rawLine ->
             val line = sanitizeLrcLine(rawLine)
             if (line.isEmpty()) return@forEach
 

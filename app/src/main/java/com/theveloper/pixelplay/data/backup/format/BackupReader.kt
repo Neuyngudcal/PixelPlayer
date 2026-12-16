@@ -8,7 +8,9 @@ import com.theveloper.pixelplay.di.BackupGson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.BufferedReader
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.Reader
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
@@ -165,13 +167,13 @@ class BackupReader @Inject constructor(
                     val name = entry.name
                     if (name != BackupManifest.MANIFEST_FILENAME && name.endsWith(".json")) {
                         val key = name.removeSuffix(".json")
-                        entries[key] = zip.bufferedReader(Charsets.UTF_8).use { reader ->
-                            readTextLimited(
-                                reader = reader,
-                                maxChars = maxChars,
-                                sourceLabel = "Backup entry '$name'"
-                            )
-                        }
+                        // Do NOT close the Reader here; closing it would close the underlying ZipInputStream.
+                        val reader = BufferedReader(InputStreamReader(zip, Charsets.UTF_8))
+                        entries[key] = readTextLimited(
+                            reader = reader,
+                            maxChars = maxChars,
+                            sourceLabel = "Backup entry '$name'"
+                        )
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry

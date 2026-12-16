@@ -353,7 +353,10 @@ private fun InlineLyricsPanelContent(
                 contentPadding = PaddingValues(vertical = 16.dp, horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                itemsIndexed(plainLines) { _, line ->
+                itemsIndexed(
+                    items = plainLines,
+                    key = { index, line -> "${index}_$line" }
+                ) { _, line ->
                     Text(
                         text = line,
                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = null),

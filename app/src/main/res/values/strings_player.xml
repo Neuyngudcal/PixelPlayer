@@ -232,4 +232,33 @@
     <string name="lyrics_inline_auto_search">Auto-search lyrics online</string>
     <string name="lyrics_inline_manual_search">Manual search / Pick lyrics</string>
     <string name="lyrics_inline_import_file">Import LRC/TTML</string>
+
+    <!-- Lyrics Share Card & Provider Chain -->
+    <string name="lyrics_share_template_artwork">Artwork</string>
+    <string name="lyrics_share_template_color">Color</string>
+    <string name="lyrics_share_template_dark">Dark</string>
+    <string name="lyrics_share_template_light">Light</string>
+    <string name="lyrics_share_card_title">Share lyric card</string>
+    <string name="lyrics_share_card_subtitle">Select up to %1$d lines to create a card</string>
+    <string name="lyrics_share_export_failed">Couldn\'t export lyric card: %1$s</string>
+    <string name="lyrics_share_include_sublines">Include translation/romanization</string>
+    <string name="lyrics_share_pick_lines">Choose lyric lines</string>
+    <string name="lyrics_share_clear_selection">Clear all</string>
+    <string name="lyrics_share_max_lines_toast">You can select up to %1$d lines</string>
+    <string name="lyrics_share_preview_empty_hint">Tap lyric lines below to add them to the card…</string>
+    <string name="lyrics_share_brand_pill">♪  PixelPlay</string>
+    <string name="lyrics_providers_title">Lyrics source chain</string>
+    <string name="lyrics_providers_subtitle">Reorder priority (Zarz-LRC, Apple Music, TTML…) or tap a source to search now</string>
+    <string name="lyrics_providers_reset_default">Default</string>
+    <string name="lyrics_providers_auto_scan_chain">Auto-scan in priority order</string>
+    <string name="lyrics_badge_word_sync">Word-Sync</string>
+    <string name="lyrics_providers_cd_search_provider">Search %1$s</string>
+    <string name="lyrics_providers_cd_move_up">Move up</string>
+    <string name="lyrics_providers_cd_move_down">Move down</string>
+    <string name="lyrics_more_share_card_max_lines">Share lyric card (Up to %1$d lines)</string>
+    <string name="lyrics_more_providers_priority">Lyrics sources &amp; priority (Zarz-LRC…)</string>
+    <string name="lyrics_manual_search_action">Manual search</string>
+    <string name="lyrics_change_source_action">Change source</string>
+    <string name="lyrics_manual_search_title">Manual lyrics search</string>
+    <string name="lyrics_choose_sources_action">Choose lyrics sources</string>
 </resources>
