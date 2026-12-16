@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top Bar -->
+    <string name="topbar_beta_letter">β</string>
+    <string name="topbar_beta_label">Beta</string>
+    <string name="topbar_cd_cloud_streaming">Phát nhạc đám mây</string>
+    <string name="topbar_cd_changelog">Nhật ký thay đổi</string>
+    <string name="topbar_cloud_streaming_title">Phát nhạc đám mây</string>
+    <string name="topbar_cloud_streaming_subtitle">Phát nhạc từ tài khoản đám mây</string>
+
+    <!-- BetaInfoBottomSheet -->
+    <string name="beta_sheet_version">Beta 0.7.5</string>
+    <string name="beta_sheet_letter">β</string>
+    <string name="beta_sheet_welcome_title">Chào mừng đến với PixelPlayer 0.7.5-beta</string>
+    <string name="beta_sheet_welcome_body">Bạn đang dùng bản thử nghiệm beta có thể còn lỗi, văng ứng dụng hoặc tính năng đang hoàn thiện. Hãy báo lỗi để giúp chúng tôi cải thiện ứng dụng.</string>
+    <string name="beta_sheet_expect_title">Những điều cần lưu ý</string>
+    <string name="beta_sheet_expect_1">Lỗi, văng ứng dụng hoặc tính năng chưa hoàn thiện có thể xảy ra bất ngờ.</string>
+    <string name="beta_sheet_expect_2">Một số tính năng có thể thay đổi hoặc bị gỡ bỏ mà không báo trước.</string>
+    <string name="beta_sheet_expect_3">Bản beta có thể kém ổn định hơn bản phát hành chính thức.</string>
+    <string name="beta_sheet_expect_4">Luôn kiểm tra cập nhật mới nhất trước khi báo một lỗi đã biết.</string>
+    <string name="beta_sheet_expect_summary">Những điểm bản beta có thể thay đổi, phát sinh lỗi hoặc được cải thiện khi thử nghiệm.</string>
+    <string name="beta_sheet_github_title">Lối tắt báo lỗi GitHub</string>
+    <string name="beta_sheet_github_body">Tìm kiếm trước, sau đó mở báo cáo ngắn gọn cho lỗi, sự cố, đề xuất hoặc câu hỏi.</string>
+    <string name="beta_sheet_open_issues">Xem các vấn đề đã mở</string>
+    <string name="beta_sheet_report_bug">Báo lỗi hoặc sự cố</string>
+    <string name="beta_sheet_report_body">Chia sẻ các bước tái hiện, kết quả mong đợi, kết quả thực tế và thông tin thiết bị/hệ điều hành.</string>
+    <string name="beta_sheet_report_title">Cách báo lỗi</string>
+    <string name="beta_sheet_report_summary">Danh sách kiểm tra nhanh trước khi gửi báo cáo lỗi mới.</string>
+    <string name="beta_sheet_before_title">Trước khi gửi báo cáo</string>
+    <string name="beta_sheet_before_1">Tìm kiếm trong các vấn đề đang mở và đã đóng để tránh trùng lặp.</string>
+    <string name="beta_sheet_before_2">Cập nhật lên phiên bản PixelPlayer mới nhất và kiểm tra xem lỗi còn xảy ra không.</string>
+    <string name="beta_sheet_before_3">Khởi động lại ứng dụng và xác nhận sự cố vẫn lặp lại.</string>
+    <string name="beta_sheet_before_4">Thử tái hiện lỗi và ghi lại chính xác từng bước thực hiện.</string>
+    <string name="beta_sheet_issue_type_title">Loại vấn đề nào?</string>
+    <string name="beta_sheet_issue_type_bug">Báo lỗi: Một tính năng hoạt động không đúng.</string>
+    <string name="beta_sheet_issue_type_feature">Đề xuất tính năng: Thêm tính năng mới hoặc cải tiến.</string>
+    <string name="beta_sheet_issue_type_question">Câu hỏi: Dùng Discussions nếu có, hoặc mở issue kèm nhãn câu hỏi.</string>
+    <string name="beta_sheet_bug_title">Báo cáo lỗi</string>
+    <string name="beta_sheet_bug_summary_text">Sao chép các mục này khi có tính năng hoạt động sai hoặc ứng dụng bị văng.</string>
+    <string name="beta_sheet_bug_template_title">Báo cáo lỗi</string>
+    <string name="beta_sheet_bug_summary">Tóm tắt ngắn:</string>
+    <string name="beta_sheet_bug_expected">Hành vi mong đợi:</string>
+    <string name="beta_sheet_bug_actual">Hành vi hiện tại:</string>
+    <string name="beta_sheet_bug_steps">Các bước tái hiện: 1. 2. 3.</string>
+    <string name="beta_sheet_bug_frequency">Tần suất xảy ra? Luôn luôn / Thỉnh thoảng / Hiếm khi.</string>
+    <string name="beta_sheet_bug_screenshot">Ảnh chụp / video màn hình: nếu có.</string>
+    <string name="beta_sheet_bug_logs">Nhật ký / stack trace: nếu có.</string>
+    <string name="beta_sheet_env_title">Môi trường</string>
+    <string name="beta_sheet_env_version">Phiên bản PixelPlayer:</string>
+    <string name="beta_sheet_env_source">Nguồn cài đặt: GitHub Release, bản debug, bản nightly, v.v.</string>
+    <string name="beta_sheet_env_android">Phiên bản Android:</string>
+    <string name="beta_sheet_env_device">Mẫu thiết bị:</string>
+    <string name="beta_sheet_env_extra">Ngữ cảnh thêm: dùng thẻ SD, cài đặt đặc biệt, quyền hệ thống, v.v.</string>
+    <string name="beta_sheet_feature_title">Đề xuất tính năng</string>
+    <string name="beta_sheet_feature_summary">Sao chép các mục này khi bạn muốn đề xuất tính năng hoặc cải tiến mới.</string>
+    <string name="beta_sheet_feature_problem">Mô tả vấn đề: Bạn đang muốn giải quyết vấn đề gì?</string>
+    <string name="beta_sheet_feature_solution">Giải pháp đề xuất: Tính năng nên hoạt động như thế nào?</string>
+    <string name="beta_sheet_feature_alternatives">Phương án thay thế đã cân nhắc: Còn cách tiếp cận nào khác không?</string>
+    <string name="beta_sheet_feature_scope">Phạm vi: Ảnh hưởng đến những màn hình hoặc luồng nào?</string>
+    <string name="beta_sheet_feature_mockup">Ảnh phác thảo hoặc hình tham khảo nếu có.</string>
+    <string name="beta_sheet_quality_title">Tiêu đề, quyền riêng tư và phạm vi</string>
+    <string name="beta_sheet_quality_summary">Giúp báo cáo dễ phân loại và an toàn khi chia sẻ công khai.</string>
+    <string name="beta_sheet_title_examples_title">Ví dụ tiêu đề rõ ràng</string>
+    <string name="beta_sheet_title_example_1">Equalizer: Chỉ báo bị lệch khi chuyển tab cấu hình</string>
+    <string name="beta_sheet_title_example_2">Tìm kiếm: Danh sách lịch sử không hiển thị khi ô tìm kiếm trống</string>
+    <string name="beta_sheet_title_example_3">Tính năng: Thêm tùy chọn sắp xếp playlist \"Mới thêm gần đây\"</string>
+    <string name="beta_sheet_avoid_title">Vui lòng tránh</string>
+    <string name="beta_sheet_avoid_1">Báo cáo chung chung như \"Ứng dụng không chạy\".</string>
+    <string name="beta_sheet_avoid_2">Gộp nhiều lỗi không liên quan vào chung một báo cáo.</string>
+    <string name="beta_sheet_avoid_3">Gửi log hoặc ảnh chụp chưa che dữ liệu cá nhân.</string>
+    <string name="beta_sheet_privacy_title">Lưu ý quyền riêng tư</string>
+    <string name="beta_sheet_privacy_body">Trước khi đăng log, ảnh chụp màn hình hoặc video, hãy xóa mọi thông tin cá nhân hoặc dữ liệu nhạy cảm.</string>
+    <string name="beta_sheet_nightly_title">Bản dựng Nightly</string>
+    <string name="beta_sheet_nightly_summary">Khác biệt giữa bản nightly và bản chính thức, cùng thông tin cần đính kèm khi gặp lỗi.</string>
+    <string name="beta_sheet_nightly_body">Bản nightly được tạo tự động từ commit mới nhất và có thể chứa thay đổi chưa hoàn chỉnh hoặc lỗi tạm thời. Bản này mang tính thử nghiệm cao hơn bản phát hành chính thức.</string>
+    <string name="beta_sheet_nightly_access">Tải từ mục GitHub Actions workflow artifacts của kho mã nguồn nếu khả dụng.</string>
+    <string name="beta_sheet_nightly_report_title">Báo lỗi bản nightly</string>
+    <string name="beta_sheet_nightly_report_body">Khi báo lỗi từ bản nightly, luôn ghi rõ lỗi xảy ra trên bản nightly chứ không phải bản chính thức. Kèm ngày build, tên/số workflow hoặc mã SHA commit nếu có, và kiểm tra xem bản chính thức có bị lỗi tương tự không.</string>
+    <string name="beta05_title">Nâng cấp từ Beta 0.5.0</string>
+    <string name="beta05_clean_install_title">Khuyên dùng cài đặt sạch</string>
+    <string name="beta05_clean_install_body">Nếu bạn nâng cấp từ beta 0.5.0, phiên bản mới có thể cần dữ liệu thư viện mới thay cho bộ nhớ đệm cũ.</string>
+    <string name="beta05_if_wrong_meta_title">Nếu thẻ bài hát hoặc thư viện hiển thị sai</string>
+    <string name="beta05_if_wrong_meta_body">Thông tin bài hát sai, nhầm nghệ sĩ/album hoặc bị trùng lặp thường sẽ hết khi cài đặt lại sạch sẽ.</string>
+    <string name="beta05_dont_show">Không hiển thị lại</string>
+    <string name="beta05_got_it">Đã hiểu</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_report_title">Ôi! Đã xảy ra sự cố</string>
+    <string name="crash_report_subtitle">Ứng dụng bị dừng đột ngột ở phiên trước. Hãy chia sẻ báo cáo lỗi để chúng tôi khắc phục nhé.</string>
+    <string name="crash_report_date_line">Thời gian: %1$s</string>
+    <string name="crash_report_error_label">Lỗi:</string>
+    <string name="crash_report_stack_preview_label">Chi tiết ngăn xếp (xem trước):</string>
+    <string name="crash_report_clipboard_label">Nhật ký lỗi</string>
+    <string name="crash_report_toast_log_copied">Đã sao chép nhật ký lỗi vào bộ nhớ tạm</string>
+    <string name="crash_report_share_subject">Báo cáo lỗi PixelPlayer</string>
+    <string name="crash_report_share_chooser">Chia sẻ báo cáo lỗi</string>
+
+    <!-- Home Option -->
+    <string name="home_option_dj_mashup">DJ Mashup</string>
+
+    <!-- Your Mix -->
+    <string name="home_your_mix_title">Tuyển tập\ncủa bạn</string>
+    <string name="home_empty_placeholder_title">Chưa có dữ liệu</string>
+    <string name="home_empty_placeholder_subtitle">Tuyển tập của bạn sẽ xuất hiện khi PixelPlayer quét được nhạc trên thiết bị.</string>
+    <string name="home_empty_placeholder_refresh">Làm mới</string>
+
+    <!-- DailyMixSection -->
+    <string name="home_daily_mix_title">DAILY MIX</string>
+    <string name="home_daily_mix_subtitle">Dựa trên lịch sử nghe</string>
+    <string name="home_daily_mix_action_see_all">Xem toàn bộ Daily Mix</string>
+    <string name="home_daily_mix_queue_name">Daily Mix</string>
+
+    <!-- DailyMixScreen -->
+    <string name="daily_mix_title">Daily Mix</string>
+    <plurals name="daily_mix_songs_dot_duration">
+        <item quantity="other">%1$d bài hát • %2$s</item>
+    </plurals>
+    <string name="daily_mix_action_play_it">Phát ngay</string>
+    <string name="daily_mix_cd_ai_playlist_generator">Trình tạo Playlist AI</string>
+
+    <!-- DailyMixMenu -->
+    <string name="daily_mix_how_title">Cách tạo Daily Mix</string>
+    <string name="daily_mix_how_body">Daily Mix được tạo từ các bài hát bạn yêu thích và nghe nhiều nhất, kết hợp thêm bài từ nghệ sĩ và thể loại bạn thích để gợi ý nhạc mới.</string>
+    <string name="daily_mix_prompt_label">Nói cho AI biết hôm nay bạn muốn nghe gì</string>
+    <string name="daily_mix_cost_hint">Chỉ gửi một mẫu dữ liệu nhỏ để tiết kiệm chi phí</string>
+    <string name="daily_mix_updating">Đang cập nhật…</string>
+    <string name="daily_mix_update">Cập nhật Daily Mix</string>
+
+    <!-- AIPlaylistSheet -->
+    <string name="ai_playlist_headline_perfect">Tuyển chọn hoàn hảo</string>
+    <string name="ai_playlist_headline_daily_mix">Daily Mix</string>
+    <string name="ai_playlist_subtitle_journey_ready">Hành trình âm nhạc của bạn đã sẵn sàng</string>
+    <string name="ai_playlist_subtitle_generator">Trình tạo Playlist AI</string>
+    <string name="ai_playlist_description">Mô tả tâm trạng, bầu không khí hoặc hoạt động để AI chọn danh sách phát phù hợp từ thư viện của bạn.</string>
+    <string name="ai_playlist_section_size">Kích thước danh sách phát</string>
+    <string name="ai_playlist_min_songs">Số bài tối thiểu</string>
+    <string name="ai_playlist_max_songs">Số bài tối đa</string>
+    <string name="ai_playlist_prompt_placeholder">VD: Nhạc chill buổi tối, nhạc sôi động tập luyện…</string>
+    <string name="ai_playlist_tap_to_retry">Chạm để thử lại</string>
+    <string name="ai_playlist_status_default">Đã tạo xong danh sách nhạc!</string>
+    <string name="ai_playlist_ready_to_play">Sẵn sàng phát</string>
+    <string name="ai_playlist_generating">Đang tạo…</string>
+    <string name="ai_playlist_generate">Tạo danh sách phát</string>
+
+    <!-- RecentlyPlayedSection -->
+    <string name="home_recently_played_title">Phát gần đây</string>
+
+    <!-- RecentlyPlayedScreen -->
+    <string name="recently_played_title">Phát gần đây</string>
+    <string name="recently_played_action_play_latest">Phát bài mới nhất</string>
+    <string name="recently_played_empty_title">Không có lượt phát nào trong %1$s</string>
+    <string name="recently_played_empty_subtitle">Đổi khoảng thời gian hoặc phát thêm nhạc để lấp đầy dòng thời gian này.</string>
+    <string name="recently_played_queue_name">Phát gần đây</string>
+    <string name="recently_played_date_today">Hôm nay</string>
+    <string name="recently_played_date_yesterday">Hôm qua</string>
+
+    <!-- StatsOverviewCard -->
+    <string name="home_stats_overview_title">Thống kê nghe nhạc</string>
+    <string name="home_stats_overview_total_plays">Tổng lượt phát</string>
+    <string name="home_stats_overview_avg_per_day">TB mỗi ngày</string>
+    <string name="home_stats_overview_top_track">Bài nghe nhiều</string>
+    <string name="home_stats_overview_top_track_line">%1$s • %2$d lượt</string>
+
+    <!-- StatsScreen -->
+    <string name="stats_title">Thống kê nghe nhạc</string>
+    <string name="stats_cd_refresh">Làm mới thống kê nghe nhạc</string>
+    <string name="stats_range_today">Hôm nay</string>
+    <string name="stats_range_week_to_date">Tuần này</string>
+    <string name="stats_range_month_to_date">Tháng này</string>
+    <string name="stats_range_year_to_date">Năm nay</string>
+    <string name="stats_range_all_time">Mọi lúc</string>
+    <string name="stats_hero_listening">Đang nghe</string>
+    <string name="stats_hero_plays">Lượt phát</string>
+    <string name="stats_section_listening_timeline">Biểu đồ thời gian nghe</string>
+    <string name="stats_timeline_metric_listening_time">Thời gian nghe</string>
+    <string name="stats_timeline_metric_listening_time_desc">Tổng thời lượng nghe ghi nhận trong khoảng đã chọn.</string>
+    <string name="stats_timeline_metric_play_count">Số lượt phát</string>
+    <string name="stats_timeline_metric_play_count_desc">Số phiên phát hoàn tất trong mỗi khung thời gian.</string>
+    <string name="stats_timeline_metric_avg_session">Phiên trung bình</string>
+    <string name="stats_timeline_metric_avg_session_desc">Thời lượng nghe trung bình cho mỗi khoảng.</string>
+    <string name="stats_timeline_support_day">Chia theo từng khung 4 giờ để phản ánh nhịp nghe trong ngày.</string>
+    <string name="stats_timeline_support_week">Biểu đồ theo ngày giúp dễ so sánh thói quen từng tuần.</string>
+    <string name="stats_timeline_support_month">Biểu đồ theo tuần thể hiện xu hướng trong tháng.</string>
+    <string name="stats_timeline_support_year">Biểu đồ theo tháng cho thấy xu hướng qua cả năm.</string>
+    <string name="stats_timeline_support_all">Biểu đồ theo năm tóm tắt toàn bộ lịch sử nghe.</string>
+    <string name="stats_empty_no_timeline_title">Chưa có dữ liệu nghe nhạc</string>
+    <string name="stats_empty_no_timeline_subtitle">Hãy phát nhạc để bắt đầu ghi lại dòng thời gian nghe của bạn</string>
+    <string name="stats_rhythm_daily">Nhịp nghe trong ngày</string>
+    <string name="stats_rhythm_weekly">Nhịp nghe trong tuần</string>
+    <string name="stats_rhythm_monthly">Nhịp nghe trong tháng</string>
+    <string name="stats_rhythm_year">Tổng quan cả năm</string>
+    <string name="stats_rhythm_all_time">Tiến trình mọi lúc</string>
+    <string name="stats_grouped_4h">Nhóm theo khung 4 giờ</string>
+    <string name="stats_grouped_dow">Nhóm theo thứ trong tuần</string>
+    <string name="stats_grouped_week_of_month">Nhóm theo tuần trong tháng</string>
+    <string name="stats_grouped_by_month">Nhóm theo tháng</string>
+    <string name="stats_grouped_by_year">Nhóm theo năm</string>
+    <string name="stats_peak_segment">Khung giờ cao điểm</string>
+    <string name="stats_n_plays">%1$d lượt phát</string>
+    <string name="stats_em_dash">—</string>
+    <string name="stats_section_top_categories">Nhóm nổi bật</string>
+    <string name="stats_top_categories_subtitle">So sánh thói quen nghe theo thể loại, nghệ sĩ, album và bài hát.</string>
+    <string name="stats_dim_genre">Thể loại</string>
+    <string name="stats_dim_artist">Nghệ sĩ</string>
+    <string name="stats_dim_album">Album</string>
+    <string name="stats_dim_song">Bài hát</string>
+    <string name="stats_card_listening_by_genre">Nghe theo thể loại</string>
+    <string name="stats_card_listening_by_artist">Nghe theo nghệ sĩ</string>
+    <string name="stats_card_listening_by_album">Nghe theo album</string>
+    <string name="stats_card_listening_by_song">Nghe theo bài hát</string>
+    <string name="stats_plays_artists">%1$d lượt • %2$d nghệ sĩ</string>
+    <string name="stats_plays_tracks">%1$d lượt • %2$d bài</string>
+    <string name="stats_empty_no_category_title">Chưa có dữ liệu nhóm</string>
+    <string name="stats_empty_no_category_subtitle">Phát nhạc để hiển thị các mục nổi bật của bạn</string>
+    <string name="stats_section_listening_habits">Thói quen nghe nhạc</string>
+    <string name="stats_empty_no_habits_title">Chưa đủ dữ liệu thói quen</string>
+    <string name="stats_empty_no_habits_subtitle">Chúng tôi sẽ tổng hợp thói quen nghe khi có thêm dữ liệu.</string>
+    <string name="stats_habit_total_sessions">Tổng số phiên</string>
+    <string name="stats_habit_avg_session">Phiên trung bình</string>
+    <string name="stats_habit_longest_session">Phiên dài nhất</string>
+    <string name="stats_habit_sessions_per_day">Phiên/ngày</string>
+    <string name="stats_habit_most_active_day">Ngày nghe nhiều nhất</string>
+    <string name="stats_habit_no_playback_yet">Chưa phát bài nào</string>
+    <string name="stats_habit_peak_timeline_slot">Khung giờ nghe nhiều nhất</string>
+    <string name="stats_section_top_artists">Nghệ sĩ hàng đầu</string>
+    <string name="stats_empty_no_artists_title">Chưa có nghệ sĩ hàng đầu</string>
+    <string name="stats_empty_no_artists_subtitle">Tiếp tục nghe nhạc để nghệ sĩ yêu thích xuất hiện tại đây.</string>
+    <string name="stats_avatar_placeholder">\?</string>
+    <string name="stats_ranked_artist">%1$d. %2$s</string>
+    <string name="stats_section_top_albums">Album hàng đầu</string>
+    <string name="stats_empty_no_albums_title">Chưa có album hàng đầu</string>
+    <string name="stats_empty_no_albums_subtitle">Những album bạn nghe lại thường xuyên sẽ xuất hiện ở đây.</string>
+    <string name="stats_ranked_album">%1$d. %2$s</string>
+    <string name="stats_track_concentration_title">Mức độ tập trung bài hát</string>
+    <string name="stats_track_concentration_subtitle">Cách thời lượng nghe của bạn phân bổ trên các bài đứng đầu.</string>
+    <string name="stats_empty_no_concentration_title">Chưa có dữ liệu phân bổ</string>
+    <string name="stats_empty_no_concentration_subtitle">Phát thêm bài hát để xem mức độ tập trung khi nghe.</string>
+    <string name="stats_slice_top_1">Top 1</string>
+    <string name="stats_slice_top_2_3">Top 2-3</string>
+    <string name="stats_slice_others">Khác</string>
+    <string name="stats_percent">%1$d%%</string>
+    <string name="stats_listening_concentration_title">Mức độ tập trung nghe</string>
+    <string name="stats_top_three_share_line">3 bài đầu chiếm %1$d%% tổng thời gian nghe của bạn.</string>
+    <string name="stats_avg_plays_per_track">TB lượt/bài</string>
+    <string name="stats_unique_tracks">Số bài khác nhau</string>
+    <string name="stats_top_three_share_label">Tỉ trọng Top 3</string>
+    <string name="stats_tracks_in_range_title">Bài hát trong khoảng này</string>
+    <string name="stats_tracks_in_range_subtitle">Những bài được phát nhiều nhất trong khoảng thời gian đã chọn.</string>
+    <string name="stats_empty_no_tracks_title">Chưa có bài hát hàng đầu</string>
+    <string name="stats_empty_no_tracks_subtitle">Nghe các bài yêu thích để chúng xuất hiện nổi bật tại đây.</string>
+    <string name="stats_collapse_tracks">Thu gọn danh sách</string>
+    <string name="stats_show_all_tracks">Hiện tất cả bài hát</string>
+
+    <!-- Time and Duration Formatting -->
+    <string name="duration_hours_minutes_long">%1$d giờ %2$02d phút</string>
+    <string name="duration_minutes_long">%1$d phút</string>
+    <string name="duration_hours_minutes_medium">%1$d g %2$02d ph</string>
+    <string name="duration_hours_medium">%1$d g</string>
+    <string name="duration_minutes_medium">%1$d ph</string>
+    <string name="duration_seconds_medium">%1$d gi</string>
+    <string name="duration_hours_minutes_short">%1$dg %2$02dp</string>
+    <string name="duration_hours_short">%1$dg</string>
+    <string name="duration_minutes_short">%1$dp</string>
+    <string name="duration_seconds_short">%1$ds</string>
+    <string name="time_ago_never">Chưa bao giờ</string>
+    <string name="time_ago_just_now">Vừa xong</string>
+    <string name="time_ago_day_singular">1 ngày trước</string>
+    <string name="time_ago_days_plural">%1$d ngày trước</string>
+    <string name="time_ago_hour_singular">1 giờ trước</string>
+    <string name="time_ago_hours_plural">%1$d giờ trước</string>
+    <string name="time_ago_minute_singular">1 phút trước</string>
+    <string name="time_ago_minutes_plural">%1$d phút trước</string>
+    <string name="song_count_singular">%1$d bài hát</string>
+    <string name="song_count_plural">%1$d bài hát</string>
+    <string name="stats_week_label">Tuần %1$d</string>
+</resources>

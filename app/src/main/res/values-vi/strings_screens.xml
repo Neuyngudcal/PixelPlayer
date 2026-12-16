@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation -->
+    <string name="nav_error_genre_id_missing">Lỗi: Thiếu mã thể loại</string>
+    <string name="nav_error_category_id_missing">Lỗi: Thiếu mã danh mục</string>
+    <string name="nav_error_playlist_id_missing">Lỗi: Thiếu mã danh sách phát</string>
+    <string name="nav_error_album_id_missing">Lỗi: Thiếu mã album</string>
+    <string name="nav_error_artist_id_missing">Lỗi: Thiếu mã nghệ sĩ</string>
+
+    <!-- SetupScreen -->
+    <string name="setup_lets_go">Bắt đầu thôi!</string>
+    <string name="setup_step_format">Bước %1$d / %2$d</string>
+    <string name="setup_toast_grant_permission_first">Vui lòng cấp quyền bắt buộc trước.</string>
+    <string name="setup_toast_grant_all_permissions">Vui lòng cấp đầy đủ các quyền bắt buộc.</string>
+    <string name="setup_welcome_prefix">Chào mừng đến với </string>
+    <string name="setup_beta_symbol">β</string>
+    <string name="setup_beta_label">Beta</string>
+    <string name="setup_intro_body">Hãy cùng thiết lập nhanh ứng dụng cho bạn nhé.</string>
+    <string name="setup_permission_media_title">Quyền truy cập nhạc</string>
+    <string name="setup_permission_media_description">PixelPlayer cần quyền truy cập tệp âm thanh để tạo thư viện nhạc của bạn.</string>
+    <string name="setup_permission_granted">Đã cấp quyền</string>
+    <string name="setup_grant_media_permission">Cấp quyền truy cập nhạc</string>
+    <string name="setup_permission_notifications_title">Thông báo</string>
+    <string name="setup_permission_notifications_description">Bật thông báo để điều khiển nhạc từ màn hình khóa và thanh thông báo.</string>
+    <string name="setup_enable_notifications">Bật thông báo</string>
+    <string name="setup_backup_have_title">Bạn đã có bản sao lưu chưa?</string>
+    <string name="setup_backup_have_description">Nếu đã có bản sao lưu PixelPlayer, hãy khôi phục ngay để bỏ qua phần lớn các bước thiết lập tiếp theo.</string>
+    <string name="setup_import_backup">Nhập bản sao lưu</string>
+    <string name="setup_inspecting_backup">Đang kiểm tra bản sao lưu</string>
+    <string name="setup_checking_backup">Đang kiểm tra gói sao lưu…</string>
+    <string name="setup_restoring_backup">Đang khôi phục bản sao lưu</string>
+    <string name="setup_skip_for_now">Bỏ qua / Để sau</string>
+    <string name="setup_restore_backup_title">Khôi phục bản sao lưu</string>
+    <string name="setup_restore_backup_subtitle">Xem lại những mục bạn muốn nhập trước khi hoàn tất thiết lập.</string>
+    <string name="setup_modules_selected_format">Đã chọn %1$d / %2$d mục</string>
+    <string name="setup_backup_created_format">Đã tạo %1$s</string>
+    <string name="setup_backup_from_version">Bản sao lưu từ %1$s</string>
+    <string name="setup_backup_unknown_version">Phiên bản không rõ</string>
+    <string name="setup_restore_selected">Khôi phục mục đã chọn</string>
+    <string name="setup_restoring">Đang khôi phục</string>
+    <string name="setup_excluded_folders_title">Thư mục loại trừ</string>
+    <string name="setup_excluded_folders_description">Mặc định mọi thư mục đều được quét. Bạn có thể chọn các vị trí muốn bỏ qua khi tạo thư viện.</string>
+    <string name="setup_choose_folders_ignore">Chọn thư mục muốn bỏ qua</string>
+    <string name="setup_toast_grant_storage_first">Vui lòng cấp quyền lưu trữ trước</string>
+    <string name="setup_theme_title">Giao diện ứng dụng</string>
+    <string name="setup_theme_subtitle">Chọn phong cách hiển thị bạn muốn trước khi khám phá thư viện.</string>
+    <string name="setup_theme_dark_title">Tối</string>
+    <string name="setup_theme_dark_description">Giao diện Material 3 tối mặc định của PixelPlayer.</string>
+    <string name="setup_theme_light_title">Sáng</string>
+    <string name="setup_theme_light_description">Giao diện Material 3 sáng sủa hơn trên toàn ứng dụng.</string>
+    <string name="setup_theme_follow_title">Theo hệ thống</string>
+    <string name="setup_theme_follow_description">Tự động khớp theo cài đặt sáng/tối hiện tại của thiết bị.</string>
+    <string name="setup_recommended">Khuyên dùng</string>
+    <string name="setup_theme_footer">Bạn có thể đổi lại sau tại Cài đặt &gt; Giao diện &gt; Chủ đề ứng dụng.</string>
+    <string name="setup_library_layout_title">Bố cục thư viện</string>
+    <string name="setup_library_layout_subtitle">Chọn cách điều hướng thư viện bạn yêu thích.</string>
+    <string name="setup_preview_songs_label">Bài hát</string>
+    <string name="setup_compact_mode">Chế độ gọn</string>
+    <string name="setup_compact_mode_pill_hint">Dùng thanh chọn dạng viên thuốc tối giản</string>
+    <string name="setup_compact_mode_tab_hint">Dùng hàng thẻ tab tiêu chuẩn</string>
+    <string name="setup_tab_songs">BÀI HÁT</string>
+    <string name="setup_tab_albums">ALBUM</string>
+    <string name="setup_tab_artists">NGHỆ SĨ</string>
+    <string name="setup_library_layout_footer">Bạn có thể đổi lại sau tại Cài đặt &gt; Giao diện &gt; Điều hướng thư viện.</string>
+    <string name="setup_app_navigation_title">Thanh điều hướng ứng dụng</string>
+    <string name="setup_app_navigation_subtitle">Chọn kiểu dáng thanh điều hướng phía dưới.</string>
+    <string name="setup_navbar_default_style">Kiểu mặc định</string>
+    <string name="setup_nav_floating_pill_description">Thanh nổi bo tròn dạng viên thuốc</string>
+    <string name="setup_nav_full_width_description">Thanh ngang tràn viền tiêu chuẩn</string>
+    <string name="setup_customize_corner_radius">Tùy chỉnh độ bo góc</string>
+    <string name="setup_navbar_footer">Bạn có thể đổi lại sau tại Cài đặt &gt; Giao diện &gt; Kiểu thanh điều hướng.</string>
+    <string name="setup_permission_alarms_title">Báo thức &amp; Nhắc nhở</string>
+    <string name="setup_permission_alarms_description">Không bắt buộc, nhưng nên cấp nếu bạn dùng Hẹn giờ tắt nhạc và muốn PixelPlayer dừng đúng giờ.</string>
+    <string name="setup_grant_permission_generic">Cấp quyền</string>
+    <string name="setup_battery_optimization_title">Tối ưu hóa pin</string>
+    <string name="setup_battery_optimization_description">Một số máy Android tắt ứng dụng chạy nền khá gắt. Hãy tắt tối ưu pin cho PixelPlayer để tránh bị ngắt nhạc bất ngờ.</string>
+    <string name="setup_disable_battery_optimization">Tắt tối ưu pin</string>
+    <string name="setup_all_set_title">Đã sẵn sàng!</string>
+    <string name="setup_all_set_body">Bạn đã sẵn sàng thưởng thức âm nhạc.</string>
+
+    <!-- SearchScreen -->
+    <string name="search_placeholder">Tìm kiếm…</string>
+    <string name="search_cd_search_icon">Tìm kiếm</string>
+    <string name="search_cd_clear_search_query">Xóa tìm kiếm</string>
+    <string name="search_recent_searches">Tìm kiếm gần đây</string>
+    <string name="search_action_clear_all">Xóa tất cả</string>
+    <string name="search_cd_search_history_icon">Lịch sử</string>
+    <string name="search_cd_delete_search_history_item">Xóa mục lịch sử tìm kiếm</string>
+    <string name="search_cd_no_results">Không có kết quả</string>
+    <string name="search_no_results_for_query">Không có kết quả cho \"%1$s\"</string>
+    <string name="search_nothing_found">Không tìm thấy gì</string>
+    <string name="search_try_different_or_filters">Hãy thử từ khóa khác hoặc kiểm tra bộ lọc.</string>
+    <string name="search_no_results_found">Không tìm thấy kết quả nào.</string>
+    <string name="browse_by_genre">Duyệt theo thể loại</string>
+    <string name="no_genres_available">Chưa có thể loại nào.</string>
+    <string name="search_results_header">Kết quả</string>
+    <string name="search_toast_empty_playlist">Danh sách phát trống</string>
+    <string name="search_cd_artist_named">Nghệ sĩ: %1$s</string>
+    <string name="search_cd_play_artist">Phát nhạc nghệ sĩ</string>
+    <string name="search_cd_play_playlist">Phát danh sách phát</string>
+
+    <!-- ArtistDetailScreen -->
+    <string name="artist_cd_play_title">Phát %1$s</string>
+    <string name="artist_cd_collapse_title">Thu gọn %1$s</string>
+    <string name="artist_cd_expand_title">Mở rộng %1$s</string>
+    <string name="artist_cd_edit_image">Sửa ảnh nghệ sĩ</string>
+    <string name="artist_action_change_photo">Đổi ảnh</string>
+    <string name="artist_action_reset_to_default">Khôi phục mặc định</string>
+    <string name="artist_cd_shuffle_play">Phát ngẫu nhiên nghệ sĩ</string>
+
+    <!-- AlbumDetailScreen -->
+    <string name="album_disc_number_header">Đĩa %d</string>
+    <string name="album_cover_for">Ảnh bìa của %1$s</string>
+    <string name="album_detail_meta_line">%1$s · %2$s</string>
+
+    <!-- PlaylistDetailScreen -->
+    <string name="playlist_not_found">Không tìm thấy danh sách phát.</string>
+    <string name="playlist_empty_title">Danh sách phát này đang trống.</string>
+    <string name="playlist_empty_add_hint">Chạm vào \'Thêm bài hát\' để bắt đầu.</string>
+    <string name="playlist_empty_folder_label">Thư mục này không có bài hát nào.</string>
+    <string name="playlist_sort_songs_title">Sắp xếp bài hát</string>
+    <string name="playlist_more_options_title">Tùy chọn khác</string>
+    <string name="playlist_options_title">Tùy chọn danh sách phát</string>
+    <string name="playlist_action_edit_playlist">Sửa danh sách phát</string>
+    <string name="playlist_action_delete_playlist">Xóa danh sách phát</string>
+    <string name="playlist_dialog_delete_title">Xóa danh sách phát?</string>
+    <string name="playlist_dialog_delete_body">Bạn có chắc muốn xóa danh sách phát này không?</string>
+    <string name="playlist_action_set_default_transition">Đặt chuyển bài mặc định</string>
+    <string name="playlist_action_export_playlist">Xuất danh sách phát</string>
+    <string name="playlist_song_duration_line">%1$s • %2$s</string>
+    <string name="playlist_action_play_it">Phát ngay</string>
+    <string name="playlist_action_add_songs">Thêm</string>
+    <string name="playlist_cd_add_songs">Thêm bài hát</string>
+    <string name="playlist_action_remove_songs">Gỡ bỏ</string>
+    <string name="playlist_cd_remove_songs">Gỡ bài hát</string>
+    <string name="playlist_action_reorder_songs">Sắp xếp</string>
+    <string name="playlist_cd_reorder_songs">Sắp xếp lại bài hát</string>
+
+    <!-- EditTransitionScreen -->
+    <string name="transition_title_global">Chuyển bài toàn cục</string>
+    <string name="transition_title_playlist_rules">Quy tắc danh sách phát</string>
+    <string name="transition_intro_global">Cấu hình này áp dụng cho mọi nguồn phát trừ khi được ghi đè riêng.</string>
+    <string name="transition_intro_playlist">Thiết lập kiểu chuyển bài mặc định cho danh sách phát này.</string>
+    <string name="transition_active_status">Trạng thái áp dụng</string>
+    <string name="transition_status_global_default">Mặc định toàn cục</string>
+    <string name="transition_status_playlist_default">Mặc định danh sách phát</string>
+    <string name="transition_status_following_global">Theo cài đặt toàn cục</string>
+    <string name="transition_status_custom_override">Ghi đè tùy chỉnh</string>
+    <string name="transition_custom_override_title">Ghi đè tùy chỉnh</string>
+    <string name="transition_custom_override_body">Bật để đặt quy tắc chuyển bài riêng cho danh sách phát này.</string>
+    <string name="transition_snackbar_using_global">Đang dùng mặc định toàn cục</string>
+    <string name="transition_snackbar_saved">Đã lưu thay đổi thành công</string>
+    <string name="transition_style_title">Kiểu chuyển bài</string>
+    <string name="transition_style_subtitle">Cách hai bài hát hòa vào nhau</string>
+    <string name="transition_mode_none">Không</string>
+    <string name="transition_mode_crossfade">Crossfade</string>
+    <string name="transition_duration_title">Thời lượng chuyển bài</string>
+    <string name="transition_duration_subtitle_format">Tổng thời gian chồng %1$ds</string>
+    <string name="transition_reset_cd">Đặt lại chuyển bài</string>
+    <string name="transition_visualizer_current">Bài hiện tại</string>
+    <string name="transition_visualizer_next">Bài tiếp theo</string>
+    <string name="transition_overlap_explanation_format">Hai bài sẽ hòa tiếng trong %1$ds</string>
+    <string name="transition_curves_title">Đường cong âm lượng</string>
+    <string name="transition_curves_subtitle">Tinh chỉnh độ dốc âm lượng</string>
+    <string name="transition_fade_out">Nhỏ dần (Fade Out)</string>
+    <string name="transition_fade_in">To dần (Fade In)</string>
+
+    <!-- CreatePlaylistScreen -->
+    <string name="playlist_creation_new_smart">Danh sách phát thông minh mới</string>
+    <string name="playlist_creation_new">Danh sách phát mới</string>
+    <string name="playlist_creation_add_songs">Thêm bài hát</string>
+    <string name="playlist_creation_cd_back_or_cancel">Quay lại hoặc Hủy</string>
+    <string name="playlist_creation_next">Tiếp theo</string>
+    <string name="playlist_creation_create">Tạo</string>
+    <string name="playlist_creation_edit">Sửa danh sách phát</string>
+    <string name="playlist_creation_auto_collage">Ảnh ghép tự động</string>
+    <string name="playlist_creation_cd_add_photo">Thêm ảnh</string>
+    <string name="playlist_creation_pick_image">Chọn ảnh</string>
+    <string name="playlist_creation_change">Thay đổi</string>
+    <string name="playlist_creation_remove">Gỡ bỏ</string>
+    <string name="playlist_creation_name_label">Tên danh sách phát</string>
+    <string name="playlist_creation_name_placeholder">Tuyển tập nhạc hay</string>
+    <string name="playlist_creation_edit_cover">Sửa ảnh bìa</string>
+    <string name="playlist_creation_adjust_cover_title">Căn chỉnh ảnh bìa</string>
+    <string name="playlist_creation_adjust_cover_hint">Chụm và kéo để căn khung hình ưng ý nhất</string>
+    <string name="playlist_creation_mode_manual">Thủ công</string>
+    <string name="playlist_creation_mode_smart">Thông minh</string>
+    <string name="playlist_creation_generate_with_ai">Tạo bằng AI</string>
+    <string name="playlist_creation_smart_rule">Quy tắc thông minh</string>
+    <string name="playlist_creation_tab_default">Mặc định</string>
+    <string name="playlist_creation_tab_image">Hình ảnh</string>
+    <string name="playlist_creation_tab_icon">Biểu tượng</string>
+    <string name="playlist_creation_bg_color">Màu nền</string>
+    <string name="playlist_creation_icon_symbol">Biểu tượng</string>
+    <string name="playlist_creation_shape_style">Kiểu hình dạng</string>
+    <string name="playlist_creation_shape_params">Thông số hình dạng</string>
+    <string name="playlist_creation_corner_radius">Độ bo góc</string>
+    <string name="playlist_creation_smoothness">Độ mượt</string>
+    <string name="playlist_creation_sides">Số cạnh</string>
+    <string name="playlist_creation_curve">Độ cong</string>
+    <string name="playlist_creation_rotation">Góc xoay</string>
+    <string name="playlist_creation_scale">Tỉ lệ</string>
+    <string name="playlist_creation_rule_top_played_title">Nghe nhiều nhất</string>
+    <string name="playlist_creation_rule_top_played_sub">Các bài bạn phát nhiều nhất.</string>
+    <string name="playlist_creation_rule_recently_played_title">Phát gần đây</string>
+    <string name="playlist_creation_rule_recently_played_sub">Các bài bạn vừa nghe gần đây nhất.</string>
+    <string name="playlist_creation_rule_forgotten_title">Yêu thích bị lãng quên</string>
+    <string name="playlist_creation_rule_forgotten_sub">Các bài yêu thích lâu rồi bạn chưa nghe lại.</string>
+    <string name="playlist_creation_rule_new_gems_title">Bài mới ít nghe</string>
+    <string name="playlist_creation_rule_new_gems_sub">Các bài mới thêm gần đây có số lượt phát thấp.</string>
+
+    <!-- GenreDetailScreen -->
+    <string name="genre_quick_fill">Gán nhanh thể loại</string>
+    <string name="genre_sort_title">Sắp xếp &amp; Phát</string>
+    <string name="genre_sort_action_shuffle">Trộn bài</string>
+    <string name="genre_sort_by_title">Sắp xếp theo</string>
+    <string name="genre_sort_artist_option">Nghệ sĩ</string>
+    <string name="genre_sort_album_option">Album</string>
+    <string name="genre_sort_title_option">Tiêu đề</string>
+    <string name="genre_cd_generic_artist">Nghệ sĩ chung</string>
+    <string name="genre_shuffle_label">Trộn %1$s</string>
+
+    <!-- QuickFillScreen -->
+    <string name="quick_fill_select_songs">Chọn bài hát</string>
+    <string name="quick_fill_choose_genre">Chọn thể loại</string>
+    <string name="quick_fill_search_songs_placeholder">Tìm bài hát</string>
+    <string name="quick_fill_new_genre">Thể loại mới</string>
+    <string name="quick_fill_cd_add_custom_genre">Thêm tùy chỉnh</string>
+    <string name="quick_fill_add_custom_genre_title">Thêm thể loại tùy chỉnh</string>
+    <string name="quick_fill_genre_name_placeholder">Tên thể loại</string>
+    <string name="quick_fill_select_icon">Chọn biểu tượng</string>
+    <string name="quick_fill_select_genre_label_format">Thể loại: %1$s</string>
+    <string name="quik_fill_select_a_genre_label">Chọn một thể loại</string>
+    <string name="quick_fill_action_title">Gán nhanh</string>
+
+    <!-- MashupScreen -->
+    <string name="mashup_title">Không gian DJ</string>
+    <string name="mashup_loading">Đang tải…</string>
+    <string name="mashup_deck_n">Bàn DJ %1$d</string>
+    <string name="mashup_load_song_cd">Nạp bài hát</string>
+    <string name="mashup_no_song_loaded">Chưa nạp bài hát</string>
+    <string name="mashup_artist_placeholder">…</string>
+    <string name="mashup_stem_separation_unavailable">Tính năng tách nhạc (Stem) hiện chưa khả dụng.</string>
+    <string name="mashup_volume">Âm lượng</string>
+    <string name="mashup_speed">Tốc độ</string>
+    <string name="mashup_crossfader">Thanh trộn (Crossfader)</string>
+    <string name="mashup_deck_1">Bàn 1</string>
+    <string name="mashup_deck_2">Bàn 2</string>
+    <string name="mashup_select_song_title">Chọn một bài hát</string>
+    <string name="mashup_cd_play_pause">Phát/Tạm dừng</string>
+    <string name="mashup_cd_song_cover">Ảnh bìa bài hát</string>
+    <string name="mashup_speed_multiplier">x%1$.2f</string>
+    <string name="mashup_nudge_back_symbol">&lt;&lt;</string>
+    <string name="mashup_nudge_forward_symbol">&gt;&gt;</string>
+</resources>

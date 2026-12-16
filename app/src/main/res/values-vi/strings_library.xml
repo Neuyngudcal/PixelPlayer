@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library Screen -->
+    <string name="library_screen_title">Thư viện</string>
+    <string name="library_tabs_sheet_title">Các thẻ thư viện</string>
+    <string name="library_tabs_sheet_subtitle">Chuyển nhanh đến thẻ bất kỳ hoặc sắp xếp lại thứ tự.</string>
+    <string name="library_reorder_tabs_label">Sắp xếp lại thẻ</string>
+
+    <!-- Library Tab Names -->
+    <string name="library_tab_songs">Bài hát</string>
+    <string name="library_tab_albums">Album</string>
+    <string name="library_tab_artists">Nghệ sĩ</string>
+    <string name="library_tab_playlists">Danh sách phát</string>
+    <string name="library_tab_folders">Thư mục</string>
+    <string name="library_tab_liked">Yêu thích</string>
+
+    <!-- Library Toasts -->
+    <string name="library_toast_playlist_created">Đã tạo danh sách phát thành công</string>
+    <string name="library_toast_set_ai_provider_api_key_first">Vui lòng nhập API key nhà cung cấp AI trước</string>
+    <string name="library_toast_set_gemini_api_key_first">Vui lòng nhập Gemini API key trước</string>
+    <string name="library_toast_added_to_queue">Đã thêm vào hàng đợi</string>
+    <string name="library_toast_playing_next">Sẽ phát tiếp theo</string>
+
+    <!-- Library Toolbar & Navigation -->
+    <string name="library_cd_watch_transfer">Truyền sang đồng hồ</string>
+    <string name="library_cd_open_settings">Cài đặt</string>
+    <string name="library_tab_edit">Sửa</string>
+    <string name="library_cd_reorder_tabs">Sắp xếp lại thẻ</string>
+    <string name="library_cd_expand_tab_menu">Mở rộng trình đơn</string>
+
+    <!-- Library Multi-Selection & Folders -->
+    <string name="library_toast_max_albums_selection">Bạn chỉ có thể chọn tối đa %1$d album</string>
+    <string name="library_folder_name_fallback">Thư mục</string>
+    <string name="library_cd_folder">Thư mục</string>
+
+    <!-- Library Sort & View Bottom Sheet -->
+    <string name="library_sort_by_title">Sắp xếp theo</string>
+    <string name="library_sort_section_view">Chế độ xem</string>
+    <string name="library_sort_toggle_playlist_view">Dạng danh sách phát</string>
+    <string name="library_view_mode_grid">Lưới</string>
+    <string name="library_view_mode_list">Danh sách</string>
+    <string name="library_view_mode_album_view">Xem theo Album</string>
+    <string name="library_storage_internal">Bộ nhớ trong</string>
+    <string name="library_storage_sd_card">Thẻ SD</string>
+    <string name="library_storage_sd_card_unavailable">Thẻ SD hiện không khả dụng.</string>
+    <string name="library_sort_section_cloud">Đám mây</string>
+    <string name="library_sort_toggle_telegram_channels">Kênh Telegram Cloud</string>
+    <string name="library_telegram_topics_display_title">Hiển thị chủ đề</string>
+    <string name="library_telegram_topic_mode_channels">Kênh</string>
+    <string name="library_telegram_topic_mode_topics">Chủ đề</string>
+    <string name="library_telegram_topic_mode_both">Cả hai</string>
+    <string name="library_cloud_sources_heading">Đám mây</string>
+    <string name="library_cloud_only_label">Chỉ nhạc đám mây</string>
+
+    <!-- Library AI Metadata Processing -->
+    <string name="library_generating_ai_metadata">Đang tạo siêu dữ liệu bằng AI…</string>
+
+    <!-- Library list errors -->
+    <string name="library_error_loading_songs">Lỗi khi tải danh sách bài hát</string>
+    <string name="library_album_detail_error_loading_albums">Lỗi khi tải danh sách album</string>
+    <string name="library_artist_error_loading_artists">Lỗi khi tải danh sách nghệ sĩ</string>
+    <string name="library_action_retry">Thử lại</string>
+
+    <!-- Library empty (paginated) -->
+    <string name="library_no_songs_in_library_message">Không tìm thấy bài hát nào trong thư viện.</string>
+    <string name="library_no_songs_rescan_hint">Hãy thử quét lại thư viện trong Cài đặt nếu thiết bị của bạn đã có nhạc.</string>
+    <string name="library_cd_no_songs_in_library">Không tìm thấy bài hát</string>
+
+    <!-- Library action row -->
+    <string name="library_action_new">Mới</string>
+    <string name="library_cd_create_new_playlist">Tạo danh sách phát mới</string>
+    <string name="library_cd_import_m3u_playlist">Nhập danh sách phát M3U</string>
+    <string name="library_cd_locate_current_song">Tìm bài hát đang phát</string>
+    <string name="library_storage_filter_all_songs">Tất cả bài hát</string>
+    <string name="library_storage_filter_online">ĐÁM MÂY</string>
+    <string name="library_storage_filter_offline">CỤC BỘ</string>
+    <string name="library_cd_sort_options">Tùy chọn sắp xếp</string>
+    <string name="library_cd_switch_to_grid_view">Chuyển sang dạng lưới</string>
+    <string name="library_cd_switch_to_list_view">Chuyển sang dạng danh sách</string>
+    <string name="library_cd_switch_to_album_view">Chuyển sang xem Album</string>
+
+    <!-- Library selection action row -->
+    <string name="library_selection_all">Tất cả</string>
+    <string name="library_selection_deselect">Bỏ chọn</string>
+    <string name="library_selection_more_options">Thêm tùy chọn</string>
+
+    <!-- Library Syncing -->
+    <string name="library_sync_scanning">Đang quét tệp nhạc…</string>
+    <string name="library_sync_processing">Đang xử lý tệp…</string>
+    <string name="library_sync_files_progress">%1$d / %2$d tệp</string>
+    <string name="library_sync_in_progress">Đang đồng bộ thư viện…</string>
+    <string name="library_sync_complete">Đồng bộ hoàn tất</string>
+    <string name="library_sync_pending">Đang chờ…</string>
+    <string name="library_syncing">Đang đồng bộ thư viện…</string>
+    <string name="library_sync_cache">Đang dọn bộ nhớ đệm ảnh bìa…</string>
+    <string name="library_sync_cloud">Đang đồng bộ nguồn đám mây…</string>
+    <string name="library_sync_lyrics">Đang quét tệp lời bài hát…</string>
+
+    <!-- Library Empty State -->
+    <string name="library_empty_songs_all_title">Chưa có bài hát nào</string>
+    <string name="library_empty_songs_all_subtitle">Thêm nhạc vào thiết bị để bắt đầu nghe nhạc ngoại tuyến.</string>
+    <string name="library_empty_songs_offline_title">Không tìm thấy bài hát cục bộ</string>
+    <string name="library_empty_songs_offline_subtitle">Hãy thử quét lại thư viện nhạc trên thiết bị của bạn.</string>
+    <string name="library_empty_songs_online_title">Không tìm thấy nhạc đám mây</string>
+    <string name="library_empty_songs_online_subtitle">Hãy chuyển sang nguồn nhạc cục bộ trên thiết bị.</string>
+    <string name="library_empty_albums_all_title">Chưa có album nào</string>
+    <string name="library_empty_albums_all_subtitle">Album sẽ hiển thị tại đây ngay khi thư viện có các bài hát được nhóm lại.</string>
+    <string name="library_empty_albums_offline_title">Không tìm thấy album cục bộ</string>
+    <string name="library_empty_albums_offline_subtitle">Cần có các bài hát trên máy để tạo nhóm album cục bộ.</string>
+    <string name="library_empty_albums_online_title">Không tìm thấy album đám mây</string>
+    <string name="library_empty_albums_online_subtitle">Hãy dùng thư viện nhạc cục bộ trên thiết bị.</string>
+    <string name="library_empty_artists_all_title">Chưa có nghệ sĩ nào</string>
+    <string name="library_empty_artists_all_subtitle">Nghệ sĩ sẽ hiển thị sau khi bài hát được quét vào thư viện.</string>
+    <string name="library_empty_artists_offline_title">Không tìm thấy nghệ sĩ cục bộ</string>
+    <string name="library_empty_artists_offline_subtitle">Hiện chưa có thông tin nghệ sĩ cho các bài hát cục bộ.</string>
+    <string name="library_empty_artists_online_title">Không tìm thấy nghệ sĩ đám mây</string>
+    <string name="library_empty_artists_online_subtitle">Hãy dùng thư viện nhạc cục bộ trên thiết bị.</string>
+    <string name="library_empty_liked_all_title">Chưa có bài hát yêu thích nào</string>
+    <string name="library_empty_liked_all_subtitle">Chạm vào biểu tượng trái tim khi phát nhạc để lưu bài hát tại đây.</string>
+    <string name="library_empty_liked_offline_title">Chưa có bài hát cục bộ yêu thích</string>
+    <string name="library_empty_liked_offline_subtitle">Thả tim cho các bài hát trên thiết bị của bạn để lưu tại đây.</string>
+    <string name="library_empty_liked_online_title">Không có bài hát đám mây yêu thích</string>
+    <string name="library_empty_liked_online_subtitle">Hãy chọn bài hát từ thư viện cục bộ trên thiết bị.</string>
+    <string name="library_empty_folders_title">Không tìm thấy thư mục nào</string>
+    <string name="library_empty_folders_subtitle">Các thư mục chứa nhạc trong bộ nhớ trong sẽ hiển thị ở đây.</string>
+    <string name="library_empty_playlists_title">Chưa có danh sách phát nào</string>
+    <string name="library_empty_playlists_subtitle">Tạo danh sách phát đầu tiên để sắp xếp thư viện nhạc của bạn.</string>
+
+    <!-- SongInfoBottomSheet, MultiSelectionBottomSheet, PlaylistMultiSelectionBottomSheet -->
+    <string name="song_info_cd_edit_metadata">Chỉnh sửa thông tin bài hát</string>
+    <string name="song_info_action_play">Phát</string>
+    <string name="song_info_cd_play">Phát bài hát</string>
+    <string name="song_info_action_play_all">Phát tất cả</string>
+    <string name="song_info_cd_play_all">Phát tất cả</string>
+    <string name="song_info_cd_add_to_favorites">Thêm vào yêu thích</string>
+    <string name="song_info_cd_add_to_favorites_all">Thêm tất cả vào yêu thích</string>
+    <string name="song_info_cd_remove_from_favorites">Bỏ khỏi yêu thích</string>
+    <string name="song_info_cd_remove_from_favorites_all">Bỏ tất cả khỏi yêu thích</string>
+    <string name="song_info_share_chooser_title">Chia sẻ tệp bài hát qua</string>
+    <string name="song_info_cd_share_song_file">Chia sẻ tệp nhạc</string>
+    <string name="song_info_cd_share_all_as_zip">Chia sẻ tất cả dạng ZIP</string>
+    <string name="song_info_error_share_song">Không thể chia sẻ bài hát: %1$s</string>
+    <string name="song_info_action_add_to_queue">Thêm vào hàng đợi</string>
+    <string name="song_info_cd_add_to_queue">Thêm vào hàng đợi</string>
+    <string name="song_info_action_queue_next">Phát tiếp</string>
+    <string name="song_info_cd_queue_next">Phát ngay sau bài hiện tại</string>
+    <string name="song_info_cd_add_to_playlist">Thêm vào danh sách phát</string>
+    <string name="song_info_action_delete">Xóa</string>
+    <string name="song_info_action_delete_all">Xóa tất cả</string>
+    <string name="song_info_checking_watch">Đang kiểm tra đồng hồ</string>
+    <string name="song_info_transferring_percent">Đang truyền %1$d%%</string>
+    <string name="song_info_transferring_to_watch">Đang truyền sang đồng hồ</string>
+    <string name="song_info_transfer_in_progress">Đang truyền dữ liệu</string>
+    <string name="song_info_send_to_watch">Gửi sang đồng hồ</string>
+    <string name="song_info_watch_unavailable">Đồng hồ không khả dụng</string>
+    <string name="song_info_cd_send_to_watch">Gửi bài hát sang đồng hồ</string>
+    <string name="song_info_cd_watch_unavailable">Đồng hồ không khả dụng</string>
+    <string name="song_info_set_sound_as_short">Đặt làm</string>
+    <string name="song_info_set_sound_as_long">Đặt làm âm thanh</string>
+    <string name="song_info_cd_set_sound_as">Chọn cách đặt bài hát này làm âm thanh hệ thống</string>
+    <string name="song_info_tone_picker_title">Dùng bài hát này làm</string>
+    <string name="song_info_tone_picker_body">Chọn vị trí muốn đặt âm thanh này.</string>
+    <string name="song_info_tone_ringtone_title">Nhạc chuông điện thoại</string>
+    <string name="song_info_tone_ringtone_subtitle">Cuộc gọi đến</string>
+    <string name="song_info_tone_notification_title">Âm báo thông báo</string>
+    <string name="song_info_tone_notification_subtitle">Tin nhắn và thông báo ứng dụng</string>
+    <string name="song_info_tone_alarm_title">Âm báo thức</string>
+    <string name="song_info_tone_alarm_subtitle">Chuông báo thức đồng hồ</string>
+    <string name="song_info_tone_confirm_title">Xác nhận đổi âm thanh</string>
+    <string name="song_info_tone_confirm_body">Đặt \"%1$s\" làm %2$s?</string>
+    <string name="song_info_tone_confirm_action">Đặt âm thanh</string>
+    <string name="song_info_tone_success">Đã đặt \"%1$s\" làm %2$s</string>
+    <string name="song_info_tone_ringtone_label">nhạc chuông</string>
+    <string name="song_info_tone_notification_label">âm thông báo</string>
+    <string name="song_info_tone_alarm_label">âm báo thức</string>
+    <string name="song_info_ringtone_permission_prompt">Bật quyền Thay đổi cài đặt hệ thống rồi quay lại PixelPlayer để tự động hoàn tất.</string>
+    <string name="song_info_ringtone_permission_missing">Chưa bật quyền Thay đổi cài đặt hệ thống.</string>
+    <string name="song_info_ringtone_success">Đã đặt \"%1$s\" làm nhạc chuông</string>
+    <string name="song_info_ringtone_local_only">Chỉ các bài hát lưu trên máy mới đặt làm nhạc chuông được.</string>
+    <string name="song_info_ringtone_missing_file">Không thể chuẩn bị tệp âm thanh này làm nhạc chuông.</string>
+    <string name="song_info_ringtone_failed">Không thể đặt nhạc chuông: %1$s</string>
+    <string name="song_info_tab_options">Tùy chọn</string>
+    <string name="song_info_tab_options_badge">TÙY CHỌN</string>
+    <string name="song_info_tab_info">Thông tin</string>
+    <string name="song_info_tab_info_badge">THÔNG TIN</string>
+    <string name="song_info_duration_label">Thời lượng</string>
+    <string name="song_info_genre_label">Thể loại</string>
+    <string name="song_info_album_label">Album</string>
+    <string name="song_info_artist_label">Nghệ sĩ</string>
+    <string name="song_info_audio_format_label">Thông tin tệp</string>
+    <string name="song_info_cd_provider">Nguồn cung cấp</string>
+    <string name="song_info_cd_file">Tệp</string>
+    <string name="multi_selection_songs_count_upper">%1$d BÀI HÁT</string>
+    <string name="multi_selection_songs_selected">đã chọn</string>
+    <string name="multi_selection_playlists_count_upper">%1$d DANH SÁCH PHÁT</string>
+    <string name="multi_selection_albums_count_upper">%1$d ALBUM</string>
+    <string name="multi_selection_albums_selected">đã chọn</string>
+    <string name="multi_selection_albums_selected_limit">Giới hạn: tối đa %1$d album mỗi lần chọn.</string>
+    <string name="multi_selection_albums_queue_hint">Thao tác thêm vào hàng đợi &amp; phát sẽ giữ nguyên thứ tự bạn chọn.</string>
+    <string name="multi_selection_genres_count_upper">%1$d THỂ LOẠI</string>
+    <string name="multi_selection_genres_selected">đã chọn</string>
+    <string name="multi_selection_genres_queue_hint">Thực hiện thao tác hàng loạt trên tất cả bài hát thuộc các thể loại này.</string>
+
+    <!-- Sort Option Display Names -->
+    <string name="sort_display_default_order">Thứ tự mặc định</string>
+    <string name="sort_display_title_az">Tên bài (A-Z)</string>
+    <string name="sort_display_title_za">Tên bài (Z-A)</string>
+    <string name="sort_display_artist">Nghệ sĩ</string>
+    <string name="sort_display_artist_za">Nghệ sĩ (Z-A)</string>
+    <string name="sort_display_album">Album</string>
+    <string name="sort_display_album_za">Album (Z-A)</string>
+    <string name="sort_display_date_added">Ngày thêm</string>
+    <string name="sort_display_date_added_oldest">Ngày thêm (Cũ nhất trước)</string>
+    <string name="sort_display_duration">Thời lượng</string>
+    <string name="sort_display_duration_shortest">Thời lượng (Ngắn nhất trước)</string>
+    <string name="sort_display_release_year">Năm phát hành</string>
+    <string name="sort_display_release_year_oldest">Năm phát hành (Cũ nhất trước)</string>
+    <string name="sort_display_fewest_songs">Ít bài nhất</string>
+    <string name="sort_display_most_songs">Nhiều bài nhất</string>
+    <string name="sort_display_name_az">Tên (A-Z)</string>
+    <string name="sort_display_name_za">Tên (Z-A)</string>
+    <string name="sort_display_num_songs_most">Số bài hát (Nhiều nhất)</string>
+    <string name="sort_display_num_songs_fewest">Số bài hát (Ít nhất)</string>
+    <string name="sort_display_date_created">Ngày tạo</string>
+    <string name="sort_display_date_created_oldest">Ngày tạo (Cũ nhất trước)</string>
+    <string name="sort_display_date_liked">Ngày thích</string>
+    <string name="sort_display_date_liked_oldest">Ngày thích (Cũ nhất trước)</string>
+    <string name="sort_display_fewest_subfolders">Ít thư mục con nhất</string>
+    <string name="sort_display_most_subfolders">Nhiều thư mục con nhất</string>
+
+    <!-- Sort Option Method Labels -->
+    <string name="sort_method_title">Tên bài</string>
+    <string name="sort_method_artist">Nghệ sĩ</string>
+    <string name="sort_method_album">Album</string>
+    <string name="sort_method_date_added">Ngày thêm</string>
+    <string name="sort_method_duration">Thời lượng</string>
+    <string name="sort_method_release_year">Năm phát hành</string>
+    <string name="sort_method_song_count">Số bài hát</string>
+    <string name="sort_method_name">Tên</string>
+    <string name="sort_method_num_songs">Số bài hát</string>
+    <string name="sort_method_date_created">Ngày tạo</string>
+    <string name="sort_method_date_liked">Ngày thích</string>
+    <string name="sort_method_subfolder_count">Số thư mục con</string>
+
+    <!-- LibrarySortBottomSheet-->
+    <string name="library_sort_source">Nguồn</string>
+    <string name="library_sort_order">Thứ tự</string>
+    <string name="library_sort_descending">Giảm dần</string>
+    <string name="library_sort_ascending">Tăng dần</string>
+    <string name="library_sort_original_order">Thứ tự gốc</string>
+    <string name="library_sort_tap_ascending">Chạm để chuyển sang tăng dần</string>
+    <string name="library_sort_tap_descending">Chạm để chuyển sang giảm dần</string>
+    <string name="library_sort_keeps_order">Kiểu sắp xếp này giữ nguyên thứ tự gốc</string>
+    <string name="library_sort_cd_switch_on">Công tắc đang bật</string>
+
+    <!-- ReorderTabsSheet-->
+    <string name="reorder_tabs_sheet_title">Sắp xếp lại thẻ thư viện</string>
+    <string name="reorder_tabs_reset_dialog_title">Đặt lại thứ tự</string>
+    <string name="reorder_tabs_reset_dialog_body">Khôi phục thứ tự thẻ về mặc định?</string>
+    <string name="reorder_tabs_reordering">Đang sắp xếp lại thẻ…</string>
+    <string name="reorder_tabs_cd_drag_handle">Tay cầm kéo</string>
+
+    <!-- PlayerArtistPickerBottomSheet -->
+    <string name="artist_picker_title">Chọn nghệ sĩ</string>
+    <string name="artist_picker_count_single">1 nghệ sĩ</string>
+    <string name="artist_picker_count_multiple">%1$d nghệ sĩ</string>
+    <string name="artist_picker_primary_label">Nghệ sĩ chính</string>
+    <string name="artist_picker_shortcut_label">Trang nghệ sĩ</string>
+
+    <!-- Watch Transfer Dialog + Foreground Service -->
+    <string name="watch_transfer_action_cancel">Hủy truyền</string>
+    <string name="watch_transfer_bytes_progress">%1$s / %2$s</string>
+    <string name="watch_transfer_channel_description">Hiển thị tiến trình truyền nhạc trực tiếp từ điện thoại sang đồng hồ</string>
+    <string name="watch_transfer_channel_name">Truyền sang đồng hồ</string>
+    <string name="watch_transfer_dialog_title">Đang gửi sang đồng hồ</string>
+    <string name="watch_transfer_status_cancelled">Đã hủy</string>
+    <string name="watch_transfer_status_cancelled_service">Đã hủy quá trình truyền</string>
+    <string name="watch_transfer_status_complete_service">Truyền hoàn tất</string>
+    <string name="watch_transfer_status_completed">Hoàn tất</string>
+    <string name="watch_transfer_status_failed">Thất bại</string>
+    <string name="watch_transfer_status_failed_service">Truyền thất bại</string>
+    <string name="watch_transfer_status_multiple_active">Có nhiều luồng truyền đang chạy</string>
+    <string name="watch_transfer_bullet_step">%1$s • %2$s</string>
+    <string name="watch_transfer_status_preparing">Đang chuẩn bị</string>
+    <string name="watch_transfer_status_preparing_service">Đang chuẩn bị truyền sang đồng hồ</string>
+    <string name="watch_transfer_status_preparing_transfer">Đang chuẩn bị truyền…</string>
+    <string name="watch_transfer_status_sending_n_to_watch">Đang gửi %1$d bài hát sang đồng hồ</string>
+    <string name="watch_transfer_status_sending_to_watch">Đang gửi sang đồng hồ</string>
+    <string name="watch_transfer_status_starting">Đang bắt đầu truyền…</string>
+    <string name="watch_transfer_status_starting_short">Đang bắt đầu</string>
+    <string name="watch_transfer_status_transferring">Đang truyền</string>
+    <string name="watch_transfer_summary_n">%1$d lượt truyền</string>
+
+    <!-- EditSongSheet -->
+    <string name="edit_song_toolbar_title">Sửa bài hát</string>
+    <string name="edit_song_cd_show_metadata_info">Hiện thông tin</string>
+    <string name="edit_song_dialog_title">Chỉnh sửa thông tin bài hát</string>
+    <string name="edit_song_dialog_body">Chỉnh sửa thẻ thông tin có thể làm thay đổi cách hiển thị và sắp xếp bài hát trong thư viện. Thay đổi được ghi vĩnh viễn và có thể không hoàn tác được.</string>
+    <string name="edit_song_dialog_got_it">Đã hiểu</string>
+    <string name="edit_song_cd_info_icon">Thông tin</string>
+    <string name="edit_song_cover_art_heading">Ảnh bìa</string>
+    <string name="edit_song_cover_art_hint">Chọn một ảnh vuông và căn chỉnh để ảnh bìa hiển thị đẹp mắt khắp ứng dụng.</string>
+    <string name="edit_song_action_change_cover">Đổi ảnh bìa</string>
+    <string name="edit_song_action_delete_cover">Xóa ảnh bìa</string>
+    <string name="edit_song_field_title">Tiêu đề</string>
+    <string name="edit_song_field_artist">Nghệ sĩ</string>
+    <string name="edit_song_field_album">Album</string>
+    <string name="edit_song_field_album_artist">Nghệ sĩ album</string>
+    <string name="edit_song_field_genre">Thể loại</string>
+    <string name="edit_song_field_composer">Nhạc sĩ</string>
+    <string name="edit_song_field_track_number">Số bài (Track)</string>
+    <string name="edit_song_field_disc_number">Số đĩa (Disc)</string>
+    <string name="edit_song_field_replaygain_track">ReplayGain bài hát (dB)</string>
+    <string name="edit_song_field_replaygain_album">ReplayGain album (dB)</string>
+    <string name="edit_song_replaygain_track_placeholder">-6.50</string>
+    <string name="edit_song_replaygain_album_placeholder">-8.20</string>
+    <string name="edit_song_cd_cover_preview">Xem trước ảnh bìa mới</string>
+    <string name="edit_song_cd_current_cover">Ảnh bìa hiện tại</string>
+    <string name="edit_song_crop_dialog_title">Căn chỉnh ảnh bìa</string>
+    <string name="edit_song_crop_dialog_hint">Chụm và kéo để chọn khung hình đẹp nhất.</string>
+    <string name="edit_song_action_apply_cover">Áp dụng ảnh bìa</string>
+    <string name="edit_song_unable_to_load_image">Không thể tải ảnh đã chọn</string>
+    <string name="edit_song_cd_search_lyrics_lrclib">Tìm lời bài hát trên lrclib.net</string>
+
+    <!-- EditMultipleSongsSheet -->
+    <string name="batch_edit_toolbar_title">Sửa %d bài hát</string>
+    <string name="batch_edit_info_message">Chỉ những trường đã chỉnh sửa mới được cập nhật. Để trống nếu muốn giữ nguyên giá trị cũ.</string>
+    <string name="batch_edit_mixed_values">(Nhiều giá trị khác nhau)</string>
+    <string name="batch_edit_optional">(Tùy chọn - để trống để bỏ qua)</string>
+    <string name="batch_edit_success">Đã cập nhật thành công %d bài hát</string>
+    <string name="batch_edit_partial_success">Đã cập nhật %1$d / %2$d bài hát. Một số tệp không thể chỉnh sửa.</string>
+    <string name="batch_edit_failed">Cập nhật bài hát thất bại</string>
+    <string name="batch_edit_cover_art_heading">Ảnh bìa hàng loạt</string>
+    <string name="batch_edit_cover_art_hint">Thao tác này sẽ thay ảnh bìa cho cả %d bài hát đã chọn</string>
+    <string name="batch_edit_set_cover_art">Đặt ảnh bìa cho tất cả</string>
+    <string name="batch_edit_remove_all_art">Xóa tất cả ảnh bìa</string>
+    <string name="batch_edit_multiple_covers">(Nhiều ảnh bìa khác nhau)</string>
+
+    <!-- Playlist dismissed message -->
+    <string name="playlist_dismissed_message">Đã đóng danh sách phát</string>
+
+    <!-- PlaylistCreationDialogs -->
+    <string name="playlist_creation_create_playlist_title">Tạo danh sách phát</string>
+    <string name="playlist_creation_create_playlist_subtitle">Chọn cách khởi tạo.</string>
+    <string name="playlist_creation_mode_manual_title">Thủ công</string>
+    <string name="playlist_creation_mode_manual_subtitle">Tự thiết kế ảnh bìa, biểu tượng, hình dạng và chọn bài hát.</string>
+    <string name="playlist_creation_mode_ai_title">Bằng AI</string>
+    <string name="playlist_creation_mode_ai_subtitle_enabled">Tạo danh sách phát tuyển chọn với các tùy chỉnh chuyên sâu.</string>
+    <string name="playlist_creation_mode_ai_subtitle_disabled">Cần cấu hình Gemini API key hoặc mô hình offline trong Cài đặt.</string>
+    <string name="playlist_creation_setup_api_key">Cài đặt API key</string>
+
+    <!-- AI playlist lab -->
+    <string name="playlist_creation_ai_lab_title">Phòng lab Playlist AI</string>
+    <string name="playlist_creation_ai_reset">Đặt lại</string>
+    <string name="playlist_creation_ai_generating">Đang tạo…</string>
+    <string name="playlist_creation_ai_generate">Tạo</string>
+    <string name="playlist_creation_ai_section_intent">Ý định</string>
+    <string name="playlist_creation_ai_name_optional">Tên danh sách phát (không bắt buộc)</string>
+    <string name="playlist_creation_ai_feel_label">Bạn muốn danh sách phát mang cảm giác gì?</string>
+    <string name="playlist_creation_ai_feel_placeholder">Ví dụ: chạy xe lúc hoàng hôn với âm thanh synth ấm áp</string>
+    <string name="playlist_creation_ai_section_direction">Định hướng</string>
+    <string name="playlist_creation_ai_mood_label">Tâm trạng</string>
+    <string name="playlist_creation_ai_activity_label">Hoạt động</string>
+    <string name="playlist_creation_ai_era_label">Thập niên</string>
+    <string name="playlist_creation_ai_section_curation">Bộ máy tuyển chọn</string>
+    <string name="playlist_creation_ai_energy_label">Năng lượng</string>
+    <string name="playlist_creation_ai_energy_desc">Điều chỉnh cường độ và nhịp điệu bài hát. 1 = nhẹ nhàng/chậm, 5 = bùng nổ/nhanh.</string>
+    <string name="playlist_creation_ai_discovery_label">Khám phá</string>
+    <string name="playlist_creation_ai_discovery_desc">Mức độ quen thuộc của bài chọn. 1 = bài yêu thích hay nghe nhất, 5 = bài ít nghe.</string>
+    <string name="playlist_creation_ai_min_songs">Số bài tối thiểu</string>
+    <string name="playlist_creation_ai_max_songs">Số bài tối đa</string>
+    <string name="playlist_creation_ai_section_filters">Bộ lọc</string>
+    <string name="playlist_creation_ai_prioritize_genres">Ưu tiên thể loại (tùy chọn)</string>
+    <string name="playlist_creation_ai_prioritize_genres_placeholder">VD: synthwave, indie pop</string>
+    <string name="playlist_creation_ai_avoid_genres">Tránh thể loại (tùy chọn)</string>
+    <string name="playlist_creation_ai_avoid_genres_placeholder">VD: metal, hard trap</string>
+    <string name="playlist_creation_ai_preferred_language">Ngôn ngữ ưu tiên (tùy chọn)</string>
+    <string name="playlist_creation_ai_preferred_language_placeholder">VD: Tiếng Việt, Tiếng Anh, không lời</string>
+    <string name="playlist_creation_ai_prioritize_favorites">Ưu tiên bài yêu thích</string>
+    <string name="playlist_creation_ai_avoid_explicit">Tránh lời bài hát nhạy cảm</string>
+    <string name="playlist_creation_ai_section_prompt_preview">Xem trước câu lệnh (Prompt)</string>
+    <string name="playlist_creation_ai_prompt_preview_empty">Câu lệnh hoàn chỉnh sẽ hiển thị ở đây sau khi bạn chọn các tùy chỉnh.</string>
+    <string name="playlist_creation_ai_hero_title">Tuyển chọn chính xác</string>
+    <string name="playlist_creation_ai_hero_subtitle">Xác định tâm trạng, hoạt động, ràng buộc và độ sâu.</string>
+    <string name="playlist_creation_ai_hero_library_note">AI sẽ chỉ sử dụng các bài hát có sẵn trong thư viện trên máy của bạn.</string>
+    <string name="playlist_creation_ai_error_add_instruction">Hãy thêm ít nhất một yêu cầu cho AI.</string>
+    <string name="playlist_creation_ai_error_song_range">Vui lòng đặt khoảng số bài hát hợp lệ.</string>
+    <string name="playlist_creation_ai_level_out_of_five">%1$d/5</string>
+    <string name="playlist_creation_ai_custom_chip">Tùy chỉnh…</string>
+    <string name="playlist_creation_ai_enter_custom_title">Nhập giá trị tùy chỉnh</string>
+    <string name="playlist_creation_ai_enter_custom_label">Nhập nội dung bạn muốn</string>
+
+    <!-- AI prompt -->
+    <string name="playlist_creation_ai_era_any">Mọi thập niên</string>
+    <string name="playlist_creation_ai_prompt_core_request">Core request: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_mood">Mood target: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_activity">Activity context: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_era">Era focus: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_prioritize_genres">Prioritize genres: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_avoid_genres">Avoid genres: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_preferred_language">Preferred language: %1$s.</string>
+    <string name="playlist_creation_ai_prompt_energy">Energy level target: %1$d/5.</string>
+    <string name="playlist_creation_ai_prompt_discovery">Discovery target: %1$d/5 where 1 is familiar and 5 is deep cuts.</string>
+    <string name="playlist_creation_ai_prompt_prioritize_favorites">Prioritize songs closer to listener favorites when possible.</string>
+    <string name="playlist_creation_ai_prompt_avoid_explicit">Avoid explicit lyrics whenever alternatives exist.</string>
+    <string name="playlist_creation_ai_prompt_smooth_transitions">Keep transitions smooth and avoid repetitive artist clustering.</string>
+
+    <!-- PlaylistContainer -->
+    <string name="playlist_container_no_playlist_created">Chưa tạo danh sách phát nào.</string>
+    <string name="playlist_container_new_playlist_hint">Chạm vào nút \'Mới\' để tạo danh sách phát đầu tiên.</string>
+    <string name="playlist_container_create_playlist_title">Danh sách phát mới</string>
+    <string name="playlist_container_create_playlist_name_label">Tên danh sách phát</string>
+    <string name="playlist_container_create_playlist_name_placeholder">Danh sách phát của tôi</string>
+
+    <!-- PlaylistBottomSheet -->
+    <string name="playlist_sheet_add_songs_title">Thêm %1$d bài hát vào…</string>
+    <string name="playlist_sheet_select_playlists">Chọn danh sách phát</string>
+    <string name="playlist_sheet_search_playlists_hint">Tìm kiếm danh sách phát…</string>
+    <string name="playlist_sheet_song_added_to_playlists">Đã thêm bài hát vào danh sách phát</string>
+    <string name="playlist_sheet_created_and_songs_added">Đã tạo danh sách phát và thêm bài hát</string>
+    <string name="playlist_sheet_internal_storage">Bộ nhớ trong</string>
+
+    <!-- SongPickerBottomSheet -->
+    <string name="song_picker_title">Thêm bài hát</string>
+    <string name="song_picker_cd_confirm_add_songs">Thêm các bài hát đã chọn</string>
+    <string name="song_picker_action_add">Thêm</string>
+    <string name="song_picker_search_label">Tìm hoặc lọc bài hát…</string>
+    <string name="song_picker_filter_favorites">Yêu thích</string>
+    <string name="song_picker_error_load_failed">Tải danh sách bài hát thất bại</string>
+    <string name="song_picker_load_more">Tải thêm</string>
+
+    <!-- Merge Playlists Dialog -->
+    <string name="merge_playlists_dialog_title">Gộp danh sách phát</string>
+    <string name="merge_playlists_dialog_prompt">Nhập tên cho danh sách phát sau khi gộp:</string>
+    <string name="merge_playlists_dialog_placeholder">Danh sách phát đã gộp</string>
+    <string name="merge_playlists_dialog_body">Thao tác này sẽ gộp %1$d danh sách phát đã chọn thành một.</string>
+
+    <!-- PlayerViewModel -->
+    <string name="player_view_model_no_valid_songs">Không tìm thấy bài hát hợp lệ để phát</string>
+    <string name="player_view_model_song_not_found_in_list">Không tìm thấy bài hát trong danh sách hiện tại</string>
+    <string name="player_view_model_could_not_locate_song">Không thể định vị bài hát</string>
+    <string name="player_view_model_no_songs_in_library_toast">Không có bài hát nào trong thư viện</string>
+    <string name="player_view_model_playback_stopped_eot">Đã dừng phát: %1$s vừa kết thúc (Hết bài).</string>
+    <string name="player_view_model_default_track_title">Bài hát</string>
+    <string name="player_view_model_no_songs_to_shuffle">Không có bài hát nào để trộn.</string>
+    <string name="player_view_model_queue_name_selected_albums">Album đã chọn</string>
+    <string name="player_view_model_queue_name_selected_songs">Bài hát đã chọn</string>
+    <string name="player_view_model_queue_name_selected_genres">Thể loại đã chọn</string>
+    <string name="player_view_model_no_playable_songs_in_albums">Không có bài hát phát được trong các album đã chọn</string>
+    <string name="player_view_model_no_playable_songs_in_genres">Không có bài hát phát được trong các thể loại đã chọn</string>
+    <string name="player_view_model_only_first_n_albums_queued">Chỉ %1$d album đầu tiên được thêm vào hàng đợi</string>
+    <string name="player_view_model_only_first_n_albums_next">Chỉ %1$d album đầu tiên được thêm làm tiếp theo</string>
+    <string name="player_view_model_only_first_n_albums_queued_toast">Chỉ %1$d album đầu tiên được đưa vào hàng đợi</string>
+    <string name="player_view_model_albums_queued_format">Đã xếp %1$d album vào hàng đợi (%2$d bài)</string>
+    <string name="player_view_model_could_not_queue_albums">Không thể xếp các album đã chọn vào hàng đợi</string>
+    <string name="player_view_model_could_not_add_albums_next">Không thể thêm các album đã chọn phát tiếp theo</string>
+    <string name="player_view_model_could_not_add_albums_queue">Không thể thêm các album đã chọn vào hàng đợi</string>
+    <string name="player_view_model_could_not_play_genres">Không thể phát các thể loại đã chọn</string>
+    <string name="player_view_model_could_not_add_genres_queue">Không thể thêm các thể loại đã chọn vào hàng đợi</string>
+    <string name="player_view_model_could_not_add_genres_next">Không thể thêm các thể loại đã chọn phát tiếp theo</string>
+    <plurals name="player_view_model_n_albums_will_play_next">
+        <item quantity="other">%d album sẽ phát tiếp theo</item>
+    </plurals>
+    <plurals name="player_view_model_n_albums_added_to_queue">
+        <item quantity="other">Đã thêm %d album vào hàng đợi</item>
+    </plurals>
+    <string name="player_view_model_all_songs_already_in_favorites">Tất cả bài hát đã nằm trong mục yêu thích</string>
+    <string name="player_view_model_no_songs_were_in_favorites">Không có bài hát nào thuộc mục yêu thích</string>
+    <string name="player_view_model_creating_zip">Đang tạo tệp ZIP…</string>
+    <string name="player_view_model_share_zip_failed_format">Chia sẻ thất bại: %1$s</string>
+    <plurals name="player_view_model_n_songs_added_to_queue">
+        <item quantity="other">Đã thêm %d bài hát vào hàng đợi</item>
+    </plurals>
+    <plurals name="player_view_model_n_songs_will_play_next">
+        <item quantity="other">%d bài hát sẽ phát tiếp theo</item>
+    </plurals>
+    <plurals name="player_view_model_n_songs_added_to_favorites">
+        <item quantity="other">Đã thêm %d bài hát vào yêu thích</item>
+    </plurals>
+    <plurals name="player_view_model_n_songs_removed_from_favorites">
+        <item quantity="other">Đã bỏ %d bài hát khỏi yêu thích</item>
+    </plurals>
+
+    <!-- PlaylistViewModel -->
+    <string name="playlist_view_model_none_to_share">Không có danh sách phát nào để chia sẻ</string>
+    <string name="playlist_view_model_share_chooser_title">Chia sẻ danh sách phát</string>
+    <string name="playlist_view_model_share_failed">Chia sẻ thất bại: %1$s</string>
+    <string name="playlist_view_model_none_to_export">Không có danh sách phát nào để xuất</string>
+    <string name="playlist_view_model_export_failed">Xuất thất bại: %1$s</string>
+    <string name="playlist_view_model_export_folder_display">Music/PixelPlayer Exports</string>
+    <string name="playlist_view_model_ai_gemini_key_required">Vui lòng cấu hình Gemini API key trong Cài đặt.</string>
+    <string name="playlist_view_model_restored_toast">Đã khôi phục danh sách phát</string>
+    <plurals name="playlist_view_model_sharing_message">
+        <item quantity="other">Đang chia sẻ %d danh sách phát</item>
+    </plurals>
+    <plurals name="playlist_view_model_exported_message">
+        <item quantity="other">Đã xuất %1$d danh sách phát vào %2$s</item>
+    </plurals>
+
+    <!-- AlbumDetailViewModel -->
+    <string name="album_detail_invalid_id">Mã album không hợp lệ</string>
+    <string name="album_detail_id_not_found">Không tìm thấy mã album</string>
+    <string name="album_detail_error_loading_album">Lỗi khi tải dữ liệu album: %s</string>
+    <string name="album_detail_not_found">Không tìm thấy album</string>
+
+    <!-- ArtistDetailViewModel -->
+    <string name="artist_detail_invalid_id">Mã nghệ sĩ không hợp lệ</string>
+    <string name="artist_detail_id_not_found">Không tìm thấy mã nghệ sĩ</string>
+    <string name="artist_error_loading_artist">Lỗi khi tải dữ liệu nghệ sĩ: %s</string>
+    <string name="artist_detail_not_found">Không tìm thấy nghệ sĩ</string>
+
+    <!-- SongRemovalStateHolder -->
+    <string name="song_removal_cannot_delete_currently_playing">Không thể xóa bài hát đang phát</string>
+    <string name="song_removal_batch_delete_files_deleted_skipped_format">Đã xóa %1$d tệp (bỏ qua %2$d tệp đang phát)</string>
+    <string name="song_removal_batch_delete_partial_format">Đã xóa %1$d / %2$d tệp</string>
+    <string name="song_removal_delete_files_failed">Xóa tệp thất bại</string>
+    <string name="song_removal_file_deleted">Đã xóa tệp</string>
+    <string name="song_removal_delete_file_not_found">Không thể xóa tệp hoặc không tìm thấy tệp</string>
+    <string name="song_removal_deletion_cancelled">Đã hủy xóa</string>
+    <string name="song_removal_dialog_delete_song_title">Xóa bài hát?</string>
+    <string name="song_removal_dialog_delete_song_message">\"%1$s\" của %2$s\n\nBài hát này sẽ bị xóa vĩnh viễn khỏi thiết bị và không thể khôi phục.</string>
+    <string name="song_removal_delete_songs_permanent_message">Những bài hát này sẽ bị xóa vĩnh viễn khỏi thiết bị và không thể khôi phục.</string>
+    <plurals name="song_removal_n_files_deleted">
+        <item quantity="other">Đã xóa %d tệp</item>
+    </plurals>
+    <plurals name="song_removal_delete_songs_confirmation_title">
+        <item quantity="other">Xóa %d bài hát?</item>
+    </plurals>
+
+    <!-- MetadataEditStateHolder -->
+    <string name="metadata_edit_updated_successfully">Đã cập nhật siêu dữ liệu thành công</string>
+    <string name="metadata_edit_updating_n_songs">Đang cập nhật %1$d bài hát…</string>
+    <string name="metadata_edit_batch_genre_updated_all">Đã cập nhật thành công %1$d bài hát!</string>
+    <string name="metadata_edit_batch_genre_updated_partial">Đã cập nhật %1$d bài. Thất bại: %2$d</string>
+    <string name="metadata_edit_lyrics_saved_successfully">Đã lưu lời bài hát thành công</string>
+    <string name="metadata_edit_lyrics_save_failed">Lưu lời bài hát thất bại</string>
+    <string name="metadata_edit_lyrics_none_to_save">Không có lời bài hát nào để lưu</string>
+    <string name="metadata_edit_permission_denied_edit_files">Thiếu quyền truy cập – không thể chỉnh sửa tệp</string>
+    <string name="metadata_edit_permission_denied_save_lyrics">Thiếu quyền truy cập – không thể lưu lời bài hát</string>
+    <string name="metadata_edit_permission_denied_edit_this_file">Thiếu quyền truy cập – không thể chỉnh sửa tệp này</string>
+
+    <!-- AiStateHolder -->
+    <string name="ai_state_error_api_key">Vui lòng nhập API key hợp lệ cho nhà cung cấp AI đã chọn trong Cài đặt.</string>
+    <string name="ai_state_error_generic">Lỗi AI: %s</string>
+    <string name="ai_state_error_quota">Nhà cung cấp AI đã từ chối yêu cầu vì tài khoản hết tín dụng hoặc vượt hạn mức.</string>
+    <string name="ai_state_error_model_unavailable">Mô hình AI đã chọn không còn khả dụng. PixelPlayer đã thử chuyển sang mô hình hỗ trợ khác.</string>
+    <string name="ai_state_no_songs_found">AI không tìm thấy bài hát phù hợp với yêu cầu của bạn.</string>
+    <string name="ai_state_prompt_empty">Hãy nhập ý tưởng cho Daily Mix của bạn</string>
+    <string name="ai_state_daily_mix_updated">Đã cập nhật Daily Mix bằng AI</string>
+    <string name="ai_state_could_not_update">Không thể cập nhật: %s</string>
+    <string name="ai_state_no_songs_for_mix">AI không tìm được bài hát cho tuyển tập này</string>
+    <string name="ai_state_status_analyzing_stats">Đang phân tích thống kê thư viện…</string>
+    <string name="ai_state_status_selecting_candidates">Đang chọn các bài hát phù hợp nhất…</string>
+    <string name="ai_state_status_consulting_guide">Đang tham khảo cấu trúc Daily Mix…</string>
+    <string name="ai_state_notif_curation_title">Tuyển chọn AI</string>
+    <string name="ai_state_notif_curation_body">Đang tổng hợp Daily Mix của bạn…</string>
+    <string name="ai_state_status_mix_ready">Thành công! Tuyển tập của bạn đã sẵn sàng.</string>
+    <string name="ai_state_notif_complete_title">Tạo hoàn tất</string>
+    <string name="ai_state_notif_complete_saved_body">Tuyển tập AI của bạn đã sẵn sàng phát.</string>
+    <string name="ai_state_toast_playlist_created">Đã tạo Playlist AI!</string>
+    <string name="ai_state_status_starting_playback">Đang bắt đầu phát…</string>
+    <string name="ai_state_notif_complete_play_body">Đang bắt đầu phiên nghe cá nhân hóa.</string>
+    <string name="ai_state_queue_name_format">AI: %1$s</string>
+    <string name="ai_state_notif_failed_title">Tạo thất bại</string>
+    <string name="ai_state_status_refining_mix">Đang tinh chỉnh Daily Mix…</string>
+    <string name="ai_state_status_scanning_vibes">Đang quét bầu không khí nhạc…</string>
+    <string name="ai_state_status_applying_filters">Đang áp dụng bộ lọc AI…</string>
+    <string name="ai_state_error_timeout">Quá thời gian chờ. Máy chủ AI đang phản hồi chậm hoặc quá tải, vui lòng thử lại sau.</string>
+    <string name="ai_state_error_network">Không có kết nối Internet. Vui lòng kiểm tra Wi‑Fi hoặc dữ liệu di động rồi thử lại.</string>
+    <string name="ai_state_error_airplane_mode">Chế độ máy bay đang bật. Hãy tắt để sử dụng tính năng AI trực tuyến.</string>
+    <string name="ai_state_error_permission_denied">Nhà cung cấp AI từ chối quyền truy cập. Hãy kiểm tra lại API key và quyền dùng mô hình đã chọn.</string>
+    <string name="ai_state_error_rate_limited">Bị giới hạn tốc độ gửi yêu cầu. Vui lòng đợi khoảng 30 giây rồi thử lại.</string>
+    <string name="ai_state_error_safety_blocked">Nội dung bị bộ lọc an toàn của AI chặn. Hãy thử diễn đạt lại yêu cầu.</string>
+    <string name="ai_state_error_unexpected_format">AI trả về định dạng không hợp lệ. Hãy thử lại hoặc đổi mô hình tốt hơn.</string>
+    <string name="ai_state_error_cooldown">Nhà cung cấp AI đang tạm nghỉ sau các lỗi liên tiếp. Vui lòng đợi vài phút rồi thử lại.</string>
+    <string name="ai_state_error_empty_response">AI trả về phản hồi trống. Có thể mô hình đã lọc nội dung, hãy thử mô tả khác.</string>
+    <string name="ai_state_default_mix_name">Tuyển tập AI</string>
+</resources>
