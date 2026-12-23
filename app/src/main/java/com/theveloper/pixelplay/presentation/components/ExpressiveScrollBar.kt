@@ -40,8 +40,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -239,7 +241,7 @@ fun ExpressiveScrollBar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .width(if (canScroll) expandedIndicatorWidth + paddingEnd else 0.dp)
+            .width(if (canScroll) (expandedIndicatorWidth + paddingEnd).coerceAtLeast(48.dp) else 0.dp)
     ) {
         if (!canScroll) return@BoxWithConstraints
 
@@ -591,8 +593,12 @@ fun ExpressiveScrollBar(
                     )
                 }
         ) {
-            val rightAnchorX = with(density) { (constraintsMaxWidth - paddingEnd).toPx() }
-            val trackX = rightAnchorX - with(density) { thickness.toPx() / 2 }
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val paddingEndPx = with(density) { paddingEnd.toPx() }
+            val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
+            val thicknessPx = with(density) { thickness.toPx() }
+            val anchorX = if (isRtl) paddingEndPx else maxWidthPx - paddingEndPx
+            val trackX = if (isRtl) anchorX + thicknessPx / 2f else anchorX - thicknessPx / 2f
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val stats = getScrollStats()
@@ -606,12 +612,14 @@ fun ExpressiveScrollBar(
                 val trackStrokeWidth = thickness.toPx()
                 val indicatorWidthPx = animatedWidth.toPx()
                 val gapPx = trackGap.toPx()
-                val indicatorLeftCornerRadius = indicatorWidthPx / 2f
-                val maxAllowedRightCornerRadius = minOf(indicatorWidthPx / 2f, handleHeightPx / 2f)
-                val resolvedRightCornerRadius = indicatorRightCornerRadiusPx
-                    .coerceIn(0f, maxAllowedRightCornerRadius)
+                val indicatorInnerCornerRadius = indicatorWidthPx / 2f
+                val maxAllowedOuterCornerRadius = minOf(indicatorWidthPx / 2f, handleHeightPx / 2f)
+                val resolvedOuterCornerRadius = indicatorRightCornerRadiusPx
+                    .coerceIn(0f, maxAllowedOuterCornerRadius)
 
-                val currentIndicatorX = rightAnchorX - indicatorWidthPx
+                val currentIndicatorX = if (isRtl) anchorX else anchorX - indicatorWidthPx
+                val startCorner = if (isRtl) resolvedOuterCornerRadius else indicatorInnerCornerRadius
+                val endCorner = if (isRtl) indicatorInnerCornerRadius else resolvedOuterCornerRadius
 
                 if (handleY > gapPx) {
                     drawLine(
@@ -640,10 +648,10 @@ fun ExpressiveScrollBar(
                             offset = Offset(currentIndicatorX, handleY),
                             size = Size(indicatorWidthPx, handleHeightPx)
                         ),
-                        topLeft = CornerRadius(indicatorLeftCornerRadius, indicatorLeftCornerRadius),
-                        topRight = CornerRadius(resolvedRightCornerRadius, resolvedRightCornerRadius),
-                        bottomRight = CornerRadius(resolvedRightCornerRadius, resolvedRightCornerRadius),
-                        bottomLeft = CornerRadius(indicatorLeftCornerRadius, indicatorLeftCornerRadius)
+                        topLeft = CornerRadius(startCorner, startCorner),
+                        topRight = CornerRadius(endCorner, endCorner),
+                        bottomRight = CornerRadius(endCorner, endCorner),
+                        bottomLeft = CornerRadius(startCorner, startCorner)
                     )
                 )
                 drawPath(
@@ -664,11 +672,13 @@ fun ExpressiveScrollBar(
                            val handleHeightPx = with(density) { minHeight.toPx() }
                            
                            val iconSizePx = with(density) { 24.dp.toPx() }
-                           val paddingEndPx = with(density) { paddingEnd.toPx() }
                            val animatedWidthPx = with(density) { animatedWidth.toPx() }
-                           val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
                            
-                           val x = maxWidthPx - paddingEndPx - (animatedWidthPx / 2) - (iconSizePx / 2)
+                           val x = if (isRtl) {
+                               paddingEndPx + (animatedWidthPx / 2f) - (iconSizePx / 2f)
+                           } else {
+                               maxWidthPx - paddingEndPx - (animatedWidthPx / 2f) - (iconSizePx / 2f)
+                           }
                            val y = handleY + (handleHeightPx / 2) - (iconSizePx / 2)
                            
                            androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())
@@ -703,12 +713,15 @@ fun ExpressiveScrollBar(
                             val dragLabelSizePx = with(density) { dragLabelSize.toPx() }
                             val dragLabelGapPx = with(density) { dragLabelGap.toPx() }
                             val dragLabelSlidePx = with(density) { dragLabelSlide.toPx() }
-                            val paddingEndPx = with(density) { paddingEnd.toPx() }
                             val animatedWidthPx = with(density) { animatedWidth.toPx() }
-                            val maxWidthPx = with(density) { constraintsMaxWidth.toPx() }
 
-                            val indicatorX = maxWidthPx - paddingEndPx - animatedWidthPx
-                            val x = indicatorX - dragLabelSizePx - dragLabelGapPx - dragLabelSlidePx
+                            val x = if (isRtl) {
+                                val indicatorEndX = paddingEndPx + animatedWidthPx
+                                indicatorEndX + dragLabelGapPx + dragLabelSlidePx
+                            } else {
+                                val indicatorX = maxWidthPx - paddingEndPx - animatedWidthPx
+                                indicatorX - dragLabelSizePx - dragLabelGapPx - dragLabelSlidePx
+                            }
                             val y = handleY + (handleHeightPx / 2f) - (dragLabelSizePx / 2f)
 
                             androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt())

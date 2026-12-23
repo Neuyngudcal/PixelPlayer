@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,24 +39,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
-import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderPreferences
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import kotlinx.coroutines.launch
+import com.theveloper.pixelplay.ui.theme.ShapeCache
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Bottom sheet allowing users to reorder the Mornye-style lyrics provider chain
@@ -68,22 +63,21 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsProviderPrioritySheet(
+    providerConfigs: ImmutableList<LyricsProviderConfig>,
+    onSaveProviderConfigs: (List<LyricsProviderConfig>) -> Unit,
+    onResetProviderConfigs: () -> Unit,
     onDismissRequest: () -> Unit,
     onSearchOnlineChain: (() -> Unit)? = null,
     onSearchSpecificProvider: ((LyricsProviderType) -> Unit)? = null,
     isContainedInCard: Boolean = false
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val navBarBottom = if (isContainedInCard) {
         0.dp
     } else {
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     }
-    val chain by LyricsProviderPreferences.observeProviderConfigs(context).collectAsStateWithLifecycle(
-        initialValue = LyricsProviderPreferences.defaultConfigs()
-    )
+    val chain = providerConfigs
 
     val sheetBody: @Composable () -> Unit = {
         Column(
@@ -113,14 +107,8 @@ fun LyricsProviderPrioritySheet(
                 }
 
                 TextButton(
-                    onClick = {
-                        scope.launch {
-                            LyricsProviderPreferences.saveProviderConfigs(
-                                context,
-                                LyricsProviderPreferences.defaultConfigs()
-                            )
-                        }
-                    }
+                    onClick = onResetProviderConfigs,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.RestartAlt,
@@ -139,8 +127,10 @@ fun LyricsProviderPrioritySheet(
                         onDismissRequest()
                         onSearchOnlineChain()
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = ShapeCache.smooth16,
                     contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp)
                 ) {
                     Icon(
@@ -180,7 +170,7 @@ fun LyricsProviderPrioritySheet(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = ShapeCache.smooth18,
                         color = if (item.enabled) {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         } else {
@@ -241,7 +231,7 @@ fun LyricsProviderPrioritySheet(
                                     if (isWordByWordCapable) {
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = ShapeCache.smooth8,
                                             color = MaterialTheme.colorScheme.tertiaryContainer
                                         ) {
                                             Row(
@@ -278,23 +268,31 @@ fun LyricsProviderPrioritySheet(
                             Spacer(modifier = Modifier.width(6.dp))
 
                             if (onSearchSpecificProvider != null) {
-                                FilledTonalIconButton(
+                                IconButton(
                                     onClick = {
                                         onDismissRequest()
                                         onSearchSpecificProvider(item.provider)
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Search,
-                                        contentDescription = stringResource(
-                                            R.string.lyrics_providers_cd_search_provider,
-                                            item.provider.displayName
-                                        ),
-                                        modifier = Modifier.size(17.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = stringResource(
+                                                R.string.lyrics_providers_cd_search_provider,
+                                                item.provider.displayName
+                                            ),
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
                                 }
-                                Spacer(modifier = Modifier.width(4.dp))
                             }
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -304,18 +302,16 @@ fun LyricsProviderPrioritySheet(
                                             val updated = chain.toMutableList()
                                             val moved = updated.removeAt(index)
                                             updated.add(index - 1, moved)
-                                            scope.launch {
-                                                LyricsProviderPreferences.saveProviderConfigs(context, updated)
-                                            }
+                                            onSaveProviderConfigs(updated)
                                         }
                                     },
                                     enabled = index > 0,
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowUpward,
                                         contentDescription = stringResource(R.string.lyrics_providers_cd_move_up),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 IconButton(
@@ -324,18 +320,16 @@ fun LyricsProviderPrioritySheet(
                                             val updated = chain.toMutableList()
                                             val moved = updated.removeAt(index)
                                             updated.add(index + 1, moved)
-                                            scope.launch {
-                                                LyricsProviderPreferences.saveProviderConfigs(context, updated)
-                                            }
+                                            onSaveProviderConfigs(updated)
                                         }
                                     },
                                     enabled = index < chain.lastIndex,
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(48.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.ArrowDownward,
                                         contentDescription = stringResource(R.string.lyrics_providers_cd_move_down),
-                                        modifier = Modifier.size(17.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -347,9 +341,7 @@ fun LyricsProviderPrioritySheet(
                                 onCheckedChange = { checked ->
                                     val updated = chain.toMutableList()
                                     updated[index] = item.copy(enabled = checked)
-                                    scope.launch {
-                                        LyricsProviderPreferences.saveProviderConfigs(context, updated)
-                                    }
+                                    onSaveProviderConfigs(updated)
                                 }
                             )
                         }
@@ -371,7 +363,7 @@ fun LyricsProviderPrioritySheet(
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = ShapeCache.smoothTop28,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentWindowInsets = { WindowInsets(top = 0, bottom = 0) }
         ) {

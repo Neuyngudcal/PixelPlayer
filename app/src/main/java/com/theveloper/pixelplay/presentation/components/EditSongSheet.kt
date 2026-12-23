@@ -54,6 +54,7 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -65,10 +66,10 @@ import java.net.URLEncoder
 import timber.log.Timber
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import dev.shreyaspatil.capturable.capturable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.rounded.Restore
@@ -258,16 +259,7 @@ private fun EditSongContent(
     )
 
     // Definición de la forma para los TextFields
-    val textFieldShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 10.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusTR = 10.dp,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 10.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusBR = 10.dp,
-        smoothnessAsPercentTR = 60
-    )
+    val textFieldShape = ShapeCache.smooth10
 
     val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
@@ -323,6 +315,7 @@ private fun EditSongContent(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(scrollBehavior)
                     .imePadding(),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
@@ -643,7 +636,7 @@ private fun EditSongContent(
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp)
+                    .padding(bottom = navBarBottom + 24.dp)
             ) {
                 HorizontalFloatingToolbar(
                     expandedShadowElevation = 0.dp,
@@ -709,16 +702,7 @@ private fun CoverArtEditorCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 12.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 12.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 12.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 12.dp,
-            smoothnessAsPercentTR = 60,
-        ),
+        shape = ShapeCache.smooth12,
         tonalElevation = 6.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {

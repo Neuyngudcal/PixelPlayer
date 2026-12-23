@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,7 +101,7 @@ internal fun MiniPlayerContentInternal(
         modifier = modifier
             .fillMaxWidth()
             .height(MiniPlayerHeight)
-            .padding(start = 10.dp, end = 12.dp),
+            .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
@@ -167,78 +168,95 @@ internal fun MiniPlayerContentInternal(
                 canScroll = canScroll
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(2.dp))
 
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(LocalMaterialTheme.current.onPrimary)
+                .size(48.dp)
                 .clickable(
                     interactionSource = previousInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = controlsEnabled,
+                    role = Role.Button
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPrevious()
                 },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.SkipPrevious,
-                contentDescription = stringResource(R.string.common_previous_track),
-                tint = LocalMaterialTheme.current.primary,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(LocalMaterialTheme.current.onPrimary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(R.string.common_previous_track),
+                    tint = LocalMaterialTheme.current.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.width(8.dp))
 
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(LocalMaterialTheme.current.primary)
+                .size(48.dp)
                 .clickable(
                     interactionSource = playPauseInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = controlsEnabled,
+                    role = Role.Button
                 ) {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onPlayPause()
                 },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(
-                    if (isPlaying) R.string.common_pause else R.string.common_play
-                ),
-                tint = LocalMaterialTheme.current.onPrimary,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(LocalMaterialTheme.current.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(
+                        if (isPlaying) R.string.common_pause else R.string.common_play
+                    ),
+                    tint = LocalMaterialTheme.current.onPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.width(8.dp))
 
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(LocalMaterialTheme.current.onPrimary)
+                .size(48.dp)
                 .clickable(
                     interactionSource = nextInteraction,
                     indication = miniPlayerIndication,
-                    enabled = controlsEnabled
+                    enabled = controlsEnabled,
+                    role = Role.Button
                 ) { onNext() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.SkipNext,
-                contentDescription = stringResource(R.string.common_next_track),
-                tint = LocalMaterialTheme.current.primary,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(LocalMaterialTheme.current.onPrimary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(R.string.common_next_track),
+                    tint = LocalMaterialTheme.current.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }

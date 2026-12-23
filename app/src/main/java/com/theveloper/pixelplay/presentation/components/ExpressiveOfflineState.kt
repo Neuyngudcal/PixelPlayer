@@ -42,18 +42,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @Composable
 fun ExpressiveOfflineState(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit,
-    message: String = "You're Offline",
-    description: String = "Please checking your internet connection to continue.",
+    message: String = stringResource(R.string.expressive_offline_title),
+    description: String = stringResource(R.string.expressive_offline_description),
     isDialog: Boolean = false
 ) {
     var isVisible by remember { mutableStateOf(false) }
@@ -80,12 +82,7 @@ fun ExpressiveOfflineState(
         label = "alpha"
     )
     
-    val containerShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 32.dp, cornerRadiusTL = 32.dp,
-        cornerRadiusBR = 32.dp, cornerRadiusBL = 32.dp,
-        smoothnessAsPercentTR = 60, smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBR = 60, smoothnessAsPercentBL = 60
-    )
+    val containerShape = ShapeCache.smooth32
 
     Column(
         modifier = modifier
@@ -163,7 +160,7 @@ fun ExpressiveOfflineState(
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
-                "Try Again",
+                stringResource(R.string.expressive_offline_try_again),
                 fontFamily = GoogleSansRounded,
                 fontWeight = FontWeight.SemiBold
             )
@@ -183,12 +180,7 @@ fun ExpressiveOfflineDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 32.dp, cornerRadiusTL = 32.dp,
-                cornerRadiusBR = 32.dp, cornerRadiusBL = 32.dp,
-                smoothnessAsPercentTR = 60, smoothnessAsPercentTL = 60,
-                smoothnessAsPercentBR = 60, smoothnessAsPercentBL = 60
-            ),
+            shape = ShapeCache.smooth32,
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 6.dp
         ) {
@@ -198,7 +190,7 @@ fun ExpressiveOfflineDialog(
                     onDismiss()
                 },
                 isDialog = true,
-                description = "You need an internet connection to play this uncached song."
+                description = stringResource(R.string.expressive_offline_uncached_song)
             )
         }
     }

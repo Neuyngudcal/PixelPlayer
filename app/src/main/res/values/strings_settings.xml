@@ -71,6 +71,17 @@
     <string name="settings_dialog_reset_imported_lyrics_body">This action cannot be undone.</string>
 
     <!-- Excluded Directories flow -->
+    <string name="file_explorer_excluded_folders">Excluded folders</string>
+    <string name="file_explorer_preparing_folders">Preparing folders…</string>
+    <string name="file_explorer_loading_folders">Loading folders…</string>
+    <string name="file_explorer_scanning_hint">This can take a moment while PixelPlayer scans the available subfolders.</string>
+    <string name="file_explorer_scanning_count">Scanning…</string>
+    <string name="file_explorer_songs_count_overflow">99+ songs</string>
+    <plurals name="file_explorer_song_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <string name="file_explorer_internal_storage">Internal storage</string>
     <string name="file_explorer_cd_refresh">Refresh</string>
     <string name="file_explorer_hint">Everything is allowed by default. Tap a folder to mark it as excluded from scans.</string>
     <string name="file_explorer_empty_folders">No subfolders here</string>
@@ -330,6 +341,40 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
+    <string name="settings_ai_source_android_aicore">Android AICore (NPU)</string>
+    <string name="settings_ai_source_openrouter">OpenRouter (openrouter.ai)</string>
+    <string name="settings_ai_source_ollama">Ollama (cloud)</string>
+    <string name="settings_ai_source_custom_provider">Custom Provider</string>
+    <string name="settings_ai_source_offline_gguf">Offline GGUF</string>
+    <string name="settings_ai_base_url_section">API Base URL</string>
+    <string name="settings_ai_base_url_title">Base URL</string>
+    <string name="settings_ai_base_url_subtitle">e.g. https://api.example.com/v1</string>
+    <string name="settings_ai_generation_params_section">Generation Parameters</string>
+    <string name="settings_ai_temperature_label">Temperature</string>
+    <string name="settings_ai_temperature_desc">Controls randomness. Lower = more deterministic, higher = more creative.</string>
+    <string name="settings_ai_top_p_label">Top P</string>
+    <string name="settings_ai_top_p_desc">Nucleus sampling. Higher = more diverse tokens considered.</string>
+    <string name="settings_ai_top_k_label">Top K</string>
+    <string name="settings_ai_top_k_desc">Limits token selection to the K most likely candidates.</string>
+    <string name="settings_ai_max_tokens_label">Max Output Tokens</string>
+    <string name="settings_ai_max_tokens_desc">Maximum length of the AI response. Higher = longer but more expensive.</string>
+    <string name="settings_ai_presence_penalty_label">Presence Penalty</string>
+    <string name="settings_ai_presence_penalty_desc">Penalizes repeated topics. Positive = more diverse topics.</string>
+    <string name="settings_ai_frequency_penalty_label">Frequency Penalty</string>
+    <string name="settings_ai_frequency_penalty_desc">Penalizes repeated phrases. Positive = more natural language.</string>
+    <string name="settings_ai_song_data_section">Song Data Configuration</string>
+    <string name="settings_ai_sample_size_label">Sample Size</string>
+    <string name="settings_ai_sample_size_desc">Number of songs sent to the AI for playlist generation. More = better context but higher cost.</string>
+    <plurals name="settings_ai_sample_size_songs">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <string name="settings_ai_digest_detail_label">Digest Detail</string>
+    <string name="settings_ai_digest_detail_desc">Controls how much listening history data is included</string>
+    <string name="settings_ai_digest_concise">Concise (faster)</string>
+    <string name="settings_ai_digest_full">Full (better quality)</string>
+    <string name="settings_ai_extended_fields_title">Extended Song Fields</string>
+    <string name="settings_ai_extended_fields_subtitle">Include album, year, and genre info in song data sent to AI</string>
     <string name="settings_model_selection_section">Model Selection</string>
     <string name="settings_loading_models">Loading available models…</string>
     <string name="settings_models_fetch_failed">Failed to load models</string>
@@ -661,6 +706,17 @@
     <string name="about_cd_open_telegram">Open Telegram</string>
     <string name="about_cd_contributor_avatar">Avatar of %1$s</string>
     <string name="about_cd_contributor_icon">Icon of %1$s</string>
+    <string name="about_role_creator_maintainer">Creator and maintainer</string>
+    <string name="about_detail_creator_maintainer">Building PixelPlayer with direct community feedback.</string>
+    <string name="about_role_top_contributor">Most active contributor</string>
+    <string name="about_detail_top_contributor">Has contributed enormously across core features, architecture and reliability.</string>
+    <string name="about_badge_top_impact">Top Impact</string>
+    <string name="about_role_rhythm_developer">Rhythm developer</string>
+    <string name="about_detail_rhythm_developer">Developer of Rhythm (another music app) and key community supporter.</string>
+    <string name="about_badge_community_ally">Community Ally</string>
+    <string name="about_role_early_contributor">Early contributor</string>
+    <string name="about_detail_early_contributor">Helped shape PixelPlayer in the first stages of the app.</string>
+    <string name="about_badge_early_support">Early Support</string>
     <string name="settings_volume_section">Volume</string>
     <string name="settings_pause_on_volume_zero">Pause when volume reaches zero</string>
     <string name="settings_pause_on_volume_zero_desc">Automatically pause playback when the volume is set to 0</string>
@@ -835,4 +891,12 @@
     <string name="google_sync_error_drive_auth_failed">Google Drive authorization failed.</string>
     <string name="google_sync_error_drive_auth_cancelled">Google Drive permission was cancelled.</string>
     <string name="google_sync_error_no_remote_backup">No synced settings backup was found on Google Drive.</string>
+    <string name="settings_on_device_ai_section">On-Device AI (Android AICore NPU &amp; GGUF)</string>
+    <string name="settings_on_device_ai_hub_title">Check NPU (AICore) &amp; Offline Models</string>
+    <string name="settings_on_device_ai_running_aicore_model">Running Android AICore (NPU): %1$s</string>
+    <string name="settings_on_device_ai_running_aicore">Using Android AICore (NPU) • Tap to view model &amp; load NPU</string>
+    <string name="settings_on_device_ai_check_aicore">Tap to check AICore support &amp; model details</string>
+    <string name="settings_on_device_ai_active_gguf">Active GGUF: %1$s%2$s</string>
+    <string name="settings_on_device_ai_aicore_supported">AICore supported (%1$s) • Tap to activate</string>
+    <string name="settings_on_device_ai_hub_default_subtitle">Check Android AICore (Gemini Nano NPU) support or manage .gguf files</string>
 </resources>

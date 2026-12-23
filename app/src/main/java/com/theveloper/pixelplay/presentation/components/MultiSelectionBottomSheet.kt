@@ -69,6 +69,7 @@ import androidx.compose.ui.zIndex
 import coil.size.Size
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
@@ -119,12 +120,7 @@ fun MultiSelectionBottomSheet(
     }
     
     val evenCornerRadius = 26.dp
-    val buttonShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = evenCornerRadius, smoothnessAsPercentBR = 60, 
-        cornerRadiusBR = evenCornerRadius, smoothnessAsPercentTL = 60, 
-        cornerRadiusTL = evenCornerRadius, smoothnessAsPercentBL = 60,
-        cornerRadiusBL = evenCornerRadius, smoothnessAsPercentTR = 60
-    )
+    val buttonShape = ShapeCache.smooth26
 
     val favoriteButtonCornerRadius by animateDpAsState(
         targetValue = if (allAreLiked) evenCornerRadius else 60.dp,
@@ -141,9 +137,8 @@ fun MultiSelectionBottomSheet(
 
     val favoriteButtonShape = remember(favoriteButtonCornerRadius) {
         AbsoluteSmoothCornerShape(
-            cornerRadiusTR = favoriteButtonCornerRadius, smoothnessAsPercentBR = 60, cornerRadiusBR = favoriteButtonCornerRadius,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = favoriteButtonCornerRadius, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = favoriteButtonCornerRadius, smoothnessAsPercentTR = 60
+            cornerRadius = favoriteButtonCornerRadius,
+            smoothnessAsPercent = 60
         )
     }
     

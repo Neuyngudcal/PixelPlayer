@@ -211,7 +211,10 @@ fun WavySliderExpressive(
         }
     }
 
-    val containerHeight = max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(thumbRadius * 2, thumbLineHeightWhenInteracting))
+    val containerHeight = max(
+        48.dp,
+        max(WavyProgressIndicatorDefaults.LinearContainerHeight, max(thumbRadius * 2, thumbLineHeightWhenInteracting))
+    )
 
     Box(
         modifier = modifier
@@ -317,11 +320,14 @@ fun WavySliderExpressive(
                     }
 
                     awaitEachGesture {
+                        var didStartGesture = false
+                        var latestGestureValue = valueRange.start
                         try {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             isPointerSeeking = true
+                            didStartGesture = true
                             down.consume()
-                            var latestGestureValue = valueForX(down.position.x)
+                            latestGestureValue = valueForX(down.position.x)
                             latestOnValueChange(latestGestureValue)
 
                             var pointerId = down.id
@@ -343,11 +349,13 @@ fun WavySliderExpressive(
                                     latestOnValueChange(latestGestureValue)
                                 }
                             }
-
-                            latestOnValueCommit?.invoke(latestGestureValue)
-                                ?: latestOnValueChangeFinished?.invoke()
                         } finally {
                             isPointerSeeking = false
+                            // Always finalize or commit if down occurred so callers never stay stuck seeking on cancellation.
+                            if (didStartGesture) {
+                                latestOnValueCommit?.invoke(latestGestureValue)
+                                    ?: latestOnValueChangeFinished?.invoke()
+                            }
                         }
                     }
                 }

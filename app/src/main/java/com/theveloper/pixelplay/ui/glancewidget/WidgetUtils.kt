@@ -79,7 +79,7 @@ fun PlayerInfo.getWidgetColors(): WidgetColors {
         WidgetColors(
             surface = GlanceTheme.colors.surface,
             onSurface = GlanceTheme.colors.onSurface,
-            artist = GlanceTheme.colors.onSurface,
+            artist = GlanceTheme.colors.onSurfaceVariant,
             playPauseBackground = GlanceTheme.colors.primaryContainer,
             playPauseIcon = GlanceTheme.colors.onPrimaryContainer,
             prevNextBackground = GlanceTheme.colors.secondaryContainer,

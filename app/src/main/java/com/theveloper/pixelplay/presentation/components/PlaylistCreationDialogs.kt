@@ -96,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import android.content.res.Resources
 import kotlin.math.max
 import kotlin.math.min
@@ -116,16 +117,18 @@ fun PlaylistCreationTypeDialog(
 ) {
     if (!visible) return
 
-    val dialogShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 24.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTR = 24.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBL = 40.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusBR = 40.dp,
-        smoothnessAsPercentBR = 60
-    )
+    val dialogShape = remember {
+        AbsoluteSmoothCornerShape(
+            cornerRadiusTL = 24.dp,
+            smoothnessAsPercentTL = 60,
+            cornerRadiusTR = 24.dp,
+            smoothnessAsPercentTR = 60,
+            cornerRadiusBL = 40.dp,
+            smoothnessAsPercentBL = 60,
+            cornerRadiusBR = 40.dp,
+            smoothnessAsPercentBR = 60
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -241,20 +244,23 @@ private fun CreationModeCard(
     containerColor: Color,
     contentColor: Color
 ) {
+    val iconSurfaceShape = remember {
+        AbsoluteSmoothCornerShape(
+            cornerRadiusTL = 12.dp,
+            smoothnessAsPercentTL = 60,
+            cornerRadiusTR = 18.dp,
+            smoothnessAsPercentTR = 60,
+            cornerRadiusBL = 18.dp,
+            smoothnessAsPercentBL = 60,
+            cornerRadiusBR = 12.dp,
+            smoothnessAsPercentBR = 60
+        )
+    }
     Card(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 22.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = 22.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = 22.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 22.dp,
-            smoothnessAsPercentBR = 60
-        )
+        shape = ShapeCache.smooth22
     ) {
         Row(
             modifier = Modifier
@@ -264,16 +270,7 @@ private fun CreationModeCard(
         ) {
             Surface(
                 color = contentColor.copy(alpha = 0.16f),
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 12.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTR = 18.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBL = 18.dp,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBR = 12.dp,
-                    smoothnessAsPercentBR = 60
-                )
+                shape = iconSurfaceShape
             ) {
                 Row(modifier = Modifier.padding(10.dp)) {
                     icon()
@@ -684,16 +681,7 @@ private fun CreateAiPlaylistContent(
 
             if (!localError.isNullOrBlank() || !error.isNullOrBlank()) {
                 Card(
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 16.dp,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusTR = 16.dp,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBL = 16.dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = 16.dp,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = ShapeCache.smooth16,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer
                     )
@@ -726,11 +714,8 @@ private fun CreateAiPlaylistContent(
 
 @Composable
 private fun HeroAiCard() {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
-        ),
-        shape = AbsoluteSmoothCornerShape(
+    val heroCardShape = remember {
+        AbsoluteSmoothCornerShape(
             cornerRadiusTL = 30.dp,
             smoothnessAsPercentTL = 60,
             cornerRadiusTR = 20.dp,
@@ -740,6 +725,24 @@ private fun HeroAiCard() {
             cornerRadiusBR = 30.dp,
             smoothnessAsPercentBR = 60
         )
+    }
+    val heroIconShape = remember {
+        AbsoluteSmoothCornerShape(
+            cornerRadiusTL = 14.dp,
+            smoothnessAsPercentTL = 60,
+            cornerRadiusTR = 28.dp,
+            smoothnessAsPercentTR = 60,
+            cornerRadiusBL = 28.dp,
+            smoothnessAsPercentBL = 60,
+            cornerRadiusBR = 14.dp,
+            smoothnessAsPercentBR = 60
+        )
+    }
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+        ),
+        shape = heroCardShape
     ) {
         Column(
             modifier = Modifier
@@ -749,16 +752,7 @@ private fun HeroAiCard() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 14.dp,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusTR = 28.dp,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBL = 28.dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = 14.dp,
-                        smoothnessAsPercentBR = 60
-                    )
+                    shape = heroIconShape
                 ) {
                     Row(modifier = Modifier.padding(12.dp)) {
                         Icon(
@@ -803,16 +797,7 @@ private fun AiSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 20.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = 20.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = 20.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 20.dp,
-            smoothnessAsPercentBR = 60
-        ),
+        shape = ShapeCache.smooth20,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
@@ -995,18 +980,18 @@ private fun LevelSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 if (description != null) {
                     IconButton(
                         onClick = { showDescription = !showDescription },
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Info,
-                            contentDescription = null,
+                            contentDescription = label,
                             modifier = Modifier.size(18.dp),
                             tint = if (showDescription) {
                                 MaterialTheme.colorScheme.primary

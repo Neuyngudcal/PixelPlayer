@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +42,8 @@ import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,12 +118,14 @@ private fun ThirdPartyNoticesDialog(
 ) {
     val context = LocalContext.current
     val loadError = stringResource(R.string.third_party_notices_load_error)
-    val noticeText = remember(context, loadError) {
-        runCatching {
-            context.assets.open("THIRD_PARTY_NOTICES.md")
-                .bufferedReader()
-                .use { it.readText() }
-        }.getOrElse { loadError }
+    val noticeText by produceState(initialValue = "", context, loadError) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.assets.open("THIRD_PARTY_NOTICES.md")
+                    .bufferedReader()
+                    .use { it.readText() }
+            }.getOrElse { loadError }
+        }
     }
 
     Dialog(
@@ -129,6 +135,7 @@ private fun ThirdPartyNoticesDialog(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
+                .systemBarsPadding()
                 .padding(20.dp),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,

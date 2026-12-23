@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -15,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.ToggleSegmentButton
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @Composable
 fun BottomToggleRow(
@@ -47,18 +46,7 @@ fun BottomToggleRow(
 ) {
     val isFavorite = isFavoriteProvider()
     val rowCorners = 60.dp
-    val containerShape = remember(rowCorners) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = rowCorners,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = rowCorners,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = rowCorners,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = rowCorners,
-            smoothnessAsPercentBR = 60
-        )
-    }
+    val containerShape = ShapeCache.smooth60
 
     Box(
         modifier = modifier.background(

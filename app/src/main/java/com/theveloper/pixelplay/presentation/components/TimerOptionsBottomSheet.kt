@@ -286,22 +286,17 @@ fun TimerOptionsBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // End of track option
+            val endOfTrackShape = remember(boxCornerRadius) {
+                AbsoluteSmoothCornerShape(
+                    cornerRadius = boxCornerRadius,
+                    smoothnessAsPercent = 60
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 0.dp)
-                    .clip(
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusBL = boxCornerRadius,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusTR = boxCornerRadius,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusTL = boxCornerRadius,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBR = boxCornerRadius,
-                            smoothnessAsPercentTR = 60
-                        )
-                    ) // Apply animated corner radius for clipping
+                    .clip(endOfTrackShape) // Apply animated corner radius for clipping
                     .background(color = boxBackgroundColor)   // Apply animated background color
                     .clickable(
                         enabled = isTimerMode || counterSliderPosition == 1f,

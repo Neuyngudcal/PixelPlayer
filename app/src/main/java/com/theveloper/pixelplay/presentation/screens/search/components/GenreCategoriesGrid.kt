@@ -1,8 +1,8 @@
 package com.theveloper.pixelplay.presentation.screens.search.components
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Genre
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
@@ -50,14 +50,11 @@ import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.components.getNavigationBarHeight
 import com.theveloper.pixelplay.presentation.components.resolveNavBarOccupiedHeight
 import com.theveloper.pixelplay.presentation.utils.GenreIconProvider
-import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -66,12 +63,15 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 
-@OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GenreCategoriesGrid(
     genres: List<Genre>,
     onGenreClick: (Genre) -> Unit,
-    playerViewModel: PlayerViewModel,
+    customGenreIcons: Map<String, Int>,
+    isGridView: Boolean,
+    navBarCompactMode: Boolean,
+    onToggleViewMode: () -> Unit,
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selectedGenreIds: Set<String> = emptySet(),
@@ -90,14 +90,6 @@ fun GenreCategoriesGrid(
     }
 
     val systemNavBarHeight = getNavigationBarHeight()
-    val customGenreIcons = playerViewModel.customGenreIcons.collectAsStateWithLifecycle(
-        initialValue = emptyMap(),
-        context = kotlin.coroutines.EmptyCoroutineContext
-    ).value
-
-    // Persistence: Collect from ViewModel
-    val isGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
 
     val windowInfo = LocalPixelPlayWindowInfo.current
     val spacing = LocalSpacing.current
@@ -111,23 +103,17 @@ fun GenreCategoriesGrid(
     val density = LocalDensity.current
     val initialEstimatedCardWidthPx = remember(
         windowInfo.widthDp,
-        windowInfo.useNavigationRail,
-        windowInfo.tabletMediaGridColumns,
         isGridView,
         density
     ) {
-        val cols = if (!isGridView) 1 else if (windowInfo.useNavigationRail) windowInfo.tabletMediaGridColumns else 2
+        val cols = if (!isGridView) 1 else (windowInfo.widthDp / 180).coerceAtLeast(2)
         val rawPx = with(density) { (windowInfo.widthDp.dp / cols).roundToPx() }
         ((rawPx + 12) / 24) * 24
     }
 
     LazyVerticalGrid(
         columns = if (isGridView) {
-            if (windowInfo.useNavigationRail) {
-                GridCells.Fixed(windowInfo.tabletMediaGridColumns)
-            } else {
-                GridCells.Adaptive(minSize = 180.dp)
-            }
+            GridCells.Adaptive(minSize = 180.dp)
         } else {
             GridCells.Fixed(1)
         },
@@ -159,11 +145,12 @@ fun GenreCategoriesGrid(
                 // Animate between rounded corners in list mode and circular appearance in grid mode.
                 val animatedCornerRadius = animateDpAsState(
                     targetValue = if (!isGridView) 12.dp else 50.dp,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                     label = "shapeAnimation"
                 )
 
                 androidx.compose.material3.FilledIconButton(
-                    onClick = { playerViewModel.toggleGenreViewMode() },
+                    onClick = onToggleViewMode,
                     colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -172,7 +159,7 @@ fun GenreCategoriesGrid(
                 ) {
                 androidx.compose.material3.Icon(
                         imageVector = if (isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                        contentDescription = "Toggle Grid/List View"
+                        contentDescription = stringResource(R.string.genre_cd_toggle_view_mode)
                     )
                 }
             }
@@ -253,20 +240,18 @@ private fun GenreCard(
                 }
             )
             .clip(shape)
-            .pointerInput(isSelectionMode) {
-                detectTapGestures(
-                    onTap = {
-                        if (isSelectionMode) {
-                            onSelectionToggle()
-                        } else {
-                            onClick()
-                        }
-                    },
-                    onLongPress = {
-                        onLongPress()
+            .combinedClickable(
+                onClick = {
+                    if (isSelectionMode) {
+                        onSelectionToggle()
+                    } else {
+                        onClick()
                     }
-                )
-            },
+                },
+                onLongClick = {
+                    onLongPress()
+                }
+            ),
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -315,16 +300,16 @@ private fun GenreCard(
             // Imagen del género en esquina inferior derecha
             Box(
                 modifier = Modifier
-                    .size(90.dp) 
+                    .size(if (isGridView) 76.dp else 90.dp)
                     .align(Alignment.BottomEnd)
-                    .offset(x = 16.dp, y = 16.dp) 
+                    .offset(x = 16.dp, y = 16.dp)
             ) {
                 SmartImage(
                     model = GenreIconProvider.getGenreImageResource(genre.name, customIcons),
-                    contentDescription = "Genre illustration",
+                    contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()
-                        .alpha(0.55f),
+                        .alpha(if (isGridView) 0.45f else 0.55f),
                     colorFilter = ColorFilter.tint(onBackgroundColor),
                     contentScale = ContentScale.Crop
                 )
@@ -380,7 +365,7 @@ private fun GenreCard(
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = "Selected",
+                            contentDescription = stringResource(R.string.common_selected),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(28.dp)
                         )

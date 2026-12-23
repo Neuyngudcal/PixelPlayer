@@ -1,5 +1,7 @@
 package com.theveloper.pixelplay.presentation.screens
 
+import androidx.lifecycle.compose.dropUnlessResumed
+import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,7 +87,7 @@ import com.theveloper.pixelplay.data.model.TransitionMode
 import com.theveloper.pixelplay.data.model.TransitionSettings
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.viewmodel.TransitionViewModel
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import java.util.concurrent.TimeUnit
 import androidx.compose.ui.res.stringResource
 
@@ -145,7 +148,7 @@ fun EditTransitionScreen(
                     FilledIconButton(
                         modifier = Modifier
                             .padding(start = 10.dp),
-                        onClick = { navController.navigateUp() },
+                        onClick = dropUnlessResumed { navController.popBackStackSafely() },
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Icon(painterResource(R.drawable.rounded_arrow_back_24), contentDescription = stringResource(R.string.common_back), tint = MaterialTheme.colorScheme.onSurface)
@@ -192,10 +195,14 @@ fun EditTransitionScreen(
                     .fillMaxSize()
                     .padding(top = paddingValues.calculateTopPadding())
                     .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(bottom = 100.dp),
+                contentPadding = PaddingValues(
+                    bottom = paddingValues.calculateBottomPadding() +
+                        com.theveloper.pixelplay.presentation.components.MiniPlayerHeight +
+                        36.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                item {
+                item(key = "transition_intro") {
                     Text(
                         text = if (isPlaylistScope) {
                             stringResource(R.string.transition_intro_playlist)
@@ -208,7 +215,7 @@ fun EditTransitionScreen(
                     )
                 }
 
-                item {
+                item(key = "transition_summary") {
                     TransitionSummaryCard(
                         isPlaylistScope = isPlaylistScope,
                         hasCustomRule = hasCustomRule,
@@ -598,16 +605,7 @@ private fun CrossfadeVisualizer(durationMs: Int) {
                             .fillMaxSize()
                             .background(
                                 color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
-                                shape = AbsoluteSmoothCornerShape(
-                                    cornerRadiusTR = 0.dp,
-                                    smoothnessAsPercentTL = 60,
-                                    cornerRadiusTL = 50.dp,
-                                    smoothnessAsPercentTR = 60,
-                                    cornerRadiusBR = 0.dp,
-                                    smoothnessAsPercentBL = 60,
-                                    cornerRadiusBL = 50.dp,
-                                    smoothnessAsPercentBR = 60
-                                )
+                                shape = ShapeCache.smoothStart50End0
                             )
                     )
                     //Spacer(modifier = Modifier.width(1.dp))
@@ -617,16 +615,7 @@ private fun CrossfadeVisualizer(durationMs: Int) {
                             .fillMaxSize()
                             .background(
                                 color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f),
-                                shape = AbsoluteSmoothCornerShape(
-                                    cornerRadiusTR = 50.dp,
-                                    smoothnessAsPercentTL = 60,
-                                    cornerRadiusTL = 0.dp,
-                                    smoothnessAsPercentTR = 60,
-                                    cornerRadiusBR = 50.dp,
-                                    smoothnessAsPercentBL = 60,
-                                    cornerRadiusBL = 0.dp,
-                                    smoothnessAsPercentBR = 60
-                                )
+                                shape = ShapeCache.smoothStart0End50
                             )
                     )
                 }
@@ -728,10 +717,12 @@ private fun CurveSelectionColumn(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isSelected) activeColor else Color.Transparent)
                             .clickable { onCurveSelected(curve) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

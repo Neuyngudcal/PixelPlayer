@@ -503,8 +503,7 @@ private fun PixelPlayRailItem(
                         MaterialTheme.typography.labelMedium
                     },
                     color = labelColor,
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = spacing.xs)

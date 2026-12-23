@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -64,11 +66,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,6 +80,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,8 +100,8 @@ import com.theveloper.pixelplay.presentation.components.HardwareCheckDialog
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.viewmodel.OfflineModelHubViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -151,15 +153,14 @@ fun OfflineModelHubScreen(
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx))
-            .coerceIn(0f, 1f)
+    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
     }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -179,7 +180,7 @@ fun OfflineModelHubScreen(
         }
     }
 
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
@@ -210,18 +211,23 @@ fun OfflineModelHubScreen(
                 .fillMaxSize()
         }
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
-                top = if (embeddedInPane) 8.dp else currentTopBarHeightDp + 8.dp,
+                top = if (embeddedInPane) 8.dp else minTopBarHeight + 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .offset {
+                    IntOffset(
+                        0,
+                        if (embeddedInPane) 0 else (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                    )
+                }
         ) {
             // 0. [ANDROID AICORE - GEMINI NANO NPU]
             item(key = "android_aicore_card") {
@@ -330,8 +336,8 @@ fun OfflineModelHubScreen(
         if (!embeddedInPane) {
             CollapsibleCommonTopBar(
                 title = stringResource(R.string.offline_hub_screen_title),
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                collapseFractionProvider = { collapseFractionState.value },
+                headerHeightPxProvider = { topBarHeight.value },
                 onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                 expandedTitleStartPadding = 20.dp,
                 collapsedTitleStartPadding = 68.dp,
@@ -392,7 +398,7 @@ private fun AndroidAiCoreStatusCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = ShapeCache.smooth28,
         color = containerColor
     ) {
         Column(
@@ -435,7 +441,7 @@ private fun AndroidAiCoreStatusCard(
                         color = contentColor
                     )
                 } else {
-                    IconButton(onClick = onCheckSupport, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = onCheckSupport, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.offline_hub_aicore_cd_recheck),
@@ -483,7 +489,7 @@ private fun AndroidAiCoreStatusCard(
             // Running AICore Model Info Panel
             Surface(
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = ShapeCache.smooth18,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -707,7 +713,7 @@ private fun DeviceHardwareSummaryCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = ShapeCache.smooth28,
         color = containerColor
     ) {
         Column(
@@ -735,7 +741,7 @@ private fun DeviceHardwareSummaryCard(
                         color = contentColor
                     )
                 }
-                IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = onRefresh, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.offline_hub_device_cd_refresh),
@@ -851,7 +857,7 @@ private fun OfflineModelItemCard(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(24.dp, 60),
+        shape = ShapeCache.smooth24,
         color = if (isActiveModel) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1218,7 +1224,7 @@ private fun CustomModelPickerCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(24.dp, 60),
+        shape = ShapeCache.smooth24,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -1287,9 +1293,9 @@ private fun CustomModelPickerCard(
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = onDismissError, modifier = Modifier.size(24.dp)) {
+                            IconButton(onClick = onDismissError) {
                                 Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.common_close),
                                     tint = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -1318,7 +1324,7 @@ private fun OfflineRuntimeConfigCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(24.dp, 60),
+        shape = ShapeCache.smooth24,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(

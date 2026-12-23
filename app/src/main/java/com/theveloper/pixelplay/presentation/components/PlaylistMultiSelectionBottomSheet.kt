@@ -59,7 +59,6 @@ import coil.compose.AsyncImage
 import com.theveloper.pixelplay.data.model.Playlist
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.utils.resolvePlaylistCoverContentColor
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -89,13 +88,6 @@ fun PlaylistMultiSelectionBottomSheet(
     onShareAll: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val evenCornerRadius = 26.dp
-    val buttonShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = evenCornerRadius, smoothnessAsPercentBR = 60,
-        cornerRadiusBR = evenCornerRadius, smoothnessAsPercentTL = 60,
-        cornerRadiusTL = evenCornerRadius, smoothnessAsPercentBL = 60,
-        cornerRadiusBL = evenCornerRadius, smoothnessAsPercentTR = 60
-    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

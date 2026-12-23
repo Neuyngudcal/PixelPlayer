@@ -25,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +38,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.media.CoverArtUpdate
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.graphics.ImageBitmap
 import android.net.Uri
 import androidx.compose.ui.graphics.Brush
@@ -182,12 +183,7 @@ private fun EditMultipleSongsContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val textFieldShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 10.dp, smoothnessAsPercentBL = 60,
-        cornerRadiusTR = 10.dp, smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 10.dp, smoothnessAsPercentTL = 60,
-        cornerRadiusBR = 10.dp, smoothnessAsPercentTR = 60
-    )
+    val textFieldShape = ShapeCache.smooth10
 
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
@@ -228,11 +224,15 @@ private fun EditMultipleSongsContent(
         contentWindowInsets = WindowInsets.statusBars
     ) { innerPadding ->
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val toolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+            exitDirection = FloatingToolbarExitDirection.Bottom
+        )
 
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(toolbarScrollBehavior)
                     .imePadding(),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
@@ -414,7 +414,7 @@ private fun EditMultipleSongsContent(
                 exit = slideOutVertically { it } + fadeOut(),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = innerPadding.calculateBottomPadding() + 24.dp)
+                    .padding(bottom = navBarBottom + 24.dp)
             ) {
                 HorizontalFloatingToolbar(
                     expandedShadowElevation = 0.dp,
@@ -422,9 +422,7 @@ private fun EditMultipleSongsContent(
                         toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     ),
                     expanded = true,
-                    scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-                        exitDirection = FloatingToolbarExitDirection.Bottom
-                    ),
+                    scrollBehavior = toolbarScrollBehavior,
                     content = {
                         FilledTonalButton(
                             onClick = onDismiss,
@@ -511,12 +509,7 @@ private fun BatchCoverArtEditorCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 12.dp, smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 12.dp, smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 12.dp, smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 12.dp, smoothnessAsPercentTR = 60,
-        ),
+        shape = ShapeCache.smooth12,
         tonalElevation = 6.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {

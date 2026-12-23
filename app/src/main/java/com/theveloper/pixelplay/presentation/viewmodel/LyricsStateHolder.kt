@@ -7,6 +7,9 @@ import com.theveloper.pixelplay.data.media.SongMetadataEditor
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.data.model.LyricsSourcePreference
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
+import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.LyricsSearchResult
 import com.theveloper.pixelplay.data.repository.MusicRepository
@@ -19,6 +22,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +82,16 @@ class LyricsStateHolder @Inject constructor(
     private val _searchUiState = MutableStateFlow<LyricsSearchUiState>(LyricsSearchUiState.Idle)
     val searchUiState: StateFlow<LyricsSearchUiState> = _searchUiState.asStateFlow()
 
+    // Lyrics UI preferences
+    private val _lyricsUiPreferences = MutableStateFlow(LyricsUiPreferences())
+    val lyricsUiPreferences: StateFlow<LyricsUiPreferences> = _lyricsUiPreferences.asStateFlow()
+
+    // Lyrics provider priority chain configs
+    private val _providerConfigs = MutableStateFlow<ImmutableList<LyricsProviderConfig>>(
+        LyricsProviderType.DEFAULT_ORDER.map { LyricsProviderConfig(it, enabled = true) }.toImmutableList()
+    )
+    val providerConfigs: StateFlow<ImmutableList<LyricsProviderConfig>> = _providerConfigs.asStateFlow()
+
     // Event to notify ViewModel of song updates (e.g. lyrics added)
     private val _songUpdates = kotlinx.coroutines.flow.MutableSharedFlow<Pair<Song, Lyrics?>>(
         extraBufferCapacity = 1,
@@ -112,6 +126,18 @@ class LyricsStateHolder @Inject constructor(
                         updateSyncOffsetForSong(songId)
                     }
                 }
+        }
+
+        coroutineScope.launch {
+            userPreferencesRepository.lyricsUiPreferencesFlow.collect { prefs ->
+                _lyricsUiPreferences.value = prefs
+            }
+        }
+
+        coroutineScope.launch {
+            userPreferencesRepository.lyricsProviderConfigsFlow.collect { configs ->
+                _providerConfigs.value = configs.toImmutableList()
+            }
         }
     }
 
@@ -158,6 +184,42 @@ class LyricsStateHolder @Inject constructor(
         scope?.launch {
             userPreferencesRepository.setLyricsSyncOffset(songId, offsetMs)
             _currentSongSyncOffset.value = offsetMs
+        }
+    }
+
+    fun setLyricsAlignment(alignment: String) {
+        scope?.launch {
+            userPreferencesRepository.setLyricsAlignment(alignment)
+        }
+    }
+
+    fun setShowLyricsTranslation(show: Boolean) {
+        scope?.launch {
+            userPreferencesRepository.setShowLyricsTranslation(show)
+        }
+    }
+
+    fun setShowLyricsRomanization(show: Boolean) {
+        scope?.launch {
+            userPreferencesRepository.setShowLyricsRomanization(show)
+        }
+    }
+
+    fun setKeepScreenOnLyrics(keepScreenOn: Boolean) {
+        scope?.launch {
+            userPreferencesRepository.setKeepScreenOnLyrics(keepScreenOn)
+        }
+    }
+
+    fun saveLyricsProviderConfigs(configs: List<LyricsProviderConfig>) {
+        scope?.launch {
+            userPreferencesRepository.saveLyricsProviderConfigs(configs)
+        }
+    }
+
+    fun resetLyricsProviderConfigs() {
+        scope?.launch {
+            userPreferencesRepository.resetLyricsProviderConfigs()
         }
     }
 

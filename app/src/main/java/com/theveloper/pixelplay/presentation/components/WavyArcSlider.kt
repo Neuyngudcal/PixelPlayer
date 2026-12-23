@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +24,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
@@ -75,9 +78,23 @@ fun WavyArcSlider(
 
     // Store integer value for haptic feedback
     var lastHapticValue by remember { mutableIntStateOf(safeValue.roundToInt()) }
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val wavePath = remember { Path() }
 
     BoxWithConstraints(
-        modifier = modifier,
+        modifier = modifier
+            .progressSemantics(safeValue, valueRange)
+            .semantics {
+                setProgress { target ->
+                    if (!enabled || !target.isFinite() || range <= 0f) {
+                        false
+                    } else {
+                        val coerced = target.coerceIn(valueRange.start, valueRange.endInclusive)
+                        latestOnValueChange(coerced)
+                        true
+                    }
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         val width = constraints.maxWidth.toFloat()
@@ -118,38 +135,40 @@ fun WavyArcSlider(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         view.parent?.requestDisallowInterceptTouchEvent(true)
                         isInteracting = true
-                        down.consume()
+                        try {
+                            down.consume()
 
-                        fun dispatchValue(point: Offset, forceHaptic: Boolean = false) {
-                            val newValue = mapTouchToValue(point)
-                            onValueChange(newValue)
-                            val newInt = newValue.roundToInt()
-                            if (forceHaptic || newInt != lastHapticValue) {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                lastHapticValue = newInt
+                            fun dispatchValue(point: Offset, forceHaptic: Boolean = false) {
+                                val newValue = mapTouchToValue(point)
+                                latestOnValueChange(newValue)
+                                val newInt = newValue.roundToInt()
+                                if (forceHaptic || newInt != lastHapticValue) {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    lastHapticValue = newInt
+                                }
                             }
-                        }
 
-                        dispatchValue(down.position, forceHaptic = true)
+                            dispatchValue(down.position, forceHaptic = true)
 
-                        var activePointerId = down.id
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val pointerChange = event.changes.firstOrNull { it.id == activePointerId }
-                                ?: event.changes.firstOrNull { it.pressed }?.also { activePointerId = it.id }
-                                ?: break
+                            var activePointerId = down.id
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pointerChange = event.changes.firstOrNull { it.id == activePointerId }
+                                    ?: event.changes.firstOrNull { it.pressed }?.also { activePointerId = it.id }
+                                    ?: break
 
-                            if (!pointerChange.pressed) {
+                                if (!pointerChange.pressed) {
+                                    pointerChange.consume()
+                                    break
+                                }
+
                                 pointerChange.consume()
-                                break
+                                dispatchValue(pointerChange.position)
                             }
-
-                            pointerChange.consume()
-                            dispatchValue(pointerChange.position)
+                        } finally {
+                            isInteracting = false
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
                         }
-
-                        isInteracting = false
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
                     }
                 }
         ) {
@@ -174,7 +193,7 @@ fun WavyArcSlider(
             // 2. Draw Active Track (Wavy)
             
             if (activeSweep > 0) {
-                val wavePath = Path()
+                wavePath.reset()
                 
                 // We will iterate along the arc angle
                 // Steps need to be small enough for smoothness

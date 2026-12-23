@@ -766,13 +766,9 @@ class WearCommandReceiver : WearableListenerService() {
             WearLibraryItem(
                 id = actualIndex.toString(),
                 title = title,
-                subtitle = when {
-                    isCurrentItem && artist.isNotBlank() -> "Playing · $artist"
-                    isCurrentItem -> "Playing"
-                    artist.isNotBlank() -> artist
-                    else -> ""
-                },
+                subtitle = artist,
                 type = WearLibraryItem.TYPE_SONG,
+                isCurrentItem = isCurrentItem,
             )
         }
             .toList()

@@ -80,6 +80,7 @@
     <string name="common_select_all">Chọn tất cả</string>
     <string name="common_clear">Xóa</string>
     <string name="common_error_unknown">Lỗi không xác định</string>
+    <string name="common_not_available">Không có</string>
 
     <!-- Common Actions & Labels -->
     <string name="common_save">Lưu</string>
@@ -131,5 +132,13 @@
     <string name="no_internet_dialog_message">Nội dung này cần có kết nối mạng. Vui lòng kiểm tra lại cài đặt mạng rồi thử lại.</string>
     <string name="offline_screen_title">Bạn đang ngoại tuyến</string>
     <string name="offline_screen_message">Vui lòng kiểm tra kết nối Internet và thử lại để truy cập nội dung này.</string>
+    <string name="expressive_offline_title">Bạn đang ngoại tuyến</string>
+    <string name="expressive_offline_description">Vui lòng kiểm tra kết nối Internet để tiếp tục.</string>
+    <string name="expressive_offline_try_again">Thử lại</string>
+    <string name="expressive_offline_uncached_song">Bạn cần kết nối Internet để phát bài hát chưa lưu đệm này.</string>
+    <string name="loading_preparing_setup">Đang chuẩn bị thiết lập…</string>
+    <string name="loading_preparing_library">Đang chuẩn bị thư viện của bạn...</string>
+    <string name="loading_scanned_songs_progress">Đã quét %1$d / %2$d bài hát</string>
+    <string name="genre_cd_toggle_view_mode">Chuyển chế độ lưới/danh sách</string>
     <string name="auth_web_retry_action">Thử lại</string>
 </resources>

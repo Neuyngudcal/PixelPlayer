@@ -74,11 +74,11 @@ fun AlbumCarouselSection(
         pageCount = { queue.size }
     )
 
-    // Use M3 Expressive slowSpatialSpec (damping = 0.8f, stiffness = 200f) for the full-width
-    // album art hero transition so programmatic skips accelerate gracefully instead of snapping too abruptly.
+    // Align carousel skip physics with M3 Expressive defaultSpatialSpec (AGENTS.md Step 4.4)
+    // so track skip motion stays synchronized with ambient palette bleed (slowEffectsSpec).
     val motionScheme = MaterialTheme.motionScheme
     val carouselAnimationSpec = remember(motionScheme) {
-        motionScheme.slowSpatialSpec<Float>()
+        motionScheme.defaultSpatialSpec<Float>()
     }
 
     // Calculate target size based on quality

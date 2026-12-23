@@ -7,7 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +24,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -228,7 +228,12 @@ fun EnhancedSongListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                    .padding(
+                        start = 13.dp,
+                        end = if (showMoreOptionsButton && !isSelectionMode) 7.dp else 13.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if(showAlbumArt) {
@@ -292,29 +297,30 @@ fun EnhancedSongListItem(
                         Modifier
                     }
                 )
-                .pointerInput(isSelectionMode) {
-                    detectTapGestures(
-                        onTap = { 
-                            if (isSelectionMode) {
-                                // In selection mode, tap toggles selection
-                                onLongPress()
-                            } else {
-                                onClick() 
-                            }
-                        },
-                        onLongPress = {
-                            // Long press always activates/toggles selection
+                .combinedClickable(
+                    onClick = {
+                        if (isSelectionMode) {
                             onLongPress()
+                        } else {
+                            onClick()
                         }
-                    )
-                },
+                    },
+                    onLongClick = {
+                        onLongPress()
+                    }
+                ),
             shape = surfaceShape,
             color = containerColor,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                    .padding(
+                        start = 13.dp,
+                        end = if (showMoreOptionsButton && !isSelectionMode) 7.dp else 13.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showAlbumArt) {
@@ -372,14 +378,19 @@ fun EnhancedSongListItem(
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                textDirection = TextDirection.Content
+                            ),
                             gradientEdgeColor = containerColor,
                         )
 
                     } else {
                         Text(
                             text = song.title,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                textDirection = TextDirection.Content
+                            ),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             color = contentColor,
@@ -389,7 +400,9 @@ fun EnhancedSongListItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = song.displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            textDirection = TextDirection.Content
+                        ),
                         color = contentColor.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -410,25 +423,32 @@ fun EnhancedSongListItem(
                 }
 
                 if (showPlayingIndicator || showTrailingAction) {
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(
+                        modifier = Modifier.width(
+                            if (showTrailingAction && !showPlayingIndicator) 6.dp else 12.dp
+                        )
+                    )
                 }
 
                 if (showTrailingAction) {
-                    FilledIconButton(
+                    IconButton(
                         onClick = { onMoreOptionsClick(song) },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = mvContentColor,
-                            contentColor = mvContainerColor
-                        ),
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.common_more_options_for, song.title),
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(mvContentColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.common_more_options_for, song.title),
+                                tint = mvContainerColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             }

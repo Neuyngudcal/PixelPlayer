@@ -255,13 +255,16 @@ fun syncedLyricSegmentGlow(
  * Port of Mornye's `LyricScrollMotion` (`lib/widgets/lyric_scroll_motion.dart`).
  * Produces a subtle phase-delayed trailing cascade wave for rows below the active lyric line
  * whenever `currentLineIndex` advances forward.
+ *
+ * Returns a [State] so callers can defer reading [State.value] until the draw/layout phase
+ * (`Modifier.graphicsLayer`) without recomposing the lyric row on every animation frame.
  */
 @Composable
-fun rememberTrailingCascadeWaveOffset(
+fun rememberTrailingCascadeWaveOffsetState(
     lineIndex: Int,
     currentLineIndex: Int,
     maxWaveDisplacementDp: Dp = 2.5.dp
-): Float {
+): State<Float> {
     val waveAnim = remember { Animatable(0f) }
     var previousFocusIndex by remember { mutableStateOf(currentLineIndex) }
     val density = LocalDensity.current
@@ -294,19 +297,30 @@ fun rememberTrailingCascadeWaveOffset(
         )
     }
 
-    return waveAnim.value
+    return waveAnim.asState()
 }
 
+@Composable
+fun rememberTrailingCascadeWaveOffset(
+    lineIndex: Int,
+    currentLineIndex: Int,
+    maxWaveDisplacementDp: Dp = 2.5.dp
+): Float = rememberTrailingCascadeWaveOffsetState(
+    lineIndex = lineIndex,
+    currentLineIndex = currentLineIndex,
+    maxWaveDisplacementDp = maxWaveDisplacementDp
+).value
+
 /**
- * Bucketed overload of [rememberTrailingCascadeWaveOffset] that depends only on [isPastLine] and
+ * Bucketed overload of [rememberTrailingCascadeWaveOffsetState] that depends only on [isPastLine] and
  * [clampedDistanceFromCurrent] (`0..4`) so distant lyric rows skip recomposition when focus advances.
  */
 @Composable
-fun rememberTrailingCascadeWaveOffset(
+fun rememberTrailingCascadeWaveOffsetState(
     isPastLine: Boolean,
     clampedDistanceFromCurrent: Int,
     maxWaveDisplacementDp: Dp = 2.5.dp
-): Float {
+): State<Float> {
     val waveAnim = remember { Animatable(0f) }
     var previousDistance by remember { mutableStateOf(clampedDistanceFromCurrent) }
     var wasPast by remember { mutableStateOf(isPastLine) }
@@ -342,8 +356,23 @@ fun rememberTrailingCascadeWaveOffset(
         )
     }
 
-    return waveAnim.value
+    return waveAnim.asState()
 }
+
+/**
+ * Bucketed overload of [rememberTrailingCascadeWaveOffset] that depends only on [isPastLine] and
+ * [clampedDistanceFromCurrent] (`0..4`) so distant lyric rows skip recomposition when focus advances.
+ */
+@Composable
+fun rememberTrailingCascadeWaveOffset(
+    isPastLine: Boolean,
+    clampedDistanceFromCurrent: Int,
+    maxWaveDisplacementDp: Dp = 2.5.dp
+): Float = rememberTrailingCascadeWaveOffsetState(
+    isPastLine = isPastLine,
+    clampedDistanceFromCurrent = clampedDistanceFromCurrent,
+    maxWaveDisplacementDp = maxWaveDisplacementDp
+).value
 
 /**
  * Port of Mornye's `_SweepingWordSpan` (`lib/widgets/player_lyrics_word_sweep.dart`).

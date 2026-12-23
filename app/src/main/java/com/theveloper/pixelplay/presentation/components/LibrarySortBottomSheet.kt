@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -57,6 +58,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.SortDirection
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,6 +188,7 @@ fun LibrarySortBottomSheet(
                         color = containerColor,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 48.dp)
                             .padding(vertical = 0.dp)
                             .clip(
                                 shape = RoundedCornerShape(
@@ -286,7 +289,7 @@ private fun LibrarySheetSortDirectionCard(
     val containerColor by transition.animateColor(
         transitionSpec = {
             spring(
-                dampingRatio = 0.82f,
+                dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = Spring.StiffnessMediumLow
             )
         },
@@ -301,7 +304,7 @@ private fun LibrarySheetSortDirectionCard(
     val contentColor by transition.animateColor(
         transitionSpec = {
             spring(
-                dampingRatio = 0.86f,
+                dampingRatio = Spring.DampingRatioNoBouncy,
                 stiffness = Spring.StiffnessMediumLow
             )
         },
@@ -344,7 +347,7 @@ private fun LibrarySheetSortDirectionCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.72f)
-            .clip(AbsoluteSmoothCornerShape(18.dp, 60))
+            .clip(ShapeCache.smooth18)
             .background(containerColor)
             .clickable(enabled = enabled, onClick = onClick)
     ) {
@@ -403,22 +406,17 @@ internal fun LibrarySheetToggleCard(
     boxCornerRadius: Dp,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val toggleShape = remember(boxCornerRadius) {
+        AbsoluteSmoothCornerShape(
+            cornerRadius = boxCornerRadius,
+            smoothnessAsPercent = 60
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 0.dp)
-            .clip(
-                AbsoluteSmoothCornerShape(
-                    cornerRadiusBL = boxCornerRadius,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = boxCornerRadius,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTL = boxCornerRadius,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBR = boxCornerRadius,
-                    smoothnessAsPercentTR = 60
-                )
-            )
+            .clip(toggleShape)
             .background(color = boxBackgroundColor)
             .clickable(onClick = { onCheckedChange(!checked) })
     ) {
@@ -440,9 +438,9 @@ internal fun LibrarySheetToggleCard(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onTertiary,
-                    checkedTrackColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    checkedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    checkedThumbColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    checkedTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    checkedIconColor = MaterialTheme.colorScheme.tertiaryContainer,
                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
                 ),

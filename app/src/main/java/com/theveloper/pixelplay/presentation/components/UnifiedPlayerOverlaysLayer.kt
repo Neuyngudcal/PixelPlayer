@@ -1,6 +1,6 @@
 package com.theveloper.pixelplay.presentation.components
 
-import android.util.Log
+import timber.log.Timber
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
@@ -43,8 +43,12 @@ import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SettingsViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.StablePlayerState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -85,6 +89,13 @@ internal fun UnifiedPlayerQueueLayer(
     onToggleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
     onClearQueue: () -> Unit,
+    showQueueHistory: Boolean,
+    queueUndoBarState: QueueUndoBarState,
+    onPreviousSong: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNextSong: () -> Unit,
+    onUndoRemoveSongFromQueue: () -> Unit,
+    onCreatePlaylist: (name: String, songIds: List<String>) -> Unit,
     onSetPredefinedTimer: (Int) -> Unit,
     onSetEndOfTrackTimer: (Boolean) -> Unit,
     onOpenCustomTimePicker: () -> Unit,
@@ -183,9 +194,16 @@ internal fun UnifiedPlayerQueueLayer(
                         onReorder = onReorder,
                         repeatMode = infrequentPlayerState.repeatMode,
                         isShuffleOn = infrequentPlayerState.isShuffleEnabled,
+                        showQueueHistory = showQueueHistory,
+                        queueUndoBarState = queueUndoBarState,
                         onToggleRepeat = onToggleRepeat,
                         onToggleShuffle = onToggleShuffle,
                         onClearQueue = onClearQueue,
+                        onPreviousSong = onPreviousSong,
+                        onPlayPause = onPlayPause,
+                        onNextSong = onNextSong,
+                        onUndoRemoveSongFromQueue = onUndoRemoveSongFromQueue,
+                        onCreatePlaylist = onCreatePlaylist,
                         activeTimerValueDisplay = activeTimerValueDisplay,
                         activeTimerDurationMinutes = activeTimerDurationMinutes,
                         playCount = playCount,
@@ -217,6 +235,9 @@ internal fun UnifiedPlayerSongInfoLayer(
     selectedSongForInfo: Song?,
     albumColorScheme: ColorScheme,
     playerViewModel: PlayerViewModel,
+    playlistViewModel: PlaylistViewModel,
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel,
+    hasCurrentSong: Boolean,
     currentPlaybackQueueProvider: () -> ImmutableList<Song>,
     currentQueueSourceNameProvider: () -> String,
     onDismissSongInfo: () -> Unit,
@@ -230,13 +251,31 @@ internal fun UnifiedPlayerSongInfoLayer(
         val toastAddedToQueue = stringResource(R.string.library_toast_added_to_queue)
         val toastPlayingNext = stringResource(R.string.library_toast_playing_next)
         var showPlaylistBottomSheet by remember(staticSong.id) { mutableStateOf(false) }
-        val playlistViewModel: PlaylistViewModel = hiltViewModel()
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
+        val audioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+        val resolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
         val liveSongState by remember(playerViewModel, staticSong.id) {
             playerViewModel.observeSong(staticSong.id).map { it ?: staticSong }
         }.collectAsStateWithLifecycle(initialValue = staticSong)
 
         val liveSong = liveSongState
+        val songLocationInfo = remember(
+            liveSong.id,
+            liveSong.contentUriString,
+            liveSong.path,
+            songInfoBottomSheetViewModel
+        ) {
+            songInfoBottomSheetViewModel.getSongLocationInfo(liveSong)
+        }
+        val isSongEditable = remember(
+            liveSong.id,
+            liveSong.contentUriString,
+            liveSong.path,
+            songInfoBottomSheetViewModel
+        ) {
+            songInfoBottomSheetViewModel.isSongEditable(liveSong)
+        }
 
         MaterialTheme(
             colorScheme = albumColorScheme,
@@ -246,6 +285,15 @@ internal fun UnifiedPlayerSongInfoLayer(
             SongInfoBottomSheet(
                 song = liveSong,
                 isFavorite = liveSong.isFavorite,
+                audioMeta = audioMeta,
+                resolvedArtists = resolvedArtists,
+                songLocationInfo = songLocationInfo,
+                isSongEditable = isSongEditable,
+                hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                 onToggleFavorite = { playerViewModel.toggleFavoriteSpecificSong(liveSong) },
                 onDismiss = {
                     showPlaylistBottomSheet = false
@@ -307,7 +355,17 @@ internal fun UnifiedPlayerSongInfoLayer(
                     songs = listOf(liveSong),
                     onDismiss = { showPlaylistBottomSheet = false },
                     bottomBarHeight = 0.dp,
-                    playerViewModel = playerViewModel,
+                    hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                    hasCurrentSong = hasCurrentSong,
+                    observeSongs = playerViewModel::observeSongs,
+                    onCreatePlaylist = { name, songIds ->
+                        playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                    },
+                    onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                    onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                    onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                    onSendToast = playerViewModel::sendToast,
+                    onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection,
                     isContainedInCard = isContainedInCard
                 )
             }
@@ -354,7 +412,30 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
 
     // Scoped queue collection: only the queue sheet / song-info host observes
     // the queue. The outer player sheet no longer recomposes on queue changes.
+    val playlistViewModel: PlaylistViewModel = hiltViewModel()
+    val settingsViewModel: SettingsViewModel = hiltViewModel()
+    val songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
+    val hasCurrentSong = infrequentPlayerState.currentSong != null &&
+        infrequentPlayerState.currentSong != Song.emptySong()
     val currentPlaybackQueue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
+    val initialShowQueueHistory = remember(settingsViewModel) {
+        settingsViewModel.uiState.value.showQueueHistory
+    }
+    val showQueueHistory by remember(settingsViewModel) {
+        settingsViewModel.uiState
+            .map { it.showQueueHistory }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = initialShowQueueHistory)
+    val queueUndoBarState by remember(playerViewModel) {
+        playerViewModel.playerUiState
+            .map { state ->
+                QueueUndoBarState(
+                    isVisible = state.showQueueItemUndoBar,
+                    removedSongTitle = state.lastRemovedQueueSong?.title.orEmpty()
+                )
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = QueueUndoBarState())
     val latestPlaybackQueue = rememberUpdatedState(currentPlaybackQueue)
     val latestQueueSourceName = rememberUpdatedState(currentQueueSourceName)
     val inactiveTimerValueDisplayState = rememberUpdatedState<String?>(null)
@@ -413,6 +494,19 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             val onToggleRepeat = remember(playerViewModel) { { playerViewModel.cycleRepeatMode() } }
             val onToggleShuffle = remember(playerViewModel) { { playerViewModel.toggleShuffle() } }
             val onClearQueue = remember(playerViewModel) { { playerViewModel.clearQueueExceptCurrent() } }
+            val onPreviousQueueSong = remember(playerViewModel) { { playerViewModel.previousSong() } }
+            val onTogglePlayPauseQueue = remember(playerViewModel) { { playerViewModel.playPause() } }
+            val onNextQueueSong = remember(playerViewModel) { { playerViewModel.nextSong() } }
+            val onUndoRemoveQueueSong = remember(playerViewModel) { { playerViewModel.undoRemoveSongFromQueue() } }
+            val onCreateQueuePlaylist = remember(playlistViewModel) {
+                { name: String, songIds: List<String> ->
+                    playlistViewModel.createPlaylist(
+                        name = name,
+                        songIds = songIds,
+                        isQueueGenerated = true
+                    )
+                }
+            }
             val onSetPredefinedTimer = remember(playerViewModel) {
                 { minutes: Int -> playerViewModel.setSleepTimer(minutes) }
             }
@@ -420,7 +514,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 { enable: Boolean -> playerViewModel.setEndOfTrackTimer(enable) }
             }
             val onOpenCustomTimePicker: () -> Unit = remember {
-                { Log.d("TimerOptions", "OpenCustomTimePicker clicked") }
+                { Timber.tag("TimerOptions").d("OpenCustomTimePicker clicked") }
             }
             val onCancelTimer = remember(playerViewModel) { { playerViewModel.cancelSleepTimer() } }
             val onCancelCountedPlay = remember(playerViewModel) { playerViewModel::cancelCountedPlay }
@@ -471,6 +565,13 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 onToggleRepeat = onToggleRepeat,
                 onToggleShuffle = onToggleShuffle,
                 onClearQueue = onClearQueue,
+                showQueueHistory = showQueueHistory,
+                queueUndoBarState = queueUndoBarState,
+                onPreviousSong = onPreviousQueueSong,
+                onPlayPause = onTogglePlayPauseQueue,
+                onNextSong = onNextQueueSong,
+                onUndoRemoveSongFromQueue = onUndoRemoveQueueSong,
+                onCreatePlaylist = onCreateQueuePlaylist,
                 onSetPredefinedTimer = onSetPredefinedTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
                 onOpenCustomTimePicker = onOpenCustomTimePicker,
@@ -491,6 +592,9 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 selectedSongForInfo = selectedSongForInfo,
                 albumColorScheme = albumColorScheme,
                 playerViewModel = playerViewModel,
+                playlistViewModel = playlistViewModel,
+                songInfoBottomSheetViewModel = songInfoBottomSheetViewModel,
+                hasCurrentSong = hasCurrentSong,
                 currentPlaybackQueueProvider = playbackQueueProvider,
                 currentQueueSourceNameProvider = queueSourceNameProvider,
                 onDismissSongInfo = { onSelectedSongForInfoChange(null) },
@@ -536,6 +640,85 @@ internal fun UnifiedPlayerCastLayer(
 ) {
     if (!showCastSheet || internalIsKeyboardVisible) return
 
+    val routes by playerViewModel.castRoutes.collectAsStateWithLifecycle()
+    val selectedRoute by playerViewModel.selectedRoute.collectAsStateWithLifecycle()
+    val routeVolume by playerViewModel.routeVolume.collectAsStateWithLifecycle()
+    val isRefreshingRoutes by playerViewModel.isRefreshingRoutes.collectAsStateWithLifecycle()
+    val isWifiEnabled by playerViewModel.isWifiEnabled.collectAsStateWithLifecycle()
+    val isWifiRadioOn by playerViewModel.isWifiRadioOn.collectAsStateWithLifecycle()
+    val wifiName by playerViewModel.wifiName.collectAsStateWithLifecycle()
+    val isBluetoothEnabled by playerViewModel.isBluetoothEnabled.collectAsStateWithLifecycle()
+    val bluetoothName by playerViewModel.bluetoothName.collectAsStateWithLifecycle()
+    val bluetoothAudioDeviceStates by playerViewModel.bluetoothAudioDeviceStates.collectAsStateWithLifecycle()
+    val connectingBluetoothAddress by playerViewModel.connectingBluetoothAddress.collectAsStateWithLifecycle()
+    val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
+    val isCastConnecting by playerViewModel.isCastConnecting.collectAsStateWithLifecycle()
+    val localDeviceVolume by playerViewModel.localDeviceVolume.collectAsStateWithLifecycle()
+    val initialIsPlaying = remember(playerViewModel) {
+        playerViewModel.stablePlayerState.value.isPlaying
+    }
+    val isPlaying by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { it.isPlaying }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = initialIsPlaying)
+
+    val immutableRoutes = remember(routes) { routes.toImmutableList() }
+    val immutableBluetoothDevices = remember(bluetoothAudioDeviceStates) {
+        bluetoothAudioDeviceStates.map { state ->
+            CastBluetoothDevice(
+                name = state.name,
+                address = state.address,
+                isConnected = state.isConnected,
+                batteryPercent = state.batteryPercent
+            )
+        }.toImmutableList()
+    }
+    val controllerState = CastSheetControllerState(
+        routes = immutableRoutes,
+        selectedRoute = selectedRoute,
+        routeVolume = routeVolume,
+        isRefreshingRoutes = isRefreshingRoutes,
+        isWifiEnabled = isWifiEnabled,
+        isWifiRadioOn = isWifiRadioOn,
+        wifiName = wifiName,
+        isBluetoothEnabled = isBluetoothEnabled,
+        bluetoothName = bluetoothName,
+        bluetoothDevices = immutableBluetoothDevices,
+        connectingBluetoothAddress = connectingBluetoothAddress,
+        isRemotePlaybackActive = isRemotePlaybackActive,
+        isCastConnecting = isCastConnecting,
+        localDeviceVolume = localDeviceVolume,
+        isPlaying = isPlaying
+    )
+    val actions = remember(playerViewModel) {
+        CastSheetActions(
+            onRefreshDevices = {
+                playerViewModel.refreshCastRoutes()
+                playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = true)
+            },
+            onSelectRoute = { route ->
+                playerViewModel.selectRoute(route)
+            },
+            onConnectBluetooth = { address ->
+                val started = playerViewModel.connectToBluetoothDevice(address)
+                if (started) {
+                    playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = false)
+                }
+                started
+            },
+            onDisconnect = {
+                playerViewModel.disconnect()
+            },
+            onSetRouteVolume = { volume ->
+                playerViewModel.setRouteVolume(volume)
+            },
+            onSetLocalVolume = { volume ->
+                playerViewModel.setLocalDeviceVolume(volume)
+            }
+        )
+    }
+
     CompositionLocalProvider(
         LocalMaterialTheme provides albumColorScheme
     ) {
@@ -546,7 +729,8 @@ internal fun UnifiedPlayerCastLayer(
             shapes = MaterialTheme.shapes
         ) {
             CastBottomSheet(
-                playerViewModel = playerViewModel,
+                controllerState = controllerState,
+                actions = actions,
                 onDismiss = onDismiss,
                 onExpansionChanged = onExpansionChanged,
                 isContainedInCard = isContainedInCard

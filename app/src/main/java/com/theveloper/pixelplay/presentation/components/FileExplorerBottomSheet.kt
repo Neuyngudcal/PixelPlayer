@@ -14,12 +14,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +65,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -82,7 +86,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.theveloper.pixelplay.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -192,7 +198,7 @@ fun FileExplorerContent(
     onStorageSelected: (Int) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Excluded folders",
+    title: String? = null,
     leadingContent: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -215,19 +221,17 @@ fun FileExplorerContent(
             isLoading || isPriming || !isReady || !isCurrentDirectoryResolved
         )
     }
-    val loadingMessage = remember(isPriming, isReady) {
+    val loadingMessage = stringResource(
         if (isPriming || !isReady) {
-            "Preparing folders…"
+            R.string.file_explorer_preparing_folders
         } else {
-            "Loading folders…"
+            R.string.file_explorer_loading_folders
         }
-    }
-    val loadingHint = remember(isPriming, isReady) {
-        if (isPriming || !isReady) {
-            "This can take a moment while PixelPlay scans the available subfolders."
-        } else {
-            null
-        }
+    )
+    val loadingHint = if (isPriming || !isReady) {
+        stringResource(R.string.file_explorer_scanning_hint)
+    } else {
+        null
     }
 
     Scaffold(
@@ -237,7 +241,7 @@ fun FileExplorerContent(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = title,
+                        text = title ?: stringResource(R.string.file_explorer_excluded_folders),
                         fontFamily = GoogleSansRounded,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 22.sp,
@@ -593,10 +597,9 @@ private fun FileExplorerItem(
             ) {
                 Text(
                     text = when {
-                        audioCount < 0 -> "Scanning..."
-                        audioCount == 1 -> "1 song"
-                        audioCount > 99 -> "99+ songs"
-                        else -> "$audioCount songs"
+                        audioCount < 0 -> stringResource(R.string.file_explorer_scanning_count)
+                        audioCount > 99 -> stringResource(R.string.file_explorer_songs_count_overflow)
+                        else -> pluralStringResource(R.plurals.file_explorer_song_count, audioCount, audioCount)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = badgeColor,
@@ -665,9 +668,10 @@ private fun FileExplorerHeader(
         })
     }
 
-    val rootLabel = remember(rootDirectory) {
+    val internalStorageLabel = stringResource(R.string.file_explorer_internal_storage)
+    val rootLabel = remember(rootDirectory, internalStorageLabel) {
         when (rootDirectory.name) {
-            "0", "" -> "Internal storage"
+            "0", "" -> internalStorageLabel
             else -> rootDirectory.name
         }
     }
@@ -753,51 +757,67 @@ private fun FileExplorerHeader(
                         val isLast = index == breadcrumbs.lastIndex
                         val label = if (isRoot) rootLabel else file.name.ifEmpty { file.path }
 
+                        val chipInteractionSource = remember { MutableInteractionSource() }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             // Diseño del Chip (Mantenemos tu estilo visual original)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(enabled = !isLast && navigationEnabled) {
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .clickable(
+                                        enabled = !isLast && navigationEnabled,
+                                        interactionSource = chipInteractionSource,
+                                        indication = null,
+                                        role = Role.Button
+                                    ) {
                                         if (isRoot) onNavigateHome() else onNavigateTo(file)
                                     }
-                                    .background(
-                                        color = if (isLast) {
-                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                        },
-                                        shape = CircleShape
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
-                                if (isRoot) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Home,
-                                        contentDescription = stringResource(R.string.file_explorer_cd_go_root),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .padding(end = 4.dp)
-                                            .size(16.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(
+                                            color = if (isLast) {
+                                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            },
+                                            shape = CircleShape
+                                        )
+                                        .indication(
+                                            interactionSource = chipInteractionSource,
+                                            indication = ripple()
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    if (isRoot) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Home,
+                                            contentDescription = stringResource(R.string.file_explorer_cd_go_root),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .padding(end = 4.dp)
+                                                .size(16.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal
+                                        ),
+                                        color = if (isLast) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal
-                                    ),
-                                    color = if (isLast) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
 
                             // Separador (Chevron)

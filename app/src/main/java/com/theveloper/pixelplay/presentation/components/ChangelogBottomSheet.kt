@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -48,7 +49,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.subcomps.SineWaveLine
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 data class ChangelogSection(
     @StringRes val titleRes: Int,
@@ -135,8 +136,6 @@ fun ChangelogBottomSheet(
     val changelogUrl = "https://github.com/theovilardo/PixelPlayer/blob/master/CHANGELOG.md"
     val changelog = changelogVersions()
 
-    val fabCornerRadius = 16.dp
-
     Box(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -184,16 +183,7 @@ fun ChangelogBottomSheet(
 
         MediumExtendedFloatingActionButton(
             onClick = { openUrl(context, changelogUrl) },
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBR = fabCornerRadius,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBL = fabCornerRadius,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTR = fabCornerRadius,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusTL = fabCornerRadius,
-                smoothnessAsPercentTL = 60
-            ),
+            shape = ShapeCache.smooth16,
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             icon = {
@@ -284,26 +274,27 @@ fun ChangelogCategory(section: ChangelogSection) {
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
                     val linkColor = MaterialTheme.colorScheme.primary
-                    val annotatedText = buildAnnotatedString {
-                        val mentionRegex = Regex("@(\\w+)")
-                        var lastIndex = 0
-                        mentionRegex.findAll(item).forEach { match ->
-                            append(item.substring(lastIndex, match.range.first))
-                            val username = match.groupValues[1]
-                            withLink(
-                                LinkAnnotation.Url(
-                                    url = "https://github.com/$username",
-                                    styles = TextLinkStyles(
-                                        style = SpanStyle(color = linkColor)
+                    val annotatedText = remember(item, linkColor) {
+                        buildAnnotatedString {
+                            var lastIndex = 0
+                            MentionRegex.findAll(item).forEach { match ->
+                                append(item.substring(lastIndex, match.range.first))
+                                val username = match.groupValues[1]
+                                withLink(
+                                    LinkAnnotation.Url(
+                                        url = "https://github.com/$username",
+                                        styles = TextLinkStyles(
+                                            style = SpanStyle(color = linkColor)
+                                        )
                                     )
-                                )
-                            ) {
-                                append(match.value)
+                                ) {
+                                    append(match.value)
+                                }
+                                lastIndex = match.range.last + 1
                             }
-                            lastIndex = match.range.last + 1
-                        }
-                        if (lastIndex < item.length) {
-                            append(item.substring(lastIndex))
+                            if (lastIndex < item.length) {
+                                append(item.substring(lastIndex))
+                            }
                         }
                     }
                     Text(
@@ -344,6 +335,8 @@ fun VersionBadge(
         )
     }
 }
+
+private val MentionRegex = Regex("@(\\w+)")
 
 private fun openUrl(context: Context, url: String) {
     val uri = try { url.toUri() } catch (_: Throwable) { url.toUri() }

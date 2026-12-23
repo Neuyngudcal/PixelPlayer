@@ -80,6 +80,7 @@
     <string name="common_select_all">Select All</string>
     <string name="common_clear">Clear</string>
     <string name="common_error_unknown">Unknown error</string>
+    <string name="common_not_available">N/A</string>
 
     <!-- Common Actions & Labels -->
     <string name="common_save">Save</string>
@@ -131,5 +132,13 @@
     <string name="no_internet_dialog_message">This content requires an internet connection. Please check your network settings and try again.</string>
     <string name="offline_screen_title">You\'re offline</string>
     <string name="offline_screen_message">Please check your internet connection and try again to access this content.</string>
+    <string name="expressive_offline_title">You\'re Offline</string>
+    <string name="expressive_offline_description">Please check your internet connection to continue.</string>
+    <string name="expressive_offline_try_again">Try Again</string>
+    <string name="expressive_offline_uncached_song">You need an internet connection to play this uncached song.</string>
+    <string name="loading_preparing_setup">Preparing setup…</string>
+    <string name="loading_preparing_library">Preparing your library...</string>
+    <string name="loading_scanned_songs_progress">Scanned %1$d of %2$d songs</string>
+    <string name="genre_cd_toggle_view_mode">Toggle Grid/List View</string>
     <string name="auth_web_retry_action">Retry</string>
 </resources>

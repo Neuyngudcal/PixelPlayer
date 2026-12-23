@@ -48,10 +48,12 @@ import com.theveloper.pixelplay.data.model.SearchFilterType
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.toLibraryTabIdOrNull
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.provider.SharedArtworkContentProvider
 import com.theveloper.pixelplay.data.preferences.CarouselStyle
 import com.theveloper.pixelplay.data.preferences.CollagePattern
 import com.theveloper.pixelplay.data.preferences.LibraryNavigationMode
+import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.data.preferences.AiPreferencesRepository
@@ -622,6 +624,10 @@ class PlayerViewModel @Inject constructor(
 
     // Lyrics search UI state - managed by LyricsStateHolder
     val lyricsSearchUiState: StateFlow<LyricsSearchUiState> = lyricsStateHolder.searchUiState
+
+    // Lyrics UI preferences & provider chain - managed by LyricsStateHolder
+    val lyricsUiPreferences: StateFlow<LyricsUiPreferences> = lyricsStateHolder.lyricsUiPreferences
+    val lyricsProviderConfigs: StateFlow<ImmutableList<LyricsProviderConfig>> = lyricsStateHolder.providerConfigs
 
 
 
@@ -2943,6 +2949,19 @@ class PlayerViewModel @Inject constructor(
     fun resetLyricsSearchState() {
         lyricsStateHolder.resetSearchState()
     }
+
+    fun setLyricsAlignment(alignment: String) = lyricsStateHolder.setLyricsAlignment(alignment)
+
+    fun setShowLyricsTranslation(show: Boolean) = lyricsStateHolder.setShowLyricsTranslation(show)
+
+    fun setShowLyricsRomanization(show: Boolean) = lyricsStateHolder.setShowLyricsRomanization(show)
+
+    fun setKeepScreenOnLyrics(keepScreenOn: Boolean) = lyricsStateHolder.setKeepScreenOnLyrics(keepScreenOn)
+
+    fun saveLyricsProviderConfigs(configs: List<LyricsProviderConfig>) =
+        lyricsStateHolder.saveLyricsProviderConfigs(configs)
+
+    fun resetLyricsProviderConfigs() = lyricsStateHolder.resetLyricsProviderConfigs()
 
     private fun onBlockedDirectoriesChanged() {
         viewModelScope.launch {

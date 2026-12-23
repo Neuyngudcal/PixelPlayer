@@ -40,7 +40,7 @@ import com.theveloper.pixelplay.presentation.components.SongPickerList
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.utils.GenreIconProvider
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
 
@@ -192,12 +192,12 @@ fun QuickFillContent(
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(16.dp)
-                .padding(bottom = 16.dp) // System bars handling?
                 .fillMaxWidth()
-                .height(64.dp)
-                .imePadding(),
-            shape = AbsoluteSmoothCornerShape(32.dp, 60),
+                .height(64.dp),
+            shape = ShapeCache.smooth32,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             tonalElevation = 6.dp,
             shadowElevation = 4.dp
@@ -209,7 +209,7 @@ fun QuickFillContent(
                 if (step == 0) {
                     // Segmented Buttons: Select All | Clear
                     Row(
-                        modifier = Modifier.height(44.dp),
+                        modifier = Modifier.height(48.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Select All (Left Segment)
@@ -281,7 +281,7 @@ fun QuickFillContent(
                     ),
                     shape = CircleShape,
                     modifier = Modifier
-                        .height(44.dp) // Removed padding(end=8.dp) for symmetry
+                        .height(48.dp)
                 ) {
                     Text(
                         text = if (step == 0) stringResource(R.string.common_next)
@@ -342,7 +342,7 @@ fun GenreValidatorContent(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                 ),
-                shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                shape = ShapeCache.smooth16,
                 modifier = Modifier.height(80.dp)
             ) {
                  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -365,7 +365,7 @@ fun GenreValidatorContent(
                     containerColor = containerColor,
                     contentColor = contentColor
                 ),
-                shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                shape = ShapeCache.smooth16,
                 modifier = Modifier.height(80.dp)
             ) {
                 Row(

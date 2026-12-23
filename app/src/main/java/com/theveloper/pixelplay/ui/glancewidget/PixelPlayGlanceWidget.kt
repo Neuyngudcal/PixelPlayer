@@ -3,7 +3,6 @@ package com.theveloper.pixelplay.ui.glancewidget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -22,10 +21,12 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -75,6 +76,17 @@ class PixelPlayGlanceWidget : GlanceAppWidget() {
     override val stateDefinition = PlayerInfoStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val initialInfo = getAppWidgetState(context, PlayerInfoStateDefinition, id)
+        val density = context.resources.displayMetrics.density
+        val widgetSizes = GlanceAppWidgetManager(context).getAppWidgetSizes(id).map { dpSize ->
+            (dpSize.width.value * density).toInt().coerceAtLeast(1) to
+                (dpSize.height.value * density).toInt().coerceAtLeast(1)
+        }
+        val commonSquareSizes = listOf(44, 48, 56, 64, 72, 80, 96).map { dp ->
+            val px = (dp * density).toInt().coerceAtLeast(1)
+            px to px
+        }
+        warmWidgetAlbumArtCache(context, initialInfo, widgetSizes + commonSquareSizes)
         provideContent {
             val playerInfo = currentState<PlayerInfo>()
             val currentSize = LocalSize.current

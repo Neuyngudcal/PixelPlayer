@@ -72,8 +72,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.equalizer.EqualizerPreset
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.res.stringResource
@@ -277,16 +277,7 @@ fun ReorderPresetsSheet(
                                 items(localItems, key = { it.preset.name }) { item ->
                                     ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
                                         val elevation = if (isDragging) 8.dp else 0.dp
-                                        val itemShape = AbsoluteSmoothCornerShape(
-                                            cornerRadiusTR = 20.dp,
-                                            smoothnessAsPercentTL = 60,
-                                            cornerRadiusTL = 20.dp,
-                                            smoothnessAsPercentTR = 60,
-                                            cornerRadiusBR = 20.dp,
-                                            smoothnessAsPercentBL = 60,
-                                            cornerRadiusBL = 20.dp,
-                                            smoothnessAsPercentBR = 60
-                                        )
+                                        val itemShape = ShapeCache.smooth20
 
                                         val bgColor by animateColorAsState(
                                             targetValue = when {
@@ -316,34 +307,40 @@ fun ReorderPresetsSheet(
                                             shape = itemShape
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                                                modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 // Drag Handle
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(32.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            if (item.isPinned)
-                                                                MaterialTheme.colorScheme.surfaceContainerHighest
-                                                            else
-                                                                MaterialTheme.colorScheme.surfaceContainerLow
-                                                        ),
+                                                        .size(48.dp)
+                                                        .then(if (item.isPinned) Modifier.draggableHandle() else Modifier),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.DragIndicator,
-                                                        contentDescription = stringResource(R.string.equalizer_cd_reorder),
-                                                        modifier = if (item.isPinned) Modifier.draggableHandle() else Modifier,
-                                                        tint = if (item.isPinned)
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        else
-                                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(32.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                if (item.isPinned)
+                                                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                                                else
+                                                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                                            ),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.DragIndicator,
+                                                            contentDescription = stringResource(R.string.equalizer_cd_reorder),
+                                                            tint = if (item.isPinned)
+                                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                            else
+                                                                MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                                        )
+                                                    }
                                                 }
 
-                                                Spacer(modifier = Modifier.width(14.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
 
                                                 Text(
                                                     text = item.preset.displayName,

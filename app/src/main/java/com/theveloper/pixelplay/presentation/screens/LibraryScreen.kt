@@ -223,7 +223,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -514,6 +514,7 @@ fun LibraryScreen(
     val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
     val isGeneratingAiPlaylist by playerViewModel.isGeneratingAiPlaylist.collectAsStateWithLifecycle()
     val aiError by playerViewModel.aiError.collectAsStateWithLifecycle()
+    val playlistPickerStorageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
     var showCreateAiPlaylistDialog by remember { mutableStateOf(false) }
@@ -605,7 +606,10 @@ fun LibraryScreen(
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             // Only toggle selection, don't show sheet immediately (similar to songs multi-selection)
             playlistMultiSelectionState.toggleSelection(playlist)
-            android.util.Log.d("PlaylistMultiSelect", "Toggled: ${playlist.name}, total selected: ${playlistMultiSelectionState.selectedPlaylists.value.size}")
+            timber.log.Timber.tag("PlaylistMultiSelect").d(
+                "Toggled playlist selection, total selected: %d",
+                playlistMultiSelectionState.selectedPlaylists.value.size
+            )
         }
     }
 
@@ -1038,16 +1042,7 @@ fun LibraryScreen(
                     shape = if (windowInfo.useNavigationRail) {
                         RoundedCornerShape(TabletPaneTokens.CornerRadius)
                     } else {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = 34.dp,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBL = 0.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBR = 0.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusTR = 34.dp,
-                            smoothnessAsPercentTL = 60
-                        )
+                        ShapeCache.smoothTop34
                     }
                 ) {
                     CompositionLocalProvider(LocalInsideFloatingPane provides windowInfo.useNavigationRail) {
@@ -1758,6 +1753,12 @@ fun LibraryScreen(
 
     CreatePlaylistDialog(
         visible = showCreatePlaylistDialog,
+        pagedSongs = playerViewModel.playlistPickerSongs,
+        pagedFavoriteSongs = playerViewModel.playlistPickerFavoriteSongs,
+        favoriteIds = favoriteIds,
+        storageFilter = playlistPickerStorageFilter,
+        onSetStorageFilter = playerViewModel::setPlaylistPickerStorageFilter,
+        searchSongs = playerViewModel::searchSongs,
         onDismiss = { showCreatePlaylistDialog = false },
         onGenerateClick = {
             showCreatePlaylistDialog = false
@@ -1819,9 +1820,37 @@ fun LibraryScreen(
         } } }.value ?: false
 
         if (currentSong != null) {
+            val audioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+            val resolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+            val songLocationInfo = remember(
+                currentSong.id,
+                currentSong.contentUriString,
+                currentSong.path,
+                songInfoBottomSheetViewModel
+            ) {
+                songInfoBottomSheetViewModel.getSongLocationInfo(currentSong)
+            }
+            val isSongEditable = remember(
+                currentSong.id,
+                currentSong.contentUriString,
+                currentSong.path,
+                songInfoBottomSheetViewModel
+            ) {
+                songInfoBottomSheetViewModel.isSongEditable(currentSong)
+            }
+
             SongInfoBottomSheet(
                 song = currentSong,
                 isFavorite = isFavorite,
+                audioMeta = audioMeta,
+                resolvedArtists = resolvedArtists,
+                songLocationInfo = songLocationInfo,
+                isSongEditable = isSongEditable,
+                hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                 onToggleFavorite = {
                     // Directly use PlayerViewModel's method to toggle, which should handle UserPreferencesRepository
                     playerViewModel.toggleFavoriteSpecificSong(currentSong) // Assumes such a method exists or will be added to PlayerViewModel
@@ -1890,21 +1919,35 @@ fun LibraryScreen(
                         coverArtUpdate
                     )
                 },
-                removeFromListTrigger = {},
-                songInfoViewModel = songInfoBottomSheetViewModel
+                removeFromListTrigger = {}
             )
         }
     }
 
     if (showPlaylistBottomSheet) {
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        val hasCurrentSong by remember(playerViewModel) {
+            playerViewModel.stablePlayerState
+                .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = false)
 
         PlaylistBottomSheet(
             playlistUiState = playlistUiState,
             songs = playlistSheetSongs,
             onDismiss = { showPlaylistBottomSheet = false },
             bottomBarHeight = bottomBarHeightDp,
-            playerViewModel = playerViewModel,
+            hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+            hasCurrentSong = hasCurrentSong,
+            observeSongs = playerViewModel::observeSongs,
+            onCreatePlaylist = { name, songIds ->
+                playlistViewModel.createPlaylist(name = name, songIds = songIds)
+            },
+            onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+            onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+            onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+            onSendToast = playerViewModel::sendToast,
+            onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
         )
     }
 
@@ -2872,12 +2915,12 @@ fun LibraryFoldersTab(
                 showPlaylistCards -> sortMusicFoldersByOption(flattenFolders(folders), currentSortOption)
                 activeFolder != null -> sortMusicFoldersByOption(activeFolder.subFolders, currentSortOption)
                 else -> folders
-            }
-        }.toImmutableList()
+            }.toImmutableList()
+        }
 
         val songsToShow = remember(activeFolder, currentSortOption) {
-            sortSongsForFolderView(activeFolder?.songs ?: emptyList(), currentSortOption)
-        }.toImmutableList()
+            sortSongsForFolderView(activeFolder?.songs ?: emptyList(), currentSortOption).toImmutableList()
+        }
         val currentSong by remember(playerViewModel) {
             playerViewModel.stablePlayerState
                 .map { it.currentSong }

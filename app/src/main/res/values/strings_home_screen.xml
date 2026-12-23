@@ -100,6 +100,7 @@
 
     <!-- Your Mix -->
     <string name="home_your_mix_title">Your\nMix</string>
+    <string name="home_your_mix_queue_name">Your Mix</string>
     <string name="home_empty_placeholder_title">No data to show yet</string>
     <string name="home_empty_placeholder_subtitle">Your mix will appear here when PixelPlayer finds songs or syncs a source.</string>
     <string name="home_empty_placeholder_refresh">Refresh</string>
@@ -274,4 +275,5 @@
     <string name="song_count_singular">%1$d Song</string>
     <string name="song_count_plural">%1$d Songs</string>
     <string name="stats_week_label">Week %1$d</string>
+    <string name="home_your_mix_subtitle">Today\'s Mix for you</string>
 </resources>

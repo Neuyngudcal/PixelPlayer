@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.google.android.horologist.compose.layout.ScalingLazyColumn
 import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.AlwaysOnScalingPositionIndicator
 import com.theveloper.pixelplay.presentation.components.WearTopTimeText
 import com.theveloper.pixelplay.presentation.theme.LocalWearPalette
@@ -102,7 +104,8 @@ fun MoreScreen(
     }
 
     val queueItems = (queueState as? BrowseUiState.Success)?.items.orEmpty()
-    val upNextTitle = queueItems.drop(1).firstOrNull()?.title ?: "Nothing queued"
+    val upNextTitle = queueItems.drop(1).firstOrNull()?.title
+        ?: stringResource(R.string.wear_more_nothing_queued)
     val currentSongId = playerState.songId
     val favoriteActionEnabled = !playerState.isEmpty && when {
         isWatchOutputSelected -> canCurrentSongBeFavorited
@@ -135,7 +138,7 @@ fun MoreScreen(
 
             item {
                 Text(
-                    text = playerState.songTitle.ifBlank { "Song name" },
+                    text = playerState.songTitle.ifBlank { stringResource(R.string.wear_song_name_fallback) },
                     style = MaterialTheme.typography.title3,
                     color = palette.textPrimary,
                     textAlign = TextAlign.Center,
@@ -147,7 +150,7 @@ fun MoreScreen(
 
             item {
                 Text(
-                    text = playerState.artistName.ifBlank { "Artist name" },
+                    text = playerState.artistName.ifBlank { stringResource(R.string.wear_artist_name_fallback) },
                     style = MaterialTheme.typography.body2,
                     color = palette.textSecondary,
                     textAlign = TextAlign.Center,
@@ -177,8 +180,12 @@ fun MoreScreen(
 
             item {
                 MoreActionChip(
-                    label = "Playlist",
-                    subtitle = if (queueItems.isNotEmpty()) "Current queue" else "Queue unavailable",
+                    label = stringResource(R.string.wear_more_playlist),
+                    subtitle = if (queueItems.isNotEmpty()) {
+                        stringResource(R.string.wear_more_current_queue)
+                    } else {
+                        stringResource(R.string.wear_queue_unavailable)
+                    },
                     icon = Icons.AutoMirrored.Rounded.QueueMusic,
                     onClick = onQueueClick,
                     enabled = isPhoneConnected && !isWatchOutputSelected,
@@ -187,7 +194,7 @@ fun MoreScreen(
 
             item {
                 MoreActionChip(
-                    label = "Up next",
+                    label = stringResource(R.string.wear_more_up_next),
                     subtitle = upNextTitle,
                     icon = Icons.Rounded.SkipNext,
                     onClick = onQueueClick,
@@ -198,16 +205,20 @@ fun MoreScreen(
             item {
                 if (currentSongId.isNotBlank() && (!isCurrentSongDownloaded || isCurrentSongTransferring)) {
                     MoreActionChip(
-                        label = if (isCurrentSongTransferring) {
-                            "Transferring to watch"
-                        } else {
-                            "Transfer to watch"
-                        },
-                        subtitle = when {
-                            isCurrentSongTransferring -> "Transfer in progress"
-                            isWatchOutputSelected -> "Switch to phone output to transfer"
-                            else -> "Save this song on watch"
-                        },
+                        label = stringResource(
+                            if (isCurrentSongTransferring) {
+                                R.string.wear_more_transferring_to_watch
+                            } else {
+                                R.string.wear_more_transfer_to_watch
+                            },
+                        ),
+                        subtitle = stringResource(
+                            when {
+                                isCurrentSongTransferring -> R.string.wear_more_transfer_in_progress
+                                isWatchOutputSelected -> R.string.wear_more_switch_to_phone_transfer
+                                else -> R.string.wear_more_save_song_on_watch
+                            },
+                        ),
                         icon = Icons.Rounded.LibraryAdd,
                         onClick = {
                             if (canSaveCurrentSong) {
@@ -221,8 +232,8 @@ fun MoreScreen(
 
             item {
                 MoreActionChip(
-                    label = "Settings",
-                    subtitle = "Playback and devices",
+                    label = stringResource(R.string.wear_more_settings),
+                    subtitle = stringResource(R.string.wear_more_settings_subtitle),
                     icon = Icons.Rounded.Settings,
                     onClick = onSettingsClick,
                     enabled = true,
@@ -275,7 +286,7 @@ private fun MoreQuickActionsRow(
             activeColor = palette.favoriteActive,
             enabled = favoriteEnabled,
             onClick = onToggleFavorite,
-            contentDescription = "Like",
+            contentDescription = stringResource(R.string.wear_cd_like),
         )
         MoreQuickActionButton(
             modifier = Modifier.weight(0.3f),
@@ -284,7 +295,7 @@ private fun MoreQuickActionsRow(
             activeColor = palette.shuffleActive,
             enabled = shuffleEnabled,
             onClick = onToggleShuffle,
-            contentDescription = "Shuffle",
+            contentDescription = stringResource(R.string.wear_cd_shuffle),
         )
         MoreQuickActionButton(
             modifier = Modifier.weight(0.3f),
@@ -293,7 +304,7 @@ private fun MoreQuickActionsRow(
             activeColor = palette.repeatActive,
             enabled = repeatEnabled,
             onClick = onCycleRepeat,
-            contentDescription = "Repeat",
+            contentDescription = stringResource(R.string.wear_cd_repeat),
         )
     }
 }

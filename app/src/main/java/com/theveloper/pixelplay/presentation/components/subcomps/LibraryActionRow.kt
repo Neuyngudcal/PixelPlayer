@@ -16,12 +16,16 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,20 +47,18 @@ import androidx.compose.material.icons.rounded.Dataset
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.ViewModule
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -73,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -122,7 +125,7 @@ fun LibraryActionRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 4.dp),
-        horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnimatedContent(
@@ -160,53 +163,68 @@ fun LibraryActionRow(
                     targetValue = innerCorner,
                     label = "ImportButtonStartCorner"
                 )
+                val mainActionInteraction = remember { MutableInteractionSource() }
+                val importActionInteraction = remember { MutableInteractionSource() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Determine button colors based on shuffle state (not for playlist tab)
                     val buttonContainerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val buttonContentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    
-                    FilledTonalButton(
-                        onClick = onMainActionClick,
-                        shape = RoundedCornerShape(
-                            topStart = 26.dp, bottomStart = 26.dp,
-                            topEnd =  newButtonEndCorner, bottomEnd = newButtonEndCorner
-                        ),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = buttonContainerColor,
-                            contentColor = buttonContentColor
-                        ),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.height(genHeight)
-                    ) {
-                        val icon = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
-                        val text = if (isPlaylistTab) {
-                            stringResource(R.string.library_action_new)
-                        } else {
-                            stringResource(R.string.common_shuffle)
-                        }
-                        val contentDesc = if (isPlaylistTab) {
-                            stringResource(R.string.library_cd_create_new_playlist)
-                        } else {
-                            stringResource(R.string.common_shuffle_play)
-                        }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    val mainButtonShape = RoundedCornerShape(
+                        topStart = 26.dp, bottomStart = 26.dp,
+                        topEnd = newButtonEndCorner, bottomEnd = newButtonEndCorner
+                    )
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clickable(
+                                interactionSource = mainActionInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onMainActionClick
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = mainButtonShape,
+                            color = buttonContainerColor,
+                            contentColor = buttonContentColor,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .height(genHeight)
+                                .clip(mainButtonShape)
+                                .indication(mainActionInteraction, ripple())
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = contentDesc,
-                                modifier = Modifier.size(20.dp).rotate(iconRotation)
-                            )
-                            Text(
-                                modifier = Modifier.animateContentSize(),
-                                text = text,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium
-                            )
+                            val icon = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
+                            val text = if (isPlaylistTab) {
+                                stringResource(R.string.library_action_new)
+                            } else {
+                                stringResource(R.string.common_shuffle)
+                            }
+                            val contentDesc = if (isPlaylistTab) {
+                                stringResource(R.string.library_cd_create_new_playlist)
+                            } else {
+                                stringResource(R.string.common_shuffle_play)
+                            }
+
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = contentDesc,
+                                    modifier = Modifier.size(20.dp).rotate(iconRotation)
+                                )
+                                Text(
+                                    modifier = Modifier.animateContentSize(),
+                                    text = text,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
 
@@ -229,46 +247,56 @@ fun LibraryActionRow(
                             )
                         )
                     ) {
-                        Row(modifier = Modifier.height(genHeight), verticalAlignment = Alignment.CenterVertically) {
+                        Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            FilledTonalButton(
-                                onClick = onImportM3uClick,
-                                shape = RoundedCornerShape(
-                                    topStart = importButtonStartCorner,
-                                    bottomStart = importButtonStartCorner,
-                                    topEnd = 26.dp,
-                                    bottomEnd = 26.dp
-                                ),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(
-                                    defaultElevation = 4.dp,
-                                    pressedElevation = 6.dp
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = 14.dp,
-                                    vertical = 10.dp
-                                ),
-                                modifier = Modifier.height(genHeight)
+                            val importButtonShape = RoundedCornerShape(
+                                topStart = importButtonStartCorner,
+                                bottomStart = importButtonStartCorner,
+                                topEnd = 26.dp,
+                                bottomEnd = 26.dp
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clickable(
+                                        interactionSource = importActionInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = onImportM3uClick
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                Surface(
+                                    shape = importButtonShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    shadowElevation = 4.dp,
+                                    modifier = Modifier
+                                        .height(genHeight)
+                                        .clip(importButtonShape)
+                                        .indication(importActionInteraction, ripple())
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_upload_file_24),
-                                        contentDescription = stringResource(R.string.library_cd_import_m3u_playlist),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.common_import),
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = 14.dp,
+                                            vertical = 10.dp
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.rounded_upload_file_24),
+                                            contentDescription = stringResource(R.string.library_cd_import_m3u_playlist),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.common_import),
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -310,47 +338,53 @@ fun LibraryActionRow(
             // Logic for Locate Button (Leftmost)
             val locateEndCorner = innerCorner
 
-            val gapBetweenLocateAndNext by animateDpAsState(
-                targetValue = if (showLocateButton) 4.dp else 0.dp,
-                animationSpec = cornerMotionSpec,
-                label = "GapLocate"
-            )
-            val gapBetweenFilterAndNext by animateDpAsState(
-                targetValue = if (showStorageFilterButton) 4.dp else 0.dp,
-                animationSpec = cornerMotionSpec,
-                label = "GapFilter"
-            )
-            val gapBetweenViewModeAndSort by animateDpAsState(
-                targetValue = if (showViewModeButton) 4.dp else 0.dp,
-                animationSpec = cornerMotionSpec,
-                label = "GapViewMode"
-            )
-
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val locateInteraction = remember { MutableInteractionSource() }
+                val storageFilterInteraction = remember { MutableInteractionSource() }
+                val viewModeInteraction = remember { MutableInteractionSource() }
+                val sortInteraction = remember { MutableInteractionSource() }
+
                 // Locate Button
                 AnimatedVisibility(
                     visible = showLocateButton,
                     enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
                     exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
                 ) {
-                    FilledTonalIconButton(
-                        onClick = onLocateClick,
-                        shape = RoundedCornerShape(
-                            topStart = outerCorner,
-                            bottomStart = outerCorner,
-                            topEnd = locateEndCorner,
-                            bottomEnd = locateEndCorner
-                        ),
-                        modifier = Modifier.size(genHeight)
+                    val locateShape = RoundedCornerShape(
+                        topStart = outerCorner,
+                        bottomStart = outerCorner,
+                        topEnd = locateEndCorner,
+                        bottomEnd = locateEndCorner
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = locateInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onLocateClick
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MyLocation,
-                            contentDescription = stringResource(R.string.library_cd_locate_current_song)
-                        )
+                        Surface(
+                            shape = locateShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .size(genHeight)
+                                .clip(locateShape)
+                                .indication(locateInteraction, ripple())
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MyLocation,
+                                    contentDescription = stringResource(R.string.library_cd_locate_current_song)
+                                )
+                            }
+                        }
                     }
                 }
-
-                Spacer(modifier = Modifier.width(gapBetweenLocateAndNext))
 
                 // Storage Filter Button
                 AnimatedVisibility(
@@ -368,6 +402,12 @@ fun LibraryActionRow(
                         com.theveloper.pixelplay.data.model.StorageFilter.ONLINE -> stringResource(R.string.library_storage_filter_online)
                         com.theveloper.pixelplay.data.model.StorageFilter.OFFLINE -> stringResource(R.string.library_storage_filter_offline)
                     }
+                    val filterShape = RoundedCornerShape(
+                        topStart = filterStartCorner,
+                        bottomStart = filterStartCorner,
+                        topEnd = filterEndCorner,
+                        bottomEnd = filterEndCorner
+                    )
                     val tooltipState = rememberTooltipState()
 
                     TooltipBox(
@@ -379,25 +419,36 @@ fun LibraryActionRow(
                         },
                         state = tooltipState
                     ) {
-                        FilledTonalIconButton(
-                            onClick = onStorageFilterClick,
-                            shape = RoundedCornerShape(
-                                topStart = filterStartCorner,
-                                bottomStart = filterStartCorner,
-                                topEnd = filterEndCorner,
-                                bottomEnd = filterEndCorner
-                            ),
-                            modifier = Modifier.size(genHeight)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clickable(
+                                    interactionSource = storageFilterInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onStorageFilterClick
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = finalIcon,
-                                contentDescription = tooltipText
-                            )
+                            Surface(
+                                shape = filterShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier
+                                    .size(genHeight)
+                                    .clip(filterShape)
+                                    .indication(storageFilterInteraction, ripple())
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = finalIcon,
+                                        contentDescription = tooltipText
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.width(gapBetweenFilterAndNext))
 
                 // View Mode Toggle Button (1-tap List <-> Grid/Album View)
                 AnimatedVisibility(
@@ -416,6 +467,15 @@ fun LibraryActionRow(
                         topEnd = innerCorner,
                         bottomEnd = innerCorner
                     )
+                    val viewModeContentDesc = viewModeTooltipText.ifBlank {
+                        stringResource(
+                            if (isGridViewActive) {
+                                R.string.library_cd_switch_to_list_view
+                            } else {
+                                R.string.library_cd_switch_to_grid_view
+                            }
+                        )
+                    }
                     if (viewModeTooltipText.isNotBlank()) {
                         val viewTooltipState = rememberTooltipState()
                         TooltipBox(
@@ -427,48 +487,101 @@ fun LibraryActionRow(
                             },
                             state = viewTooltipState
                         ) {
-                            FilledTonalIconButton(
-                                onClick = onViewModeToggleClick,
-                                shape = viewModeShape,
-                                modifier = Modifier.size(genHeight)
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clickable(
+                                        interactionSource = viewModeInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = onViewModeToggleClick
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = viewModeIcon,
-                                    contentDescription = viewModeTooltipText
-                                )
+                                Surface(
+                                    shape = viewModeShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier
+                                        .size(genHeight)
+                                        .clip(viewModeShape)
+                                        .indication(viewModeInteraction, ripple())
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = viewModeIcon,
+                                            contentDescription = viewModeContentDesc
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else {
-                        FilledTonalIconButton(
-                            onClick = onViewModeToggleClick,
-                            shape = viewModeShape,
-                            modifier = Modifier.size(genHeight)
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clickable(
+                                    interactionSource = viewModeInteraction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = onViewModeToggleClick
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = viewModeIcon,
-                                contentDescription = null
-                            )
+                            Surface(
+                                shape = viewModeShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier
+                                    .size(genHeight)
+                                    .clip(viewModeShape)
+                                    .indication(viewModeInteraction, ripple())
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = viewModeIcon,
+                                        contentDescription = viewModeContentDesc
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(gapBetweenViewModeAndSort))
-
                 // Sort Button
-                FilledTonalIconButton(
-                    onClick = onSortClick,
-                    shape = RoundedCornerShape(
-                        topStart = sortStartCorner,
-                        bottomStart = sortStartCorner,
-                        topEnd = outerCorner,
-                        bottomEnd = outerCorner
-                    ),
-                    modifier = Modifier.size(genHeight)
+                val sortShape = RoundedCornerShape(
+                    topStart = sortStartCorner,
+                    bottomStart = sortStartCorner,
+                    topEnd = outerCorner,
+                    bottomEnd = outerCorner
+                )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable(
+                            interactionSource = sortInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onSortClick
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Sort,
-                        contentDescription = stringResource(R.string.library_cd_sort_options),
-                    )
+                    Surface(
+                        shape = sortShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .size(genHeight)
+                            .clip(sortShape)
+                            .indication(sortInteraction, ripple())
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Sort,
+                                contentDescription = stringResource(R.string.library_cd_sort_options),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -513,24 +626,53 @@ fun Breadcrumbs(
         }
     }
 
+    val backInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalIconButton(
-            onClick = onNavigateBack,
-            modifier = Modifier.size(36.dp),
-            enabled = currentFolder != null
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clickable(
+                    enabled = currentFolder != null,
+                    interactionSource = backInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onNavigateBack
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            val icon = if (currentFolder == null) Icons.Rounded.Home else Icons.AutoMirrored.Rounded.ArrowBack
-            Icon(
-                imageVector = icon,
-                contentDescription = stringResource(if (currentFolder == null) R.string.nav_bar_home else R.string.common_back)
-            )
+            val isBackEnabled = currentFolder != null
+            Surface(
+                shape = CircleShape,
+                color = if (isBackEnabled) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                },
+                contentColor = if (isBackEnabled) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                },
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .indication(backInteraction, ripple())
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    val icon = if (currentFolder == null) Icons.Rounded.Home else Icons.AutoMirrored.Rounded.ArrowBack
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = stringResource(if (currentFolder == null) R.string.nav_bar_home else R.string.common_back)
+                    )
+                }
+            }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(4.dp))
 
         LazyRow(
             state = rowState,
@@ -577,17 +719,30 @@ fun Breadcrumbs(
             items(pathSegments.size, key = { pathSegments[it].second }) { index ->
                 val (name, path) = pathSegments[index]
                 val isLast = index == pathSegments.lastIndex
-                Text(
-                    text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
-                    fontFamily = GoogleSansRounded,
-                    color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                val segmentInteraction = remember { MutableInteractionSource() }
+                Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(enabled = !isLast) { onFolderClick(path) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(
+                            enabled = !isLast,
+                            interactionSource = segmentInteraction,
+                            indication = null,
+                            role = Role.Button
+                        ) { onFolderClick(path) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
+                        fontFamily = GoogleSansRounded,
+                        color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .indication(segmentInteraction, ripple())
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
                 if (!isLast) {
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,

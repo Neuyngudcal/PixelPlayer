@@ -411,11 +411,11 @@ private fun SyncFeedbackBanner(
             )
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.common_dismiss),
                     modifier = Modifier.size(18.dp)
                 )
             }

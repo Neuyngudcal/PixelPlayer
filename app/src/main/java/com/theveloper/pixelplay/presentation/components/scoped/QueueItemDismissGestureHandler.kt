@@ -11,12 +11,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Density
 import androidx.core.view.HapticFeedbackConstantsCompat
 import com.theveloper.pixelplay.presentation.utils.AppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.performAppCompatHapticFeedback
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -48,6 +51,14 @@ internal class QueueItemDismissGestureHandler(
 ) {
     private var dragPhase: QueueDismissDragPhase = QueueDismissDragPhase.IDLE
     private var accumulatedDragX: Float = 0f
+    private var animationJob: Job? = null
+
+    private fun replaceAnimation(block: suspend () -> Unit) {
+        animationJob?.cancel()
+        animationJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            block()
+        }
+    }
 
     /** Whether the drag has crossed into the commit zone (past dismiss threshold). */
     var isInDismissZone: Boolean by mutableStateOf(false)
@@ -62,7 +73,7 @@ internal class QueueItemDismissGestureHandler(
         dragPhase = QueueDismissDragPhase.TENSION
         accumulatedDragX = 0f
         isInDismissZone = false
-        scope.launch { offsetAnimatable.stop() }
+        replaceAnimation { offsetAnimatable.stop() }
     }
 
     fun onHorizontalDrag(dragAmount: Float) {
@@ -71,7 +82,7 @@ internal class QueueItemDismissGestureHandler(
         // Only allow end-to-start (negative / left) swipes
         if (accumulatedDragX > 0f) {
             accumulatedDragX = 0f
-            scope.launch { offsetAnimatable.snapTo(0f) }
+            replaceAnimation { offsetAnimatable.snapTo(0f) }
             return
         }
 
@@ -83,7 +94,7 @@ internal class QueueItemDismissGestureHandler(
                     val maxTensionOffsetPx = 20f * density.density
                     val dragFraction = (abs(accumulatedDragX) / tensionThresholdPx).coerceIn(0f, 1f)
                     val tensionOffset = maxTensionOffsetPx * dragFraction
-                    scope.launch {
+                    replaceAnimation {
                         offsetAnimatable.snapTo(-tensionOffset)
                     }
                 } else {
@@ -97,7 +108,7 @@ internal class QueueItemDismissGestureHandler(
                     appHapticsConfig,
                     HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE
                 )
-                scope.launch {
+                replaceAnimation {
                     offsetAnimatable.animateTo(
                         targetValue = accumulatedDragX,
                         animationSpec = spring(
@@ -121,7 +132,7 @@ internal class QueueItemDismissGestureHandler(
                         else HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_DEACTIVATE
                     )
                 }
-                scope.launch {
+                replaceAnimation {
                     offsetAnimatable.animateTo(
                         targetValue = accumulatedDragX,
                         animationSpec = spring(
@@ -149,7 +160,7 @@ internal class QueueItemDismissGestureHandler(
                 appHapticsConfig,
                 HapticFeedbackConstantsCompat.GESTURE_END
             )
-            scope.launch {
+            replaceAnimation {
                 offsetAnimatable.animateTo(
                     targetValue = -itemWidthPx,
                     animationSpec = tween(
@@ -174,7 +185,7 @@ internal class QueueItemDismissGestureHandler(
         } else {
             // Spring back
             isInDismissZone = false
-            scope.launch {
+            replaceAnimation {
                 offsetAnimatable.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
@@ -190,7 +201,7 @@ internal class QueueItemDismissGestureHandler(
         if (isDismissing) return
         dragPhase = QueueDismissDragPhase.IDLE
         isInDismissZone = false
-        scope.launch {
+        replaceAnimation {
             offsetAnimatable.animateTo(
                 targetValue = 0f,
                 animationSpec = spring(
@@ -212,7 +223,8 @@ internal fun rememberQueueItemDismissGestureHandler(
     itemWidthPx: Float,
     onDismiss: () -> Unit
 ): QueueItemDismissGestureHandler {
-    return remember(scope, density, hapticView, appHapticsConfig, offsetAnimatable, itemWidthPx, onDismiss) {
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
+    return remember(scope, density, hapticView, appHapticsConfig, offsetAnimatable, itemWidthPx) {
         QueueItemDismissGestureHandler(
             scope = scope,
             density = density,
@@ -220,7 +232,7 @@ internal fun rememberQueueItemDismissGestureHandler(
             appHapticsConfig = appHapticsConfig,
             offsetAnimatable = offsetAnimatable,
             itemWidthPx = itemWidthPx,
-            onDismiss = onDismiss
+            onDismiss = { latestOnDismiss() }
         )
     }
 }

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -59,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,6 +95,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.util.lerp as lerpFloat
@@ -109,17 +114,17 @@ import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
 import kotlin.math.roundToInt
 
 private data class Contributor(
     val id: String,
     val displayName: String,
-    val role: String,
-    val detail: String? = null,
-    val badge: String? = null,
+    @StringRes val roleRes: Int,
+    @StringRes val detailRes: Int? = null,
+    @StringRes val badgeRes: Int? = null,
     val avatarUrl: String? = null,
     @DrawableRes val iconRes: Int? = null,
     val githubUrl: String? = null,
@@ -130,8 +135,8 @@ private data class Contributor(
 private val CoreMaintainer = Contributor(
     id = "theovilardo",
     displayName = "Theo Vilardo",
-    role = "Creator and maintainer",
-    detail = "Building PixelPlayer with direct community feedback.",
+    roleRes = R.string.about_role_creator_maintainer,
+    detailRes = R.string.about_detail_creator_maintainer,
     avatarUrl = "https://avatars.githubusercontent.com/u/26845343?v=4",
     iconRes = R.drawable.round_developer_board_24,
     githubUrl = "https://github.com/theovilardo",
@@ -141,27 +146,27 @@ private val PinnedCommunityMembers = listOf(
     Contributor(
         id = "lostf1sh",
         displayName = "@lostf1sh",
-        role = "Most active contributor",
-        detail = "Has contributed enormously across core features, architecture and reliability.",
-        badge = "Top Impact",
+        roleRes = R.string.about_role_top_contributor,
+        detailRes = R.string.about_detail_top_contributor,
+        badgeRes = R.string.about_badge_top_impact,
         iconRes = R.drawable.rounded_celebration_24,
         githubUrl = "https://github.com/lostf1sh",
     ),
     Contributor(
         id = "cromaguy",
         displayName = "@cromaguy",
-        role = "Rhythm developer",
-        detail = "Developer of Rhythm (another music app) and key community supporter.",
-        badge = "Community Ally",
+        roleRes = R.string.about_role_rhythm_developer,
+        detailRes = R.string.about_detail_rhythm_developer,
+        badgeRes = R.string.about_badge_community_ally,
         iconRes = R.drawable.round_developer_board_24,
         githubUrl = "https://github.com/cromaguy",
     ),
     Contributor(
         id = "colbycabrera",
         displayName = "@ColbyCabrera",
-        role = "Early contributor",
-        detail = "Helped shape PixelPlayer in the first stages of the app.",
-        badge = "Early Support",
+        roleRes = R.string.about_role_early_contributor,
+        detailRes = R.string.about_detail_early_contributor,
+        badgeRes = R.string.about_badge_early_support,
         iconRes = R.drawable.round_newspaper_24,
         githubUrl = "https://github.com/ColbyCabrera",
     ),
@@ -190,28 +195,12 @@ fun AboutScreen(
     val context = LocalContext.current
     val versionName: String = try {
         val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        packageInfo.versionName ?: "N/A"
+        packageInfo.versionName ?: context.getString(R.string.common_not_available)
     } catch (_: Exception) {
-        "N/A"
+        context.getString(R.string.common_not_available)
     }
 
     val spotlightContributors = PinnedCommunityMembers
-
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        transitionState.targetState = true
-    }
-    val transition = rememberTransition(transitionState, label = "AboutAppearTransition")
-
-    val contentAlpha by transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) },
-    ) { if (it) 1f else 0f }
-
-    val contentOffset by transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
-    ) { if (it) 0.dp else 40.dp }
 
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -231,16 +220,14 @@ fun AboutScreen(
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - (
-            (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
-            ).coerceIn(0f, 1f)
+    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
     }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -269,7 +256,7 @@ fun AboutScreen(
         }
     }
 
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
             val canExpand =
@@ -291,23 +278,25 @@ fun AboutScreen(
             Modifier
                 .nestedScroll(nestedScrollConnection)
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = contentAlpha
-                    translationY = contentOffset.toPx()
-                }
         },
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
-                top = if (embeddedInPane) 8.dp else currentTopBarHeightDp + 8.dp,
+                top = if (embeddedInPane) 8.dp else minTopBarHeight + 8.dp,
                 bottom = MiniPlayerHeight +
                     WindowInsets.navigationBars
                         .asPaddingValues()
                         .calculateBottomPadding() + 12.dp,
             ),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .offset {
+                    IntOffset(
+                        0,
+                        if (embeddedInPane) 0 else (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                    )
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item(key = "hero_card") {
@@ -392,8 +381,8 @@ fun AboutScreen(
         if (!embeddedInPane) {
             CollapsibleCommonTopBar(
                 title = stringResource(R.string.about_screen_title),
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                collapseFractionProvider = { collapseFractionState.value },
+                headerHeightPxProvider = { topBarHeight.value },
                 onBackClick = onNavigationIconClick,
                 expandedTitleStartPadding = 20.dp,
                 collapsedTitleStartPadding = 68.dp
@@ -457,7 +446,7 @@ private fun AboutHeroCard(
     onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroShape = AbsoluteSmoothCornerShape(30.dp, 60)
+    val heroShape = ShapeCache.smooth30
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
 
@@ -587,7 +576,7 @@ private fun SocialChip(
                 this.contentDescription = contentDescription
                 this.role = Role.Button
             },
-        shape = AbsoluteSmoothCornerShape(14.dp, 60),
+        shape = ShapeCache.smooth14,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
         tonalElevation = 1.dp,
     ) {
@@ -638,7 +627,7 @@ private fun CommunitySignalsRow() {
     ) {
         labels.forEach { (label, icon) ->
             Surface(
-                shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                shape = ShapeCache.smooth16,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
             ) {
                 Row(
@@ -692,7 +681,7 @@ private fun AboutSectionHeader(
 @Composable
 private fun ContributorCard(
     contributor: Contributor,
-    shape: AbsoluteSmoothCornerShape,
+    shape: Shape,
     modifier: Modifier = Modifier,
     showContributionCount: Boolean,
     onCardClick: (() -> Unit)? = null,
@@ -744,7 +733,7 @@ private fun ContributorCard(
                 )
 
                 Text(
-                    text = contributor.role,
+                    text = stringResource(contributor.roleRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -752,15 +741,18 @@ private fun ContributorCard(
                     modifier = Modifier.padding(top = 1.dp),
                 )
 
-                contributor.detail?.takeIf { it.isNotBlank() }?.let { detail ->
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                contributor.detailRes?.let { detailRes ->
+                    val detail = stringResource(detailRes)
+                    if (detail.isNotBlank()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
 
                 Row(
@@ -768,8 +760,8 @@ private fun ContributorCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    contributor.badge?.let { badge ->
-                        ContributorLabel(text = badge)
+                    contributor.badgeRes?.let { badgeRes ->
+                        ContributorLabel(text = stringResource(badgeRes))
                     }
                     if (showContributionCount && contributor.contributions != null) {
                         ContributorLabel(
@@ -911,45 +903,24 @@ private fun SocialIconButton(
     val context = LocalContext.current
     IconButton(
         onClick = { openUrl(context, url) },
-        modifier = modifier.size(40.dp),
+        modifier = modifier.size(48.dp),
     ) {
         Icon(
             painter = painterResource(painterRes),
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
         )
     }
 }
 
-private fun expressiveListShape(index: Int, count: Int): AbsoluteSmoothCornerShape {
-    val outer = 22.dp
-    val inner = 8.dp
-
-    return when {
-        count <= 1 -> AbsoluteSmoothCornerShape(outer, 60)
-        index == 0 -> AbsoluteSmoothCornerShape(
-            cornerRadiusTL = outer,
-            cornerRadiusTR = outer,
-            cornerRadiusBL = inner,
-            cornerRadiusBR = inner,
-            smoothnessAsPercentTL = 60,
-            smoothnessAsPercentTR = 60,
-            smoothnessAsPercentBL = 60,
-            smoothnessAsPercentBR = 60,
-        )
-        index == count - 1 -> AbsoluteSmoothCornerShape(
-            cornerRadiusTL = inner,
-            cornerRadiusTR = inner,
-            cornerRadiusBL = outer,
-            cornerRadiusBR = outer,
-            smoothnessAsPercentTL = 60,
-            smoothnessAsPercentTR = 60,
-            smoothnessAsPercentBL = 60,
-            smoothnessAsPercentBR = 60,
-        )
-        else -> AbsoluteSmoothCornerShape(inner, 60)
-    }
-}
+private fun expressiveListShape(index: Int, count: Int): Shape =
+    ShapeCache.segmentedSmooth(
+        index = index,
+        count = count,
+        outerRadius = 22.dp,
+        innerRadius = 8.dp,
+    )
 
 private fun openUrl(context: Context, url: String) {
     val uri = try {

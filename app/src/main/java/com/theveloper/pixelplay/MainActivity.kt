@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import android.os.Bundle
 import android.os.Trace
 import android.provider.Settings
-import android.util.Log
+import timber.log.Timber
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,6 +90,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -98,6 +100,7 @@ import com.theveloper.pixelplay.presentation.components.player.resolveNowPlaying
 import com.theveloper.pixelplay.ui.theme.computeEffectiveContentWindowInfo
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -238,14 +241,15 @@ class MainActivity : ComponentActivity() {
         val isBenchmarkMode = intent.getBooleanExtra("is_benchmark", false)
         val shouldBenchmarkRebuildDatabase =
             isBenchmarkMode && intent.getBooleanExtra("benchmark_rebuild_database", false)
-        Log.i(
-            "PixelPlayBenchmark",
-            "onCreate benchmark=$isBenchmarkMode rebuildDatabase=$shouldBenchmarkRebuildDatabase"
+        Timber.tag("PixelPlayBenchmark").i(
+            "onCreate benchmark=%s rebuildDatabase=%s",
+            isBenchmarkMode,
+            shouldBenchmarkRebuildDatabase
         )
         if (shouldBenchmarkRebuildDatabase) {
             lifecycleScope.launch {
                 userPreferencesRepository.setInitialSetupDone(true)
-                Log.i("PixelPlayBenchmark", "Enqueueing benchmark database rebuild")
+                Timber.tag("PixelPlayBenchmark").i("Enqueueing benchmark database rebuild")
                 syncManager.rebuildDatabase()
                 delay(1_500L)
                 playerViewModel.prepareBenchmarkPlayerFromLibrary()
@@ -376,7 +380,7 @@ class MainActivity : ComponentActivity() {
         when {
             // Handle shuffle all shortcut / tile
             intent.action == MainActivityIntentContract.ACTION_SHUFFLE_ALL -> {
-                android.util.Log.d("TileDebug", "handleIntent: ACTION_SHUFFLE_ALL received")
+                Timber.tag("TileDebug").d("handleIntent: ACTION_SHUFFLE_ALL received")
                 playerViewModel.triggerShuffleAllFromTile()
                 intent.action = null // Clear action to prevent re-triggering
             }
@@ -453,9 +457,9 @@ class MainActivity : ComponentActivity() {
                     try {
                         contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     } catch (securityException: SecurityException) {
-                        android.util.Log.w("MainActivity", "Unable to persist URI permission for $uri", securityException)
+                        Timber.tag("MainActivity").w(securityException, "Unable to persist URI permission for %s", uri)
                     } catch (illegalArgumentException: IllegalArgumentException) {
-                        android.util.Log.w("MainActivity", "Persistable URI permission not granted for $uri", illegalArgumentException)
+                        Timber.tag("MainActivity").w(illegalArgumentException, "Persistable URI permission not granted for %s", uri)
                     }
                 }
             }
@@ -483,7 +487,7 @@ class MainActivity : ComponentActivity() {
                 CircularWavyProgressIndicator()
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "Preparing setup…",
+                    text = stringResource(R.string.loading_preparing_setup),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center
                 )
@@ -747,32 +751,17 @@ class MainActivity : ComponentActivity() {
         }
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "NavBarVisibilityProgress"
         )
-        val navBarVisibilityProgress by navBarVisibilityProgressState
-        val visibleNavBarOccupiedHeight by remember(navBarOccupiedHeight, navBarVisibilityProgress) {
-            derivedStateOf { navBarOccupiedHeight * navBarVisibilityProgress }
-        }
-        val miniPlayerBottomMargin by remember(useNavigationRail, systemNavBarInset, visibleNavBarOccupiedHeight) {
+        val shouldRenderNavigationBar by remember(useNavigationRail, shouldHideNavigationBar, navBarVisibilityProgressState) {
             derivedStateOf {
-                if (useNavigationRail) {
-                    systemNavBarInset + 6.dp
-                } else if (visibleNavBarOccupiedHeight > systemNavBarInset) {
-                    visibleNavBarOccupiedHeight
-                } else {
-                    systemNavBarInset
-                }
+                !useNavigationRail && (!shouldHideNavigationBar || navBarVisibilityProgressState.value > 0.01f)
             }
         }
-        val shouldRenderNavigationBar by remember(useNavigationRail, shouldHideNavigationBar, navBarVisibilityProgress) {
+        val isNavBarEffectivelyHidden by remember(useNavigationRail, shouldHideNavigationBar, navBarVisibilityProgressState) {
             derivedStateOf {
-                !useNavigationRail && (!shouldHideNavigationBar || navBarVisibilityProgress > 0.01f)
-            }
-        }
-        val isNavBarEffectivelyHidden by remember(useNavigationRail, shouldHideNavigationBar, navBarVisibilityProgress) {
-            derivedStateOf {
-                useNavigationRail || (shouldHideNavigationBar && navBarVisibilityProgress <= 0.01f)
+                useNavigationRail || (shouldHideNavigationBar && navBarVisibilityProgressState.value <= 0.01f)
             }
         }
 
@@ -960,10 +949,23 @@ class MainActivity : ComponentActivity() {
                         val miniPlayerH = with(density) { MiniPlayerHeight.toPx() }
                         val totalSheetHeightWhenContentCollapsedPx = if (showPlayerContentInitially && !shouldHideMiniPlayer) miniPlayerH else 0f
 
-                        val bottomMargin = miniPlayerBottomMargin
+                        val targetMiniPlayerBottomMargin = remember(
+                            useNavigationRail,
+                            shouldHideNavigationBar,
+                            navBarOccupiedHeight,
+                            systemNavBarInset
+                        ) {
+                            if (useNavigationRail) {
+                                systemNavBarInset + 6.dp
+                            } else if (shouldHideNavigationBar) {
+                                systemNavBarInset
+                            } else {
+                                navBarOccupiedHeight.coerceAtLeast(systemNavBarInset)
+                            }
+                        }
 
                         val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
-                        val bottomMarginPx = with(density) { bottomMargin.toPx() }
+                        val bottomMarginPx = with(density) { targetMiniPlayerBottomMargin.toPx() }
                         val sheetCollapsedTargetY = calculatePlayerSheetCollapsedTargetY(
                             containerHeightPx = screenHeightPx,
                             collapsedContentHeightPx = totalSheetHeightWhenContentCollapsedPx,
@@ -990,7 +992,11 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     val expansion = playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
                                     val predictiveBack = predictiveBackCollapseFractionState.value.coerceIn(0f, 1f)
-                                    val dockedWeight = 1f - fullScreenFractionProvider().coerceIn(0f, 1f)
+                                    val fullScreenFraction = fullScreenFractionProvider().coerceIn(0f, 1f)
+                                    // Hold reserved width steady while visibly morphing SIDE_DOCKED <-> FULLSCREEN
+                                    // so the blurred background does not reflow horizontally mid-transition.
+                                    val isModeToggleVisible = fullScreenFraction > 0.005f && fullScreenFraction < 0.99f
+                                    val dockedWeight = if (isModeToggleVisible) 1f else 1f - fullScreenFraction
                                     (expansion * (1f - predictiveBack) * dockedWeight).coerceIn(0f, 1f)
                                 }
                             }
@@ -1180,15 +1186,37 @@ class MainActivity : ComponentActivity() {
                             { playerViewModel.hideDismissUndoBar() }
                         }
 
+                        val dismissUndoBarBottomOffsetPxProvider = remember(
+                            useNavigationRail,
+                            systemNavBarInset,
+                            navBarOccupiedHeight,
+                            navBarVisibilityProgressState,
+                            density
+                        ) {
+                            {
+                                val marginDp = if (useNavigationRail) {
+                                    systemNavBarInset + 6.dp
+                                } else {
+                                    val visibleHeight = navBarOccupiedHeight * navBarVisibilityProgressState.value.coerceIn(0f, 1f)
+                                    if (visibleHeight > systemNavBarInset) {
+                                        visibleHeight
+                                    } else {
+                                        systemNavBarInset
+                                    }
+                                }
+                                with(density) { (marginDp + MiniPlayerBottomSpacer).toPx() }
+                            }
+                        }
+
                         AnimatedVisibility(
                             visible = dismissUndoBarSlice.isVisible,
                             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                            exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(
-                                    bottom = miniPlayerBottomMargin + MiniPlayerBottomSpacer
-                                )
+                                .offset {
+                                    IntOffset(0, -dismissUndoBarBottomOffsetPxProvider().roundToInt())
+                                }
                                 .padding(start = collapsedStartPadding, end = collapsedEndPadding)
                         ) {
                             DismissUndoBar(
@@ -1226,7 +1254,13 @@ class MainActivity : ComponentActivity() {
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
-                .clickable(enabled = false, onClick = {}),
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    }
+                },
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -1236,7 +1270,7 @@ class MainActivity : ComponentActivity() {
                 CircularWavyProgressIndicator()
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Preparing your library...",
+                    text = stringResource(R.string.loading_preparing_library),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -1249,7 +1283,11 @@ class MainActivity : ComponentActivity() {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Scanned ${syncProgress.currentCount} of ${syncProgress.totalCount} songs",
+                        text = stringResource(
+                            R.string.loading_scanned_songs_progress,
+                            syncProgress.currentCount,
+                            syncProgress.totalCount
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

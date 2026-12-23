@@ -31,6 +31,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -118,7 +119,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.ImageLoader
+import coil.imageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theveloper.pixelplay.data.model.Song
@@ -152,11 +153,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import com.theveloper.pixelplay.data.model.StorageFilter
-import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.media3.common.util.UnstableApi
 import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.SliderDefaults
+import androidx.paging.PagingData
+import kotlinx.coroutines.flow.Flow
 
 
 import kotlinx.coroutines.launch
@@ -203,6 +205,12 @@ private enum class PlaylistCreationMode {
 @Composable
 fun CreatePlaylistDialog(
     visible: Boolean,
+    pagedSongs: Flow<PagingData<Song>>,
+    pagedFavoriteSongs: Flow<PagingData<Song>>,
+    favoriteIds: Set<String>,
+    storageFilter: StorageFilter,
+    onSetStorageFilter: (StorageFilter) -> Unit,
+    searchSongs: (String) -> Flow<List<Song>>,
     onDismiss: () -> Unit,
     onGenerateClick: () -> Unit,
     onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit
@@ -225,6 +233,12 @@ fun CreatePlaylistDialog(
                 label = "create_playlist_dialog"
             ) {
                 CreatePlaylistContent(
+                    pagedSongs = pagedSongs,
+                    pagedFavoriteSongs = pagedFavoriteSongs,
+                    favoriteIds = favoriteIds,
+                    storageFilter = storageFilter,
+                    onSetStorageFilter = onSetStorageFilter,
+                    searchSongs = searchSongs,
                     onDismiss = onDismiss,
                     onGenerateClick = onGenerateClick,
                     onCreate = onCreate
@@ -289,10 +303,15 @@ fun EditPlaylistDialog(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun CreatePlaylistContent(
+    pagedSongs: Flow<PagingData<Song>>,
+    pagedFavoriteSongs: Flow<PagingData<Song>>,
+    favoriteIds: Set<String>,
+    storageFilter: StorageFilter,
+    onSetStorageFilter: (StorageFilter) -> Unit,
+    searchSongs: (String) -> Flow<List<Song>>,
     onDismiss: () -> Unit,
     onGenerateClick: () -> Unit,
-    onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit,
-    playerViewModel: PlayerViewModel = hiltViewModel()
+    onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -308,8 +327,10 @@ private fun CreatePlaylistContent(
     // Songs State
     val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
 
-    LaunchedEffect(Unit) {
-        playerViewModel.setPlaylistPickerStorageFilter(StorageFilter.OFFLINE)
+    LaunchedEffect(storageFilter, onSetStorageFilter) {
+        if (storageFilter != StorageFilter.OFFLINE) {
+            onSetStorageFilter(StorageFilter.OFFLINE)
+        }
     }
     
     // Image State
@@ -341,7 +362,7 @@ private fun CreatePlaylistContent(
 
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
+             val loader = context.imageLoader
              val request = ImageRequest.Builder(context)
                  .data(selectedImageUri)
                  .allowHardware(false)
@@ -596,11 +617,16 @@ private fun CreatePlaylistContent(
             } else {
                 SongPickerSelectionPane(
                     selectedSongIds = selectedSongIds,
+                    pagedSongs = pagedSongs,
+                    pagedFavoriteSongs = pagedFavoriteSongs,
+                    favoriteIds = favoriteIds,
+                    storageFilter = storageFilter,
+                    onSetStorageFilter = onSetStorageFilter,
+                    searchSongs = searchSongs,
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding(),
                     contentPadding = PaddingValues(bottom = 120.dp, top = 8.dp),
-                    playerViewModel = playerViewModel
                 )
             }
         }
@@ -673,7 +699,7 @@ fun EditPlaylistContent(
     // Image Loader
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
+             val loader = context.imageLoader
              val request = ImageRequest.Builder(context)
                  .data(selectedImageUri)
                  .allowHardware(false)
@@ -904,27 +930,32 @@ private fun PlaylistFormContent(
                          textAlign = TextAlign.Center,
                          modifier = Modifier.padding(horizontal = 32.dp)
                      )
-                     Spacer(Modifier.weight(1f))
-                     Box(
+                     BoxWithConstraints(
                          modifier = Modifier
+                             .weight(1f)
                              .fillMaxWidth()
-                             .aspectRatio(1f)
-                             .padding(16.dp)
-                             .clip(RoundedCornerShape(32.dp))
+                             .padding(16.dp),
+                         contentAlignment = Alignment.Center
                      ) {
-                         ImageCropView(
-                             imageBitmap = imageBitmap,
-                             modifier = Modifier.fillMaxSize(),
-                             scale = cropScale,
-                             pan = cropOffset,
-                             enabled = true,
-                             onCrop = { scale, pan -> 
-                                 onCropScaleChange(scale)
-                                 onCropOffsetChange(pan)
-                             }
-                         )
+                         val cropSize = minOf(maxWidth, maxHeight).coerceAtLeast(120.dp)
+                         Box(
+                             modifier = Modifier
+                                 .size(cropSize)
+                                 .clip(RoundedCornerShape(32.dp))
+                         ) {
+                             ImageCropView(
+                                 imageBitmap = imageBitmap,
+                                 modifier = Modifier.fillMaxSize(),
+                                 scale = cropScale,
+                                 pan = cropOffset,
+                                 enabled = true,
+                                 onCrop = { scale, pan ->
+                                     onCropScaleChange(scale)
+                                     onCropOffsetChange(pan)
+                                 }
+                             )
+                         }
                      }
-                     Spacer(Modifier.weight(1f))
                      Button(
                         onClick = { onShowCropUiChange(false) },
                         modifier = Modifier
@@ -1072,16 +1103,18 @@ private fun PlaylistFormContent(
                          ) { currentShapeType ->
                              val currentShape: Shape = when(currentShapeType) {
                                  PlaylistShapeType.Circle -> CircleShape
-                                 PlaylistShapeType.SmoothRect -> AbsoluteSmoothCornerShape(
-                                     cornerRadiusTL = smoothRectCornerRadius.dp,
-                                     smoothnessAsPercentTR = smoothRectSmoothness.toInt(),
-                                     cornerRadiusTR = smoothRectCornerRadius.dp,
-                                     smoothnessAsPercentTL = smoothRectSmoothness.toInt(),
-                                     cornerRadiusBR = smoothRectCornerRadius.dp,
-                                     smoothnessAsPercentBR = smoothRectSmoothness.toInt(),
-                                     cornerRadiusBL = smoothRectCornerRadius.dp,
-                                     smoothnessAsPercentBL = smoothRectSmoothness.toInt(),
-                                 )
+                                 PlaylistShapeType.SmoothRect -> remember(smoothRectCornerRadius, smoothRectSmoothness) {
+                                     AbsoluteSmoothCornerShape(
+                                         cornerRadiusTL = smoothRectCornerRadius.dp,
+                                         smoothnessAsPercentTL = smoothRectSmoothness.toInt(),
+                                         cornerRadiusTR = smoothRectCornerRadius.dp,
+                                         smoothnessAsPercentTR = smoothRectSmoothness.toInt(),
+                                         cornerRadiusBR = smoothRectCornerRadius.dp,
+                                         smoothnessAsPercentBR = smoothRectSmoothness.toInt(),
+                                         cornerRadiusBL = smoothRectCornerRadius.dp,
+                                         smoothnessAsPercentBL = smoothRectSmoothness.toInt(),
+                                     )
+                                 }
                                  PlaylistShapeType.RotatedPill -> {
                                      androidx.compose.foundation.shape.GenericShape { size, _ ->
                                          val w = size.width
@@ -1356,7 +1389,7 @@ private fun PlaylistFormContent(
                                  val isSelected = selectedShapeType == shapeType
                                  val previewShape = when(shapeType) {
                                      PlaylistShapeType.Circle -> CircleShape
-                                     PlaylistShapeType.SmoothRect -> AbsoluteSmoothCornerShape(12.dp, 60, 12.dp, 60, 12.dp, 60, 12.dp, 60)
+                                     PlaylistShapeType.SmoothRect -> ShapeCache.smooth12
                                      PlaylistShapeType.RotatedPill -> androidx.compose.foundation.shape.GenericShape { size, _ ->
                                          val w = size.width
                                          val h = size.height

@@ -117,7 +117,10 @@ fun TimerScreen(
                     )
                 }
             } else {
-                items(TIMER_PRESETS_MINUTES.size) { index ->
+                items(
+                    count = TIMER_PRESETS_MINUTES.size,
+                    key = { index -> "timer_${TIMER_PRESETS_MINUTES[index]}" },
+                ) { index ->
                     val minutes = TIMER_PRESETS_MINUTES[index]
                     TimerOptionChip(
                         icon = Icons.Rounded.Timer,

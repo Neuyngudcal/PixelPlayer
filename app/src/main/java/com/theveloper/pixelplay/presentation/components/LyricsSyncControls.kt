@@ -4,9 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
@@ -36,7 +35,7 @@ fun LyricsSyncControls(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 56.dp)
             .background(
                 color = backgroundColor,
                 shape = CircleShape
@@ -108,7 +107,7 @@ private fun androidx.compose.foundation.layout.RowScope.SyncButton(
         onClick = onClick,
         modifier = Modifier
             .weight(weight)
-            .fillMaxHeight(),
+            .heightIn(min = 48.dp),
         enabled = enabled,
         shape = CircleShape,
         colors = ButtonDefaults.filledTonalButtonColors(

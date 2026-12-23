@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.google.android.horologist.audio.ui.VolumeUiState
 import com.google.android.horologist.audio.ui.volumeRotaryBehavior
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.WearLifecycleState
 import com.theveloper.pixelplay.presentation.components.CurvedVolumeIndicator
 import com.theveloper.pixelplay.presentation.components.WearTopTimeText
@@ -136,7 +139,7 @@ fun VolumeScreen(
         ) {
             VolumeStepButton(
                 icon = Icons.Rounded.Add,
-                contentDescription = "Volume up",
+                contentDescription = stringResource(R.string.wear_cd_volume_up),
                 onClick = viewModel::volumeUp,
             )
 
@@ -148,7 +151,7 @@ fun VolumeScreen(
 
             VolumeStepButton(
                 icon = Icons.Rounded.Remove,
-                contentDescription = "Volume down",
+                contentDescription = stringResource(R.string.wear_cd_volume_down),
                 onClick = viewModel::volumeDown,
             )
         }
@@ -170,7 +173,7 @@ private fun VolumeValuePill(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalWearPalette.current
-    val container = palette.chipContent
+    val container = palette.controlContainer
     val icon = if (level <= 0) {
         Icons.AutoMirrored.Rounded.VolumeOff
     } else {
@@ -222,17 +225,25 @@ private fun VolumeStepButton(
     Box(
         modifier = modifier
             .width(92.dp)
-            .height(42.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
-            .background(container, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = palette.chipContent,
-            modifier = Modifier.size(22.dp),
-        )
+        Box(
+            modifier = Modifier
+                .width(92.dp)
+                .height(42.dp)
+                .clip(CircleShape)
+                .background(container, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = palette.chipContent,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
 }

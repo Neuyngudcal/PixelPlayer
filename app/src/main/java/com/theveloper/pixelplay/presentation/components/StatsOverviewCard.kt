@@ -43,7 +43,7 @@ import com.theveloper.pixelplay.data.stats.StatsTimeRange
 import com.theveloper.pixelplay.presentation.stats.displayNameRes
 import com.theveloper.pixelplay.utils.formatListeningDurationCompact
 import com.theveloper.pixelplay.utils.formatListeningDurationLong
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,16 +53,7 @@ fun StatsOverviewCard(
     onClick: () -> Unit
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val shape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 28.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = 28.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusBL = 28.dp,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusTR = 28.dp,
-        smoothnessAsPercentBL = 60,
-    )
+    val shape = ShapeCache.smooth28
 
     Card(
         modifier = modifier

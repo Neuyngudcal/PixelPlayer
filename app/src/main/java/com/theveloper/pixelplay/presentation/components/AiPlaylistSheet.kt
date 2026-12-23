@@ -17,7 +17,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -99,31 +101,9 @@ fun AiPlaylistSheet(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val smoothCornerShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 16.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 16.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 16.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 16.dp,
-            smoothnessAsPercentTR = 60
-        )
-    }
+    val smoothCornerShape = ShapeCache.smooth16
 
-    val promptFieldShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 24.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 24.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 24.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 24.dp,
-            smoothnessAsPercentTR = 60
-        )
-    }
+    val promptFieldShape = ShapeCache.smooth24
 
     // AI UI Optimization: Infinite transitions for a "living" generative feel
     val infiniteTransition = rememberInfiniteTransition(label = "ai_animation")
@@ -171,14 +151,8 @@ fun AiPlaylistSheet(
     
     val buttonShape = remember(buttonCornerRadius) {
         AbsoluteSmoothCornerShape(
-            cornerRadiusTL = buttonCornerRadius,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTR = buttonCornerRadius,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = buttonCornerRadius,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = buttonCornerRadius,
-            smoothnessAsPercentTR = 60
+            cornerRadius = buttonCornerRadius,
+            smoothnessAsPercent = 60
         )
     }
 
@@ -203,6 +177,18 @@ fun AiPlaylistSheet(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Animated AI Icon
+                val aiIconShape = remember {
+                    AbsoluteSmoothCornerShape(
+                        cornerRadiusTL = 10.dp,
+                        smoothnessAsPercentTL = 60,
+                        cornerRadiusTR = 52.dp,
+                        smoothnessAsPercentTR = 60,
+                        cornerRadiusBL = 52.dp,
+                        smoothnessAsPercentBL = 60,
+                        cornerRadiusBR = 52.dp,
+                        smoothnessAsPercentBR = 60
+                    )
+                }
                 Surface(
                     modifier = Modifier
                         .size(64.dp)
@@ -212,16 +198,7 @@ fun AiPlaylistSheet(
                                 .scale(iconScale)
                             else Modifier
                         ),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 10.dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusTR = 52.dp,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusBL = 52.dp,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusBR = 52.dp,
-                        smoothnessAsPercentTR = 60
-                    ),
+                    shape = aiIconShape,
                     color = if (isGenerating) colors.primaryContainer else colors.tertiaryContainer,
                     tonalElevation = 2.dp
                 ) {
@@ -361,10 +338,10 @@ fun AiPlaylistSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.Restore, null, tint = colors.error, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Restore, null, tint = colors.onErrorContainer, modifier = Modifier.size(18.dp))
                             Text(
                                 text = stringResource(R.string.ai_playlist_tap_to_retry),
-                                color = colors.error,
+                                color = colors.onErrorContainer,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -410,7 +387,11 @@ fun AiPlaylistSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Generate Button with bouncy animation
+            // Generate Button with accessible click and bouncy press feedback
+            val generateEnabled = prompt.isNotBlank() && !isGenerating && !isSuccess
+            val generateInteractionSource = remember { MutableInteractionSource() }
+            val isButtonPressed by generateInteractionSource.collectIsPressedAsState()
+            isPressed = isButtonPressed
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -419,25 +400,22 @@ fun AiPlaylistSheet(
                     .scale(buttonScale)
                     .clip(buttonShape)
                     .background(
-                        if (prompt.isBlank() && !isGenerating) 
-                            colors.surfaceContainerHighest 
-                        else 
-                            colors.primaryContainer
+                        when {
+                            isSuccess -> colors.tertiaryContainer
+                            prompt.isBlank() && !isGenerating -> colors.surfaceContainerHighest
+                            else -> colors.primaryContainer
+                        }
                     )
-                    .pointerInput(prompt, isGenerating, isSuccess) {
-                        detectTapGestures(
-                            onPress = {
-                                if (prompt.isNotBlank() && !isGenerating && !isSuccess) {
-                                    isPressed = true
-                                    tryAwaitRelease()
-                                    isPressed = false
-                                    val minLengthInt = minLength.toIntOrNull() ?: 5
-                                    val maxLengthInt = maxLength.toIntOrNull() ?: 15
-                                    onGenerateClick(prompt, minLengthInt, maxLengthInt)
-                                }
-                            }
-                        )
-                    },
+                    .clickable(
+                        enabled = generateEnabled,
+                        interactionSource = generateInteractionSource,
+                        indication = androidx.compose.material3.ripple(),
+                        onClick = {
+                            val minLengthInt = minLength.toIntOrNull() ?: 5
+                            val maxLengthInt = maxLength.toIntOrNull() ?: 15
+                            onGenerateClick(prompt, minLengthInt, maxLengthInt)
+                        }
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Row(

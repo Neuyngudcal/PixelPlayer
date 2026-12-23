@@ -18,6 +18,8 @@ data class WearLibraryItem(
     val type: String,
     /** Whether this song can be transferred to watch local storage. */
     val canSaveToWatch: Boolean = false,
+    /** Whether this item represents the currently active queue entry. */
+    val isCurrentItem: Boolean = false,
 ) {
     companion object {
         const val TYPE_SONG = "song"

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBars
@@ -72,6 +73,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +86,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -104,6 +107,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -126,7 +130,6 @@ import kotlin.math.roundToInt
 import kotlin.math.PI
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.unit.sp
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
@@ -137,7 +140,35 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 
-private const val PULL_TO_REFRESH_MIN_DURATION_MS = 3500L
+private const val PULL_TO_REFRESH_MIN_DURATION_MS = 600L
+
+@OptIn(ExperimentalTextApi::class)
+private val StatsSectionTitleFontFamily = FontFamily(
+    Font(
+        resId = R.font.gflex_variable,
+        variationSettings = FontVariation.Settings(FontVariation.weight(570))
+    )
+)
+
+@OptIn(ExperimentalTextApi::class)
+private val StatsAxisLabelFontFamily = FontFamily(
+    Font(
+        resId = R.font.gflex_variable,
+        variationSettings = FontVariation.Settings(FontVariation.weight(520))
+    )
+)
+
+@OptIn(ExperimentalTextApi::class)
+private val StatsMetricValueFontFamily = FontFamily(
+    Font(
+        resId = R.font.genre_variable,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(650),
+            FontVariation.width(95f),
+            FontVariation.grade(30)
+        )
+    )
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -163,14 +194,14 @@ fun StatsScreen(
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
     }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -196,7 +227,7 @@ fun StatsScreen(
         }
     }
 
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
@@ -210,7 +241,6 @@ fun StatsScreen(
         }
     }
 
-    val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
     val tabsHeight = 62.dp
     val showRangeTabIndicator = false
     val tabIndicatorExtraSpacing = if (showRangeTabIndicator) 8.dp else 0.dp
@@ -263,7 +293,10 @@ fun StatsScreen(
                 isRefreshing = isPullRefreshAnimating,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + 4.dp)
+                    .offset {
+                        IntOffset(0, (topBarHeight.value - minTopBarHeightPx).roundToInt())
+                    }
+                    .padding(top = minTopBarHeight + tabsHeight + tabIndicatorExtraSpacing + 4.dp)
             )
         }
     ) {
@@ -296,9 +329,12 @@ fun StatsScreen(
                         state = lazyListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (windowInfo.useTwoColumnStats) Modifier.widthIn(max = 1280.dp) else Modifier),
+                            .then(if (windowInfo.useTwoColumnStats) Modifier.widthIn(max = 1280.dp) else Modifier)
+                            .offset {
+                                IntOffset(0, (topBarHeight.value - minTopBarHeightPx).roundToInt())
+                            },
                         contentPadding = PaddingValues(
-                            top = currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + tabContentSpacing,
+                            top = minTopBarHeight + tabsHeight + tabIndicatorExtraSpacing + tabContentSpacing,
                             bottom = MiniPlayerHeight + if (insideFloatingPane) {
                                 0.dp
                             } else {
@@ -436,18 +472,22 @@ fun StatsScreen(
                     .fillMaxWidth()
                     .zIndex(5f)
             ) {
-                val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-                val backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
+                val topBarBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
                 Column(
                     modifier = Modifier
-                        .background(backgroundColor)
+                        .drawBehind {
+                            val solidAlpha = (collapseFractionState.value * 2f).coerceIn(0f, 1f)
+                            if (solidAlpha > 0f) {
+                                drawRect(topBarBackgroundColor.copy(alpha = solidAlpha))
+                            }
+                        }
                         .padding(bottom = 8.dp) // Reduced padding below tabs
                 ) {
                     CollapsibleCommonTopBar(
                         title = stringResource(R.string.stats_title),
-                        collapseFraction = collapseFraction,
-                        headerHeight = currentTopBarHeightDp,
+                        collapseFractionProvider = { collapseFractionState.value },
+                        headerHeightPxProvider = { topBarHeight.value },
                         onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                         containerColor = Color.Transparent,
                         actions = {
@@ -1057,14 +1097,7 @@ private data class TrackShareSlice(
 private fun rememberStatsSectionTitleStyle(): TextStyle {
     return remember {
         androidx.compose.ui.text.TextStyle(
-            fontFamily = FontFamily(
-                Font(
-                    resId = R.font.gflex_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(570)
-                    )
-                )
-            ),
+            fontFamily = StatsSectionTitleFontFamily,
             fontWeight = FontWeight(570),
             fontSize = 24.sp,
             lineHeight = 28.sp,
@@ -1083,14 +1116,7 @@ private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
     }
     return remember(range, fontSize) {
         TextStyle(
-            fontFamily = FontFamily(
-                Font(
-                    resId = R.font.gflex_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(520)
-                    )
-                )
-            ),
+            fontFamily = StatsAxisLabelFontFamily,
             fontWeight = FontWeight(520),
             fontSize = fontSize,
             lineHeight = if (range == StatsTimeRange.YEAR) 12.sp else 11.sp,
@@ -1104,16 +1130,7 @@ private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
 private fun rememberStatsMetricValueStyle(compact: Boolean): TextStyle {
     return remember(compact) {
         TextStyle(
-            fontFamily = FontFamily(
-                Font(
-                    resId = R.font.genre_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(650),
-                        FontVariation.width(95f),
-                        FontVariation.grade(30)
-                    )
-                )
-            ),
+            fontFamily = StatsMetricValueFontFamily,
             fontWeight = FontWeight(650),
             fontSize = if (compact) 10.sp else 12.sp,
             lineHeight = if (compact) 12.sp else 14.sp,

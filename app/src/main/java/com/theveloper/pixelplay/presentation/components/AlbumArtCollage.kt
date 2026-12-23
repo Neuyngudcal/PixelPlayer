@@ -14,11 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.request.ImageRequest
@@ -69,29 +71,42 @@ fun AlbumArtCollage(
     }
 
     val boxMaxHeight = (height - padding * 2).coerceAtLeast(0.dp)
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
+            .clipToBounds()
             .padding(padding)
     ) {
-        val shapeConfigs by produceState<List<Config>>(initialValue = emptyList(), songsToShow, boxMaxHeight, pattern) {
+        val availableWidth = maxWidth
+        val shapeConfigs by produceState<List<Config>>(
+            initialValue = emptyList(),
+            songsToShow,
+            availableWidth,
+            boxMaxHeight,
+            pattern
+        ) {
             value = withContext(Dispatchers.Default) {
-                val min = minOf(300.dp, height)
-                buildCollageConfigs(pattern, min, boxMaxHeight)
+                val min = minOf(availableWidth, boxMaxHeight)
+                buildCollageConfigs(
+                    pattern = pattern,
+                    min = min,
+                    boxMaxHeight = boxMaxHeight,
+                    maxWidth = availableWidth
+                )
             }
         }
 
         if (shapeConfigs.isNotEmpty()) {
             val (topConfigs, bottomConfigs) = shapeConfigs.take(3) to shapeConfigs.drop(3)
 
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.6f)) {
+            Column(Modifier.fillMaxSize().clipToBounds()) {
+                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.6f).clipToBounds()) {
                     topConfigs.forEachIndexed { idx, cfg ->
                         songsToShow.getOrNull(idx)?.let { song ->
                             SmartImage(
                                 model = requests[idx],
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.common_album_art_for_title, song.title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(cfg.width, cfg.height)
@@ -108,12 +123,12 @@ fun AlbumArtCollage(
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.4f)) {
+                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.4f).clipToBounds()) {
                     bottomConfigs.forEachIndexed { j, cfg ->
                         songsToShow.getOrNull(j + 3)?.let { song ->
                             SmartImage(
                                 model = requests[j + 3],
-                                contentDescription = null,
+                                contentDescription = stringResource(R.string.common_album_art_for_title, song.title),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(cfg.width, cfg.height)

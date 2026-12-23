@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
 import com.theveloper.pixelplay.presentation.viewmodel.SortOption
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +95,7 @@ fun GenreSortBottomSheet(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
-                    shape = AbsoluteSmoothCornerShape(16.dp, 60)
+                    shape = ShapeCache.smooth16
                 ) {
                     Icon(Icons.Rounded.Shuffle, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -164,7 +164,7 @@ fun SortOptionCard(
     Surface(
         onClick = onClick,
         color = containerColor,
-        shape = AbsoluteSmoothCornerShape(16.dp, 60),
+        shape = ShapeCache.smooth16,
         modifier = Modifier.fillMaxWidth().height(64.dp)
     ) {
         Row(

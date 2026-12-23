@@ -3,6 +3,7 @@ package com.theveloper.pixelplay.presentation.screens
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,13 +11,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
@@ -49,11 +54,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +81,7 @@ import com.theveloper.pixelplay.presentation.components.resolveNavBarSurfaceHeig
 import com.theveloper.pixelplay.presentation.components.sanitizeNavigationBarBottomInset
 import com.theveloper.pixelplay.presentation.viewmodel.SettingsViewModel
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -186,16 +194,19 @@ fun NavBarCornerRadiusContent(
             )
         }
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(if (useTransparentContainer) Color.Transparent else MaterialTheme.colorScheme.background)
-                .padding(top = paddingValues.calculateTopPadding())
+                .verticalScroll(rememberScrollState())
+                .padding(top = paddingValues.calculateTopPadding()),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Content
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -218,12 +229,13 @@ fun NavBarCornerRadiusContent(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             // Controls Area
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -254,25 +266,35 @@ fun NavBarCornerRadiusContent(
                             )
 
                             if (hasBeenAdjusted) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        sliderValue = defaultRadiusFloat
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    },
-                                    colors = ButtonDefaults.filledTonalButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier.height(32.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button) {
+                                            sliderValue = defaultRadiusFloat
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        },
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.Refresh,
-                                        contentDescription = stringResource(R.string.common_reset),
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text(stringResource(R.string.common_reset), style = MaterialTheme.typography.labelMedium)
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Refresh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(6.dp))
+                                            Text(stringResource(R.string.common_reset), style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -347,26 +369,29 @@ fun NavBarCornerRadiusContent(
                     systemNavBarInset = previewSurfaceInset,
                     compactMode = isCompactMode
                 )
-                val previewTopCorner = if (isFullWidth) sliderValue.dp else 10.dp
-                val previewBottomCorner = if (isFullWidth) 0.dp else sliderValue.dp
-                val previewShape = if (useSmoothCorners) {
-                    AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = previewTopCorner,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusTR = previewTopCorner,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBL = previewBottomCorner,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = previewBottomCorner,
-                        smoothnessAsPercentBR = 60
-                    )
-                } else {
-                    RoundedCornerShape(
-                        topStart = previewTopCorner,
-                        topEnd = previewTopCorner,
-                        bottomEnd = previewBottomCorner,
-                        bottomStart = previewBottomCorner
-                    )
+                val previewCornerInt = sliderValue.roundToInt()
+                val previewTopCorner = if (isFullWidth) previewCornerInt.dp else 10.dp
+                val previewBottomCorner = if (isFullWidth) 0.dp else previewCornerInt.dp
+                val previewShape = remember(useSmoothCorners, isFullWidth, previewCornerInt) {
+                    if (useSmoothCorners) {
+                        AbsoluteSmoothCornerShape(
+                            cornerRadiusTL = previewTopCorner,
+                            smoothnessAsPercentTL = 60,
+                            cornerRadiusTR = previewTopCorner,
+                            smoothnessAsPercentTR = 60,
+                            cornerRadiusBL = previewBottomCorner,
+                            smoothnessAsPercentBL = 60,
+                            cornerRadiusBR = previewBottomCorner,
+                            smoothnessAsPercentBR = 60
+                        )
+                    } else {
+                        RoundedCornerShape(
+                            topStart = previewTopCorner,
+                            topEnd = previewTopCorner,
+                            bottomEnd = previewBottomCorner,
+                            bottomStart = previewBottomCorner
+                        )
+                    }
                 }
 
                 Surface(

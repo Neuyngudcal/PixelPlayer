@@ -89,6 +89,8 @@ import com.theveloper.pixelplay.presentation.model.collectRecentlyPlayedSongIds
 import com.theveloper.pixelplay.presentation.model.mapRecentlyPlayedSongs
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -97,7 +99,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import android.text.format.DateFormat as AndroidDateFormat
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -106,7 +107,8 @@ import androidx.compose.ui.res.stringResource
 fun RecentlyPlayedScreen(
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
-    navController: NavController
+    navController: NavController,
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
 ) {
     Trace.beginSection("RecentlyPlayedScreen.Composition")
 
@@ -123,6 +125,7 @@ fun RecentlyPlayedScreen(
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
 
     var selectedRange by rememberSaveable { mutableStateOf(StatsTimeRange.WEEK) }
     val lazyListState = rememberLazyListState()
@@ -288,9 +291,26 @@ fun RecentlyPlayedScreen(
 
         if (showSongInfoBottomSheet && selectedSongForInfo != null) {
             val song = selectedSongForInfo!!
+            val songInfoAudioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+            val songInfoResolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+            val songLocationInfo = remember(song.id, song.path, song.contentUriString) {
+                songInfoBottomSheetViewModel.getSongLocationInfo(song)
+            }
+            val isSongEditable = remember(song.id, song.path, song.contentUriString) {
+                songInfoBottomSheetViewModel.isSongEditable(song)
+            }
             SongInfoBottomSheet(
                 song = song,
                 isFavorite = favoriteSongIds.contains(song.id),
+                audioMeta = songInfoAudioMeta,
+                resolvedArtists = songInfoResolvedArtists,
+                songLocationInfo = songLocationInfo,
+                isSongEditable = isSongEditable,
+                hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                 onToggleFavorite = {
                     playerViewModel.toggleFavoriteSpecificSong(song)
                 },
@@ -357,7 +377,17 @@ fun RecentlyPlayedScreen(
                     songs = listOf(song),
                     onDismiss = { showPlaylistBottomSheet = false },
                     bottomBarHeight = bottomBarHeightDp,
-                    playerViewModel = playerViewModel,
+                    hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                    hasCurrentSong = currentSongId != null,
+                    observeSongs = playerViewModel::observeSongs,
+                    onCreatePlaylist = { name, songIds ->
+                        playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                    },
+                    onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                    onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                    onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                    onSendToast = playerViewModel::sendToast,
+                    onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
                 )
             }
         }
@@ -599,16 +629,7 @@ private fun RecentlyPlayedTimestampDivider(
         )
         Surface(
             color = chipContainer,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = 22.dp,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusTR = 22.dp,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBL = 22.dp,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBR = 22.dp,
-                smoothnessAsPercentTL = 60
-            )
+            shape = ShapeCache.smooth22
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -653,16 +674,7 @@ private fun RecentlyPlayedEmptyState(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 26.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = 26.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 26.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 26.dp,
-            smoothnessAsPercentTL = 60
-        ),
+        shape = ShapeCache.smooth26,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )

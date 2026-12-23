@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -132,13 +134,14 @@ import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel.Companion.FOLDER_PLAYLIST_PREFIX
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.presentation.utils.LocalAppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.performAppCompatHapticFeedback
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistSongsOrderMode
 import com.theveloper.pixelplay.utils.formatSongCount
 import com.theveloper.pixelplay.utils.formatTotalDuration
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import com.theveloper.pixelplay.presentation.components.LibrarySortBottomSheet
@@ -158,10 +161,13 @@ fun PlaylistDetailScreen(
     onDeletePlayListClick: () -> Unit,
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
-    navController: NavController
+    navController: NavController,
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
 ) {
     val uiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
+    val playlistPickerStorageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val fallbackPlaylistName = stringResource(R.string.common_playlist)
     val sortSongsLabel = stringResource(R.string.playlist_sort_songs_title)
@@ -374,15 +380,15 @@ fun PlaylistDetailScreen(
             ) { CircularProgressIndicator() }
         } else {
             val playlistHeaderControls: @Composable () -> Unit = {
-                val actionButtonsHeight = 42.dp
+                val actionButtonsHeight = 48.dp
                 val playbackControlBottomPadding = if (isFolderPlaylist) 8.dp else 6.dp
                 if (!useTwoPaneDetail) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(62.dp)
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = playbackControlBottomPadding),
+                            .padding(bottom = playbackControlBottomPadding)
+                            .height(62.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
@@ -398,18 +404,9 @@ fun PlaylistDetailScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(76.dp),
+                                .fillMaxHeight(),
                             enabled = localReorderableSongs.isNotEmpty(),
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 60.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusTR = 14.dp,
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusBL = 60.dp,
-                                smoothnessAsPercentBR = 60,
-                                cornerRadiusBR = 14.dp,
-                                smoothnessAsPercentBL = 60
-                            ),
+                            shape = ShapeCache.smoothStart60End14,
                             contentPadding = PaddingValues(horizontal = 10.dp),
                         ) {
                             Icon(
@@ -439,18 +436,9 @@ fun PlaylistDetailScreen(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(76.dp),
+                                .fillMaxHeight(),
                             enabled = localReorderableSongs.isNotEmpty(),
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 14.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusTR = 60.dp,
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusBL = 14.dp,
-                                smoothnessAsPercentBR = 60,
-                                cornerRadiusBR = 60.dp,
-                                smoothnessAsPercentBL = 60
-                            ),
+                            shape = ShapeCache.smoothStart14End60,
                             contentPadding = PaddingValues(horizontal = 10.dp),
                         ) {
                             Icon(
@@ -712,14 +700,7 @@ fun PlaylistDetailScreen(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(
-                                    AbsoluteSmoothCornerShape(
-                                        cornerRadiusTR = 32.dp,
-                                        smoothnessAsPercentTR = 60,
-                                        cornerRadiusTL = 32.dp,
-                                        smoothnessAsPercentTL = 60,
-                                    )
-                                )
+                                .clip(ShapeCache.smoothTop32)
                                 .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(
@@ -811,7 +792,7 @@ fun PlaylistDetailScreen(
                                                             )
                                                         }
                                                     )
-                                                    .size(40.dp)
+                                                    .size(48.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.DragIndicator,
@@ -939,6 +920,12 @@ fun PlaylistDetailScreen(
     if (showAddSongsSheet && currentPlaylist != null && !isFolderPlaylist) {
         SongPickerBottomSheet(
             initiallySelectedSongIds = currentPlaylist.songIds.toSet(),
+            pagedSongs = playerViewModel.playlistPickerSongs,
+            pagedFavoriteSongs = playerViewModel.playlistPickerFavoriteSongs,
+            favoriteIds = favoriteIds,
+            storageFilter = playlistPickerStorageFilter,
+            onSetStorageFilter = playerViewModel::setPlaylistPickerStorageFilter,
+            searchSongs = playerViewModel::searchSongs,
             onDismiss = { showAddSongsSheet = false },
             onConfirm = { selectedIds ->
                 playlistViewModel.addSongsToPlaylist(currentPlaylist.id, selectedIds.toList())
@@ -1099,9 +1086,26 @@ fun PlaylistDetailScreen(
         }.value ?: false
 
         if (currentSong != null) {
+            val songInfoAudioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+            val songInfoResolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+            val songLocationInfo = remember(currentSong.id, currentSong.path, currentSong.contentUriString) {
+                songInfoBottomSheetViewModel.getSongLocationInfo(currentSong)
+            }
+            val isSongEditable = remember(currentSong.id, currentSong.path, currentSong.contentUriString) {
+                songInfoBottomSheetViewModel.isSongEditable(currentSong)
+            }
             SongInfoBottomSheet(
                 song = currentSong,
                 isFavorite = isFavorite,
+                audioMeta = songInfoAudioMeta,
+                resolvedArtists = songInfoResolvedArtists,
+                songLocationInfo = songLocationInfo,
+                isSongEditable = isSongEditable,
+                hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                 onToggleFavorite = {
                     // Directly use PlayerViewModel's method to toggle, which should handle UserPreferencesRepository
                     playerViewModel.toggleFavoriteSpecificSong(currentSong) // Assumes such a method exists or will be added to PlayerViewModel
@@ -1184,7 +1188,17 @@ fun PlaylistDetailScreen(
                     },
                     currentPlaylistId = playlistId,
                     bottomBarHeight = bottomBarHeightDp,
-                    playerViewModel = playerViewModel,
+                    hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                    hasCurrentSong = playerStableState.currentSong != null,
+                    observeSongs = playerViewModel::observeSongs,
+                    onCreatePlaylist = { name, songIds ->
+                        playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                    },
+                    onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                    onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                    onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                    onSendToast = playerViewModel::sendToast,
+                    onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
                 )
             }
         }
@@ -1274,6 +1288,7 @@ private fun PlaylistActionItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick)

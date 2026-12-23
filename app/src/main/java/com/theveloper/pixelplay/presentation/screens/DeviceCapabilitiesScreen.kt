@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -62,9 +63,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -88,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,11 +108,11 @@ import com.theveloper.pixelplay.presentation.viewmodel.LocalMusicStorageSummary
 import com.theveloper.pixelplay.presentation.viewmodel.MemorySummary
 import com.theveloper.pixelplay.presentation.viewmodel.PlaybackCompatibilitySummary
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
@@ -139,15 +140,14 @@ fun DeviceCapabilitiesScreen(
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx))
-            .coerceIn(0f, 1f)
+    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
     }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -171,7 +171,7 @@ fun DeviceCapabilitiesScreen(
         }
     }
 
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
@@ -191,14 +191,19 @@ fun DeviceCapabilitiesScreen(
                 .fillMaxSize()
         }
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-        val effectiveTopPadding = if (embeddedInPane) 8.dp else currentTopBarHeightDp
+        val constantTopPadding = if (embeddedInPane) 8.dp else minTopBarHeight
 
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = effectiveTopPadding),
+                    .offset {
+                        IntOffset(
+                            0,
+                            if (embeddedInPane) 0 else (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                        )
+                    }
+                    .padding(top = constantTopPadding),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
@@ -207,19 +212,26 @@ fun DeviceCapabilitiesScreen(
             DeviceCapabilitiesContent(
                 state = state,
                 lazyListState = lazyListState,
-                topPadding = effectiveTopPadding,
+                topPadding = constantTopPadding,
                 onGenerateReport = viewModel::generatePerformanceReport,
                 onAdvancedDiagnosticsChange = viewModel::setAdvancedPerformanceDiagnosticsEnabled,
                 onMarkLagNow = viewModel::markLagNow,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset {
+                        IntOffset(
+                            0,
+                            if (embeddedInPane) 0 else (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                        )
+                    }
             )
         }
 
         if (!embeddedInPane) {
             CollapsibleCommonTopBar(
                 title = stringResource(R.string.settings_category_device_capabilities_title),
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                collapseFractionProvider = { collapseFractionState.value },
+                headerHeightPxProvider = { topBarHeight.value },
                 onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                 expandedTitleStartPadding = 20.dp,
                 collapsedTitleStartPadding = 68.dp,
@@ -421,7 +433,7 @@ private fun PerformanceReportCard(
 
         if (report != null) {
             Surface(
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = ShapeCache.smooth18,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -451,7 +463,7 @@ private fun AdvancedDiagnosticsToggleRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = ShapeCache.smooth18,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -513,7 +525,7 @@ private fun PlaybackReadinessCard(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(32.dp, 60),
+        shape = ShapeCache.smooth32,
         color = containerColor
     ) {
         Column(
@@ -954,7 +966,7 @@ private fun CapabilityCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = ShapeCache.smooth28,
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 0.dp
     ) {
@@ -1028,7 +1040,7 @@ private fun HeroMetricTile(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 82.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = ShapeCache.smooth18,
         color = containerColor
     ) {
         Column(
@@ -1068,7 +1080,7 @@ private fun InfoTile(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 86.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = ShapeCache.smooth18,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -1136,7 +1148,7 @@ private fun FormatSupportTile(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 112.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = ShapeCache.smooth18,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -1262,7 +1274,7 @@ private fun OutputRouteRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(16.dp, 60),
+        shape = ShapeCache.smooth16,
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -1324,7 +1336,7 @@ private fun FindingRow(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = ShapeCache.smooth18,
         color = containerColor
     ) {
         Row(

@@ -588,25 +588,15 @@ class WearLocalPlayerRepository @Inject constructor(
                 ?: return@mapNotNull null
             val artist = queueItem?.artist ?: mediaItem?.mediaMetadata?.artist?.toString().orEmpty()
             val album = queueItem?.album ?: mediaItem?.mediaMetadata?.albumTitle?.toString().orEmpty()
-            val subtitle = when {
-                index == rawCurrentIndex -> {
-                    val supportingText = artist.ifBlank { album }
-                    if (supportingText.isBlank()) {
-                        "Playing on watch"
-                    } else {
-                        "Playing · $supportingText"
-                    }
-                }
-
-                artist.isNotBlank() -> artist
-                else -> album
-            }
+            val isCurrentItem = index == rawCurrentIndex
+            val subtitle = artist.ifBlank { album }
 
             WearLibraryItem(
                 id = index.toString(),
                 title = title,
                 subtitle = subtitle,
                 type = WearLibraryItem.TYPE_SONG,
+                isCurrentItem = isCurrentItem,
             )
         }
 

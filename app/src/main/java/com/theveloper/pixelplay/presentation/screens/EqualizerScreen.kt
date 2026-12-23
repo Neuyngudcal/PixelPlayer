@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -65,6 +67,7 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.TabPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -91,11 +94,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign // Added
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.pointer.pointerInput
  // Added
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -134,7 +139,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import com.theveloper.pixelplay.presentation.components.WavyArcSlider
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.Edit // Added
 import androidx.compose.material.icons.rounded.ExpandMore // Added
@@ -155,6 +159,8 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -212,22 +218,6 @@ fun EqualizerScreen(
         onDismiss = { showReorderSheet = false }
     )
     
-    // Transition animations
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(true) { transitionState.targetState = true }
-    
-    val transition = rememberTransition(transitionState, label = "EqualizerAppearTransition")
-    
-    val contentAlpha by transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) }
-    ) { if (it) 1f else 0f }
-    
-    val contentOffset by transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
-    ) { if (it) 0.dp else 40.dp }
-    
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
@@ -245,14 +235,14 @@ fun EqualizerScreen(
     val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
     
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableFloatStateOf(0f) }
-    
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
     }
     
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -276,7 +266,7 @@ fun EqualizerScreen(
         }
     }
     
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
@@ -302,25 +292,26 @@ fun EqualizerScreen(
             Modifier
                 .nestedScroll(nestedScrollConnection)
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = contentAlpha
-                    translationY = contentOffset.toPx()
-                }
         }
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-        
         LazyColumn(
             state = lazyListState,
             contentPadding = PaddingValues(
-                top = if (embeddedInPane) 8.dp else currentTopBarHeightDp + 8.dp,
+                top = if (embeddedInPane) 8.dp else minTopBarHeight + 8.dp,
                 bottom = MiniPlayerHeight + if (wrapInStandalonePane || embeddedInPane) {
                     24.dp
                 } else {
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 20.dp
                 }
             ),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .offset {
+                    IntOffset(
+                        0,
+                        if (embeddedInPane) 0 else (topBarHeight.value - minTopBarHeightPx).roundToInt()
+                    )
+                },
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (embeddedInPane) {
@@ -454,8 +445,8 @@ fun EqualizerScreen(
         if (!embeddedInPane) {
             CollapsibleCommonTopBar(
                 title = stringResource(R.string.settings_category_equalizer_title),
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                collapseFractionProvider = { collapseFractionState.value },
+                headerHeightPxProvider = { topBarHeight.value },
                 onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                 showBackButton = !windowInfo.useNavigationRail,
                 expandedTitleStartPadding = 20.dp,
@@ -797,7 +788,8 @@ private fun BandSlidersSection(
                                     frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
                                     level = level,
                                     isEnabled = isEnabled,
-                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
+                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) },
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
@@ -978,12 +970,13 @@ private fun VerticalBandSlider(
     frequency: String,
     level: Int,
     isEnabled: Boolean,
-    onLevelChanged: (Int) -> Unit
+    onLevelChanged: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(56.dp)
+        modifier = modifier
+            .widthIn(min = 56.dp)
             .fillMaxHeight()
     ) {
         // Level indicator
@@ -1031,7 +1024,10 @@ private fun VerticalBandSlider(
         Text(
             text = frequency,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -1073,6 +1069,7 @@ private fun CustomVerticalSlider(
     var lastHapticValue by remember { mutableIntStateOf(value.roundToInt()) }
     var isInteracting by remember { mutableStateOf(false) }
     var dragNormalizedValue by remember { mutableFloatStateOf(normalizedValue) }
+    val latestOnValueChange by androidx.compose.runtime.rememberUpdatedState(onValueChange)
 
     LaunchedEffect(normalizedValue, isInteracting) {
         if (!isInteracting) {
@@ -1103,7 +1100,18 @@ private fun CustomVerticalSlider(
     val actualThumbColor = if (enabled) thumbColor else MaterialTheme.colorScheme.onSurfaceVariant
 
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier = modifier,
+        modifier = modifier
+            .progressSemantics(value, valueRange)
+            .semantics {
+                setProgress { target ->
+                    if (!enabled || !target.isFinite()) {
+                        false
+                    } else {
+                        latestOnValueChange(target.coerceIn(valueRange.start, valueRange.endInclusive))
+                        true
+                    }
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         val heightPx = with(density) { maxHeight.toPx() }
@@ -1128,7 +1136,7 @@ private fun CustomVerticalSlider(
                         val newNormalized = 1f - (relativeY / safeTrackHeight)
                         dragNormalizedValue = newNormalized
                         val newValue = valueRange.start + newNormalized * (valueRange.endInclusive - valueRange.start)
-                        onValueChange(newValue)
+                        latestOnValueChange(newValue)
 
                         val newInt = newValue.roundToInt()
                         if (forceHaptic || newInt != lastHapticValue) {
@@ -1141,29 +1149,31 @@ private fun CustomVerticalSlider(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         view.parent?.requestDisallowInterceptTouchEvent(true)
                         isInteracting = true
-                        down.consume()
-                        dispatchValue(down.position.y, forceHaptic = true)
+                        try {
+                            down.consume()
+                            dispatchValue(down.position.y, forceHaptic = true)
 
-                        var activePointerId = down.id
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val pointerChange = event.changes.firstOrNull { it.id == activePointerId }
-                                ?: event.changes.firstOrNull { it.pressed }?.also { activePointerId = it.id }
-                                ?: break
+                            var activePointerId = down.id
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val pointerChange = event.changes.firstOrNull { it.id == activePointerId }
+                                    ?: event.changes.firstOrNull { it.pressed }?.also { activePointerId = it.id }
+                                    ?: break
 
-                            if (!pointerChange.pressed) {
-                                pointerChange.consume()
-                                break
+                                if (!pointerChange.pressed) {
+                                    pointerChange.consume()
+                                    break
+                                }
+
+                                if (pointerChange.position.y != pointerChange.previousPosition.y) {
+                                    pointerChange.consume()
+                                    dispatchValue(pointerChange.position.y)
+                                }
                             }
-
-                            if (pointerChange.position.y != pointerChange.previousPosition.y) {
-                                pointerChange.consume()
-                                dispatchValue(pointerChange.position.y)
-                            }
+                        } finally {
+                            isInteracting = false
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
                         }
-
-                        isInteracting = false
-                        view.parent?.requestDisallowInterceptTouchEvent(false)
                     }
                 }
         ) {
@@ -1396,7 +1406,9 @@ private fun EffectCard(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -1442,7 +1454,10 @@ private fun UnsupportedEffectCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
                 Text(
                     text = stringResource(R.string.equalizer_effect_not_supported),

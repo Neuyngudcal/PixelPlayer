@@ -148,6 +148,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.SetupUiState
 import com.theveloper.pixelplay.presentation.viewmodel.SetupViewModel
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.StorageInfo
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -1667,6 +1668,7 @@ private fun SetupRestoreDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .navigationBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -2078,31 +2080,18 @@ fun SetupBottomBar(
         label = "Rotation"
     )
 
-    val shape = RoundedCornerShape(
-        topEnd = 38.dp,
-        topStart = 38.dp,
-        bottomEnd = 0.dp,
-        bottomStart = 0.dp
-    )
+    val smoothShape = ShapeCache.smoothTop36
 
     Surface(
         modifier = modifier
-            .shadow(elevation = 8.dp, shape = shape, clip = true),
+            .shadow(elevation = 8.dp, shape = smoothShape, clip = true),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 36.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTL = 36.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = 0.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 0.dp,
-            smoothnessAsPercentTR = 60
-        )
+        shape = smoothShape
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(bottom = 14.dp)
         ) {
             Row(
@@ -2160,19 +2149,27 @@ fun SetupBottomBar(
                     MaterialTheme.colorScheme.onPrimaryContainer
                 }
 
+                val fabTopStart = animatedTopStart.toInt()
+                val fabTopEnd = animatedTopEnd.toInt()
+                val fabBottomStart = animatedBottomStart.toInt()
+                val fabBottomEnd = animatedBottomEnd.toInt()
+                val fabShape = remember(fabTopStart, fabTopEnd, fabBottomStart, fabBottomEnd) {
+                    AbsoluteSmoothCornerShape(
+                        cornerRadiusTL = fabTopStart.dp,
+                        smoothnessAsPercentTL = 60,
+                        cornerRadiusTR = fabTopEnd.dp,
+                        smoothnessAsPercentTR = 60,
+                        cornerRadiusBL = fabBottomStart.dp,
+                        smoothnessAsPercentBL = 60,
+                        cornerRadiusBR = fabBottomEnd.dp,
+                        smoothnessAsPercentBR = 60,
+                    )
+                }
+
                 // 4. Aplica la forma y rotación animadas al botón
                 MediumExtendedFloatingActionButton(
                     onClick = if (isLastPage) onFinishClicked else onNextClicked,
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = animatedTopStart.toInt().dp,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusTR = animatedTopEnd.toInt().dp,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusBL = animatedBottomStart.toInt().dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = animatedBottomEnd.toInt().dp,
-                        smoothnessAsPercentBR = 60,
-                    ),
+                    shape = fabShape,
                     elevation = FloatingActionButtonDefaults.elevation(0.dp),
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -2397,16 +2394,7 @@ fun NavBarPreview(isDefault: Boolean) {
                                 .fillMaxWidth()
                                 .padding(16.dp)
                                 .height(80.dp),
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 28.dp,
-                                cornerRadiusTR = 28.dp,
-                                cornerRadiusBL = 28.dp,
-                                cornerRadiusBR = 28.dp,
-                                smoothnessAsPercentTL = 60,
-                                smoothnessAsPercentTR = 60,
-                                smoothnessAsPercentBL = 60,
-                                smoothnessAsPercentBR = 60
-                            ),
+                            shape = ShapeCache.smooth28,
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             tonalElevation = 6.dp
                         ) {
@@ -2429,16 +2417,7 @@ fun NavBarPreview(isDefault: Boolean) {
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             tonalElevation = 6.dp,
                             // Simulated rounded top corners for preview if desired, or simplified
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 28.dp, // Default preview radius
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusTR = 28.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusBL = 0.dp,
-                                smoothnessAsPercentBL = 60,
-                                cornerRadiusBR = 0.dp,
-                                smoothnessAsPercentBR = 60
-                            )
+                            shape = ShapeCache.smoothTop28
                         ) {
                              Row(
                                 modifier = Modifier.fillMaxSize(),

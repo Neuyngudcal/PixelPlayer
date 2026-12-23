@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,17 +40,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
 import com.theveloper.pixelplay.presentation.components.subcomps.LibraryActionRow
-import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistUiState
-import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import kotlinx.coroutines.flow.Flow
 
-@androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlaylistBottomSheet(
@@ -59,8 +54,16 @@ fun PlaylistBottomSheet(
     songs: List<Song>,
     onDismiss: () -> Unit,
     bottomBarHeight: Dp,
-    playerViewModel: PlayerViewModel,
-    playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    hasActiveAiProviderApiKey: Boolean,
+    hasCurrentSong: Boolean,
+    observeSongs: (List<String>) -> Flow<List<Song>>,
+    onCreatePlaylist: (name: String, songIds: List<String>) -> Unit,
+    onAddOrRemoveSongFromPlaylists: (songId: String, playlistIds: List<String>, currentPlaylistId: String?) -> Unit,
+    onAddSongsToPlaylists: (songIds: List<String>, playlistIds: List<String>) -> Unit,
+    onShowAiPlaylistSheet: () -> Unit,
+    onSendToast: (String) -> Unit,
+    onClearMultiSelection: () -> Unit,
+    modifier: Modifier = Modifier,
     currentPlaylistId: String? = null,
     isContainedInCard: Boolean = false
 ) {
@@ -83,19 +86,18 @@ fun PlaylistBottomSheet(
         if (searchQuery.isBlank()) playlistUiState.playlists
         else playlistUiState.playlists.filter { it.name.contains(searchQuery, true) }
     }
-    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
 
-    val selectedPlaylists = remember {
+    val selectedPlaylists = remember(songs) {
         mutableStateMapOf<String, Boolean>().apply {
             if (songs.size == 1) {
                 // Single song: pre-select playlists containing it
                 val songId = songs.first().id
-                filteredPlaylists.forEach {
+                playlistUiState.playlists.forEach {
                     put(it.id, it.songIds.contains(songId))
                 }
             } else {
                 // Multiple songs: start empty (additive only)
-                filteredPlaylists.forEach {
+                playlistUiState.playlists.forEach {
                     put(it.id, false)
                 }
             }
@@ -106,6 +108,7 @@ fun PlaylistBottomSheet(
 
     val alpha by animateFloatAsState(
         targetValue = if (isAnyPlaylistSelected) 1f else 0.4f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "fab_alpha"
     )
 
@@ -159,7 +162,7 @@ fun PlaylistBottomSheet(
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) IconButton(onClick = {
                             searchQuery = ""
-                        }) { Icon(Icons.Filled.Clear, null) }
+                        }) { Icon(Icons.Filled.Clear, stringResource(R.string.common_clear_search)) }
                     }
                 )
 
@@ -196,10 +199,10 @@ fun PlaylistBottomSheet(
                     isRefreshing = false,
                     onRefresh = { },
                     bottomBarHeight = bottomBarHeight,
-                    navController = null,
-                    playerViewModel = playerViewModel,
+                    hasCurrentSong = hasCurrentSong,
+                    observeSongs = observeSongs,
                     isAddingToPlaylist = true,
-                    currentSong = songs.firstOrNull() ?: Song.emptySong(), // Fallback safe
+                    currentSong = songs.firstOrNull() ?: Song.emptySong(), // Safe fallback
                     filteredPlaylists = filteredPlaylists,
                     selectedPlaylists = selectedPlaylists
                 )
@@ -209,17 +212,17 @@ fun PlaylistBottomSheet(
                         onDismiss = { showCreatePlaylistDialog = false },
                         onCreate = { name ->
                             // Pass all selected songs to the new playlist
-                            playlistViewModel.createPlaylist(name, songIds = songs.map { it.id })
+                            onCreatePlaylist(name, songs.map { it.id })
                             showCreatePlaylistDialog = false
                             onDismiss() // Close sheet after creation + add
-                            playerViewModel.sendToast(playlistCreatedAndSongsAddedMessage)
+                            onSendToast(playlistCreatedAndSongsAddedMessage)
                         },
                         onGenerateClick = {
                             showCreatePlaylistDialog = false
                             if (hasActiveAiProviderApiKey) {
-                                playerViewModel.showAiPlaylistSheet()
+                                onShowAiPlaylistSheet()
                             } else {
-                                playerViewModel.sendToast(setAiProviderApiKeyFirstMessage)
+                                onSendToast(setAiProviderApiKeyFirstMessage)
                             }
                         }
                     )
@@ -238,24 +241,24 @@ fun PlaylistBottomSheet(
                     if (!isAnyPlaylistSelected) return@MediumExtendedFloatingActionButton
 
                     if (songs.size == 1) {
-                         playlistViewModel.addOrRemoveSongFromPlaylists(
+                        onAddOrRemoveSongFromPlaylists(
                             songs.first().id,
                             selectedPlaylists.filter { it.value }.keys.toList(),
                             currentPlaylistId
                         )
                     } else {
-                         // Batch add
-                         val selectedPlaylistIds = selectedPlaylists.filter { it.value }.keys.toList()
-                         if (selectedPlaylistIds.isNotEmpty()) {
-                             playlistViewModel.addSongsToPlaylists(
-                                 songs.map { it.id },
-                                 selectedPlaylistIds
-                             )
-                         }
+                        // Batch add
+                        val selectedPlaylistIds = selectedPlaylists.filter { it.value }.keys.toList()
+                        if (selectedPlaylistIds.isNotEmpty()) {
+                            onAddSongsToPlaylists(
+                                songs.map { it.id },
+                                selectedPlaylistIds
+                            )
+                        }
                     }
                     onDismiss()
-                    playerViewModel.sendToast(if (songs.size > 1) songAddedToPlaylistsMessage else commonSavedMessage)
-                    playerViewModel.multiSelectionStateHolder.clearSelection()
+                    onSendToast(if (songs.size > 1) songAddedToPlaylistsMessage else commonSavedMessage)
+                    onClearMultiSelection()
                 },
                 icon = { Icon(Icons.Rounded.Save, saveActionText) },
                 text = { Text(if (songs.size > 1) stringResource(R.string.common_add) else saveActionText) },
@@ -266,6 +269,7 @@ fun PlaylistBottomSheet(
     if (isContainedInCard) {
         PlayerCardOverlaySheet(
             onDismissRequest = onDismiss,
+            modifier = modifier,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             maxHeightFraction = 0.92f
         ) {
@@ -280,8 +284,9 @@ fun PlaylistBottomSheet(
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            modifier = modifier,
             sheetState = sheetState,
-            contentWindowInsets = { BottomSheetDefaults.modalWindowInsets } // Manejo de insets como el teclado
+            contentWindowInsets = { BottomSheetDefaults.modalWindowInsets } // Inset handling such as keyboard
         ) {
             sheetBody()
         }

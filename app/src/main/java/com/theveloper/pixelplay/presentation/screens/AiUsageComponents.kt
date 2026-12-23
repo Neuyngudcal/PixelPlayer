@@ -52,8 +52,8 @@ fun AiUsageDateHeader(date: String) {
 fun AiUsageLogItem(
     usage: AiUsageEntity
 ) {
-    val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
-    val timeStr = timeFormat.format(Date(usage.timestamp))
+    val timeFormat = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+    val timeStr = remember(usage.timestamp, timeFormat) { timeFormat.format(Date(usage.timestamp)) }
 
     Surface(
         modifier = Modifier

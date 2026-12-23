@@ -64,8 +64,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,19 +83,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.model.Artist
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
 import com.theveloper.pixelplay.presentation.components.subcomps.AutoSizingTextToFill
+import com.theveloper.pixelplay.presentation.model.SongLocationInfo
+import com.theveloper.pixelplay.presentation.model.ToneActionResult
+import com.theveloper.pixelplay.presentation.model.ToneTarget
+import com.theveloper.pixelplay.utils.AudioMeta
 import com.theveloper.pixelplay.utils.formatDuration
 import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.core.net.toUri
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.theveloper.pixelplay.data.media.CoverArtUpdate
 import com.theveloper.pixelplay.ui.theme.MontserratFamily
-import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
-import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel.ToneTarget
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
 
 import androidx.compose.ui.graphics.TransformOrigin
@@ -114,10 +117,18 @@ import androidx.compose.animation.core.animateFloatAsState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-@Suppress("UNUSED_PARAMETER")
 fun SongInfoBottomSheet(
     song: Song,
     isFavorite: Boolean,
+    audioMeta: AudioMeta?,
+    resolvedArtists: List<Artist>,
+    songLocationInfo: SongLocationInfo,
+    isSongEditable: Boolean,
+    hasSystemWritePermission: () -> Boolean,
+    systemWriteSettingsIntent: () -> Intent,
+    onLoadAudioMeta: (Song) -> Unit,
+    onLoadArtistsForSong: (Song) -> Unit,
+    onSetSongAsTone: (Song, ToneTarget, (ToneActionResult) -> Unit) -> Unit,
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit,
     onPlaySong: () -> Unit,
@@ -127,7 +138,6 @@ fun SongInfoBottomSheet(
     onDeleteFromDevice: (activity: Activity, song: Song, onResult: (Boolean) -> Unit) -> Unit,
     onNavigateToAlbum: () -> Unit,
     onNavigateToArtist: () -> Unit,
-    onNavigateToArtistById: (Long) -> Unit = { onNavigateToArtist() },
     onNavigateToGenre: () -> Unit,
     onEditSong: (
         title: String,
@@ -144,7 +154,8 @@ fun SongInfoBottomSheet(
         coverArtUpdate: CoverArtUpdate?
     ) -> Unit,
     removeFromListTrigger: () -> Unit,
-    songInfoViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier,
+    onNavigateToArtistById: (Long) -> Unit = { onNavigateToArtist() },
     isContainedInCard: Boolean = false
 ) {
     val context = LocalContext.current
@@ -158,8 +169,6 @@ fun SongInfoBottomSheet(
     var toneConfirmationTarget by remember { mutableStateOf<ToneTarget?>(null) }
     var pendingTonePermissionSong by remember { mutableStateOf<Song?>(null) }
     var pendingTonePermissionTarget by remember { mutableStateOf<ToneTarget?>(null) }
-    val audioMeta by songInfoViewModel.audioMeta.collectAsStateWithLifecycle()
-    val resolvedArtists by songInfoViewModel.resolvedArtists.collectAsStateWithLifecycle()
 
     val ringtonePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -171,12 +180,12 @@ fun SongInfoBottomSheet(
         if (pendingSong == null || pendingTarget == null) {
             return@rememberLauncherForActivityResult
         }
-        if (songInfoViewModel.hasSystemWritePermission()) {
-            songInfoViewModel.setSongAsTone(pendingSong, pendingTarget) { result ->
+        if (hasSystemWritePermission()) {
+            onSetSongAsTone(pendingSong, pendingTarget) { result ->
                 val message = when (result) {
-                    is SongInfoBottomSheetViewModel.ToneActionResult.Success -> result.message
-                    is SongInfoBottomSheetViewModel.ToneActionResult.Error -> result.message
-                    is SongInfoBottomSheetViewModel.ToneActionResult.NeedsSystemWritePermission -> result.message
+                    is ToneActionResult.Success -> result.message
+                    is ToneActionResult.Error -> result.message
+                    is ToneActionResult.NeedsSystemWritePermission -> result.message
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             }
@@ -194,7 +203,7 @@ fun SongInfoBottomSheet(
         pendingTonePermissionTarget = target
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         try {
-            ringtonePermissionLauncher.launch(songInfoViewModel.createSystemWriteSettingsIntent())
+            ringtonePermissionLauncher.launch(systemWriteSettingsIntent())
         } catch (_: ActivityNotFoundException) {
             try {
                 ringtonePermissionLauncher.launch(Intent(Settings.ACTION_SETTINGS))
@@ -213,50 +222,30 @@ fun SongInfoBottomSheet(
     fun handleToneResult(
         songToSet: Song,
         target: ToneTarget,
-        result: SongInfoBottomSheetViewModel.ToneActionResult
+        result: ToneActionResult
     ) {
         when (result) {
-            is SongInfoBottomSheetViewModel.ToneActionResult.Success -> {
+            is ToneActionResult.Success -> {
                 Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
             }
-            is SongInfoBottomSheetViewModel.ToneActionResult.Error -> {
+            is ToneActionResult.Error -> {
                 Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
             }
-            is SongInfoBottomSheetViewModel.ToneActionResult.NeedsSystemWritePermission -> {
+            is ToneActionResult.NeedsSystemWritePermission -> {
                 requestToneSystemWritePermission(songToSet, target, result.message)
             }
         }
     }
 
     fun setCurrentSongAsTone(target: ToneTarget) {
-        songInfoViewModel.setSongAsTone(song, target) { result ->
+        onSetSongAsTone(song, target) { result ->
             handleToneResult(song, target, result)
         }
     }
 
     val evenCornerRadiusElems = 26.dp
-
-    val listItemShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 20.dp, smoothnessAsPercentBR = 60, cornerRadiusBR = 20.dp,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = 20.dp, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 20.dp, smoothnessAsPercentTR = 60
-        )
-    }
-    val albumArtShape = remember(evenCornerRadiusElems) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = evenCornerRadiusElems, smoothnessAsPercentBR = 60, cornerRadiusBR = evenCornerRadiusElems,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = evenCornerRadiusElems, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = evenCornerRadiusElems, smoothnessAsPercentTR = 60
-        )
-    }
-    val playButtonShape = remember(evenCornerRadiusElems) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = evenCornerRadiusElems, smoothnessAsPercentBR = 60, cornerRadiusBR = evenCornerRadiusElems,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = evenCornerRadiusElems, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = evenCornerRadiusElems, smoothnessAsPercentTR = 60
-        )
-    }
+    val albumArtShape = ShapeCache.smooth26
+    val playButtonShape = ShapeCache.smooth26
 
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -285,13 +274,12 @@ fun SongInfoBottomSheet(
         }
         parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
-    val songLocationInfo = remember(song.path, song.contentUriString) {
-        songInfoViewModel.getSongLocationInfo(song)
-    }
 
+    val currentOnLoadAudioMeta by rememberUpdatedState(onLoadAudioMeta)
+    val currentOnLoadArtistsForSong by rememberUpdatedState(onLoadArtistsForSong)
     LaunchedEffect(song.id) {
-        songInfoViewModel.loadAudioMeta(song)
-        songInfoViewModel.loadArtistsForSong(song)
+        currentOnLoadAudioMeta(song)
+        currentOnLoadArtistsForSong(song)
     }
 
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
@@ -359,12 +347,12 @@ fun SongInfoBottomSheet(
                                     text = song.title
                                 )
                             }
-                            val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
-                            if (isEditable) {
+                            if (isSongEditable) {
                                 FilledTonalIconButton(
                                     modifier = Modifier
+                                        .padding(vertical = 6.dp)
                                         .fillMaxHeight()
-                                        .padding(vertical = 6.dp),
+                                        .widthIn(min = 48.dp),
                                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -662,6 +650,7 @@ fun SongInfoBottomSheet(
                     onDismiss()
                 }
             },
+            modifier = modifier,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             maxHeightFraction = 0.94f
         ) {
@@ -670,11 +659,12 @@ fun SongInfoBottomSheet(
     } else {
         ModalBottomSheet(
             onDismissRequest = {
-                android.util.Log.d("PixelPlayerDebug", "ModalBottomSheet: onDismissRequest called, showEditSheet=$showEditSheet")
+                timber.log.Timber.tag("PixelPlayerDebug").d("ModalBottomSheet: onDismissRequest called, showEditSheet=%s", showEditSheet)
                 if (!showEditSheet) {
                     onDismiss()
                 }
             },
+            modifier = modifier,
             sheetState = sheetState,
         ) {
             sheetBody()
@@ -778,7 +768,7 @@ private fun ToneTargetPickerDialog(
                 modifier = Modifier.clip(RoundedCornerShape(22.dp)),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                ToneTarget.values().forEach { target ->
+                ToneTarget.entries.forEach { target ->
                     ToneTargetOption(
                         target = target,
                         onClick = { onTargetSelected(target) },
@@ -808,16 +798,7 @@ private fun ToneTargetPickerDialog(
     } else {
         BasicAlertDialog(onDismissRequest = onDismiss) {
             Surface(
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTR = 32.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusBR = 32.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTL = 32.dp,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBL = 32.dp,
-                    smoothnessAsPercentTR = 60,
-                ),
+                shape = ShapeCache.smooth32,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp,
             ) {
@@ -921,16 +902,7 @@ private fun ToneConfirmationDialog(
     } else {
         BasicAlertDialog(onDismissRequest = onDismiss) {
             Surface(
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTR = 32.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusBR = 32.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTL = 32.dp,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBL = 32.dp,
-                    smoothnessAsPercentTR = 60,
-                ),
+                shape = ShapeCache.smooth32,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp,
             ) {
@@ -1097,6 +1069,7 @@ private fun SongInfoSegmentedListItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Row1Actions(
     isFavorite: Boolean,
@@ -1173,22 +1146,26 @@ private fun Row1Actions(
     // Local favorite button animations
     val favoriteButtonCornerRadius by animateDpAsState(
         targetValue = if (isFavorite) evenCornerRadiusElems else 60.dp,
-        animationSpec = tween(durationMillis = 300), label = "FavoriteCornerAnimation"
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "FavoriteCornerAnimation"
     )
     val favoriteButtonContainerColor by animateColorAsState(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        animationSpec = tween(durationMillis = 300), label = "FavoriteContainerColorAnimation"
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "FavoriteContainerColorAnimation"
     )
     val favoriteButtonContentColor by animateColorAsState(
         targetValue = if (isFavorite) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(durationMillis = 300), label = "FavoriteContentColorAnimation"
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "FavoriteContentColorAnimation"
     )
 
     val favoriteButtonShape = remember(favoriteButtonCornerRadius) {
         AbsoluteSmoothCornerShape(
-            cornerRadiusTR = favoriteButtonCornerRadius, smoothnessAsPercentBR = 60, cornerRadiusBR = favoriteButtonCornerRadius,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = favoriteButtonCornerRadius, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = favoriteButtonCornerRadius, smoothnessAsPercentTR = 60
+            cornerRadiusTL = favoriteButtonCornerRadius, smoothnessAsPercentTL = 60,
+            cornerRadiusTR = favoriteButtonCornerRadius, smoothnessAsPercentTR = 60,
+            cornerRadiusBL = favoriteButtonCornerRadius, smoothnessAsPercentBL = 60,
+            cornerRadiusBR = favoriteButtonCornerRadius, smoothnessAsPercentBR = 60
         )
     }
 
@@ -1211,16 +1188,7 @@ private fun Row1Actions(
             shape = playButtonShape,
             interactionSource = playInteractionSource,
             onClick = {
-                if (clickPending) return@FilledTonalButton
-                clickPending = true
-                playVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row1Actions: Play clicked")
-                coroutineScope.launch {
-                    kotlinx.coroutines.delay(180)
-                    playVisualPressed = false
-                    clickPending = false
-                    onPlaySong()
-                }
+                onPlaySong()
             }
         ) {
             Icon(
@@ -1243,16 +1211,7 @@ private fun Row1Actions(
                 .weight(weightFavorite)
                 .fillMaxHeight(),
             onClick = {
-                if (clickPending) return@FilledIconButton
-                clickPending = true
-                favoriteVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row1Actions: Favorite clicked")
-                coroutineScope.launch {
-                    kotlinx.coroutines.delay(180)
-                    favoriteVisualPressed = false
-                    clickPending = false
-                    onToggleFavorite()
-                }
+                onToggleFavorite()
             },
             shape = favoriteButtonShape,
             interactionSource = favoriteInteractionSource,
@@ -1275,16 +1234,7 @@ private fun Row1Actions(
                 .weight(weightShare)
                 .fillMaxHeight(),
             onClick = {
-                if (clickPending) return@FilledTonalIconButton
-                clickPending = true
-                shareVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row1Actions: Share clicked")
-                coroutineScope.launch {
-                    kotlinx.coroutines.delay(180)
-                    shareVisualPressed = false
-                    clickPending = false
-                    onShareClick()
-                }
+                onShareClick()
             },
             shape = CircleShape,
             interactionSource = shareInteractionSource
@@ -1371,7 +1321,7 @@ private fun Row2Actions(
                 if (clickPending) return@FilledTonalButton
                 clickPending = true
                 queueVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row2Actions: AddToQueue clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row2Actions: AddToQueue clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     queueVisualPressed = false
@@ -1409,7 +1359,7 @@ private fun Row2Actions(
                 if (clickPending) return@FilledTonalButton
                 clickPending = true
                 nextVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row2Actions: AddNextToQueue clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row2Actions: AddNextToQueue clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     nextVisualPressed = false
@@ -1507,7 +1457,7 @@ private fun Row3Actions(
                 if (clickPending) return@FilledTonalButton
                 clickPending = true
                 playlistVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row3Actions: AddToPlaylist clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row3Actions: AddToPlaylist clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     playlistVisualPressed = false
@@ -1545,7 +1495,7 @@ private fun Row3Actions(
                 if (clickPending) return@FilledTonalButton
                 clickPending = true
                 deleteVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row3Actions: Delete clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row3Actions: Delete clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     deleteVisualPressed = false
@@ -1666,7 +1616,7 @@ private fun Row4Actions(
                 if (clickPending) return@RingtoneActionButton
                 clickPending = true
                 ringtoneVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row4Actions: Ringtone clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row4Actions: Ringtone clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     ringtoneVisualPressed = false
@@ -1701,7 +1651,7 @@ private fun Row4Actions(
                 if (clickPending) return@FilledTonalButton
                 clickPending = true
                 watchVisualPressed = true
-                android.util.Log.d("PixelPlayerDebug", "Row4Actions: SendToWatch clicked")
+                timber.log.Timber.tag("PixelPlayerDebug").d("Row4Actions: SendToWatch clicked")
                 coroutineScope.launch {
                     kotlinx.coroutines.delay(180)
                     watchVisualPressed = false

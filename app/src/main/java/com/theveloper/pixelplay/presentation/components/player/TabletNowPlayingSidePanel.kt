@@ -10,12 +10,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +43,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +57,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +69,7 @@ import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.QueuePlaylistSongItem
 import com.theveloper.pixelplay.presentation.components.SyncedLyricsList
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
 
@@ -130,9 +136,9 @@ fun TabletNowPlayingSidePanel(
                 ) {
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50.dp))
+                            .clip(ShapeCache.smoothPill)
                             .background(scheme.onPrimaryContainer.copy(alpha = 0.10f))
-                            .padding(4.dp),
+                            .padding(horizontal = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -162,40 +168,63 @@ fun TabletNowPlayingSidePanel(
                         )
                     }
 
+                    val expandInteraction = remember { MutableInteractionSource() }
+                    val closeInteraction = remember { MutableInteractionSource() }
+                    val actionIndication = remember { ripple(bounded = false, radius = 24.dp) }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(scheme.onPrimaryContainer.copy(alpha = 0.12f))
-                                .clickable { onExpandFullPanel(activePanel) },
+                                .size(48.dp)
+                                .clickable(
+                                    interactionSource = expandInteraction,
+                                    indication = actionIndication,
+                                    role = Role.Button
+                                ) { onExpandFullPanel(activePanel) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.OpenInFull,
-                                contentDescription = stringResource(R.string.player_panel_expand_fullscreen),
-                                tint = scheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.OpenInFull,
+                                    contentDescription = stringResource(R.string.player_panel_expand_fullscreen),
+                                    tint = scheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
 
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(scheme.onPrimaryContainer.copy(alpha = 0.12f))
-                                .clickable { onClosePanel() },
+                                .size(48.dp)
+                                .clickable(
+                                    interactionSource = closeInteraction,
+                                    indication = actionIndication,
+                                    role = Role.Button
+                                ) { onClosePanel() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.player_panel_close),
-                                tint = scheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.player_panel_close),
+                                    tint = scheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -281,25 +310,38 @@ private fun SidePanelTabPill(
         label = "SidePanelTabContent"
     )
 
-    Row(
+    val tabInteraction = remember { MutableInteractionSource() }
+    Box(
         modifier = Modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(containerColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clickable(
+                interactionSource = tabInteraction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        androidx.compose.material3.LocalContentColor.provides(contentColor).let {
-            androidx.compose.runtime.CompositionLocalProvider(it) {
-                leadingIcon()
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = contentColor,
-                    maxLines = 1
-                )
+        Row(
+            modifier = Modifier
+                .height(38.dp)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(containerColor)
+                .indication(tabInteraction, ripple())
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            androidx.compose.material3.LocalContentColor.provides(contentColor).let {
+                androidx.compose.runtime.CompositionLocalProvider(it) {
+                    leadingIcon()
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -618,22 +660,22 @@ fun SideDockedLyricsPreviewCard(
     val emptyLyricsLabel = stringResource(R.string.player_lyrics_empty_title)
     val displayLine = previewLine.ifBlank { emptyLyricsLabel }
     val buttonSize = if (compact) 30.dp else 34.dp
-    val cornerRadius = if (compact) 18.dp else 22.dp
+    val cardShape = if (compact) ShapeCache.smooth18 else ShapeCache.smooth22
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(cardShape)
             .clickable(onClick = onLyricsCardClick),
-        shape = RoundedCornerShape(cornerRadius),
+        shape = cardShape,
         color = scheme.onPrimaryContainer.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, scheme.onPrimaryContainer.copy(alpha = 0.10f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = if (compact) 8.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+                .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -658,40 +700,65 @@ fun SideDockedLyricsPreviewCard(
                     )
                 }
 
+                val queueInteraction = remember { MutableInteractionSource() }
+                val expandInteraction = remember { MutableInteractionSource() }
+                val previewActionIndication = remember { ripple(bounded = false, radius = 24.dp) }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(buttonSize)
-                            .clip(CircleShape)
-                            .background(scheme.onPrimaryContainer.copy(alpha = 0.14f))
-                            .clickable(onClick = onQueueButtonClick),
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = queueInteraction,
+                                indication = previewActionIndication,
+                                role = Role.Button,
+                                onClick = onQueueButtonClick
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_queue_music_24),
-                            contentDescription = stringResource(R.string.player_panel_up_next),
-                            tint = scheme.onPrimaryContainer,
-                            modifier = Modifier.size(if (compact) 15.dp else 17.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(buttonSize)
+                                .clip(CircleShape)
+                                .background(scheme.onPrimaryContainer.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_queue_music_24),
+                                contentDescription = stringResource(R.string.player_panel_up_next),
+                                tint = scheme.onPrimaryContainer,
+                                modifier = Modifier.size(if (compact) 15.dp else 17.dp)
+                            )
+                        }
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(buttonSize)
-                            .clip(CircleShape)
-                            .background(scheme.onPrimaryContainer.copy(alpha = 0.14f))
-                            .clickable(onClick = onExpandLyricsFullClick),
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = expandInteraction,
+                                indication = previewActionIndication,
+                                role = Role.Button,
+                                onClick = onExpandLyricsFullClick
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.player_panel_lyrics),
-                            tint = scheme.onPrimaryContainer,
-                            modifier = Modifier.size(if (compact) 16.dp else 18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(buttonSize)
+                                .clip(CircleShape)
+                                .background(scheme.onPrimaryContainer.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowUp,
+                                contentDescription = stringResource(R.string.player_panel_expand_fullscreen),
+                                tint = scheme.onPrimaryContainer,
+                                modifier = Modifier.size(if (compact) 16.dp else 18.dp)
+                            )
+                        }
                     }
                 }
             }

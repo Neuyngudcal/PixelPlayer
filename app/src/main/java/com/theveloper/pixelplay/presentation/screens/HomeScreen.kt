@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -88,24 +89,30 @@ import com.theveloper.pixelplay.presentation.components.AdaptiveFloatingPane
 import com.theveloper.pixelplay.presentation.components.AlbumArtCollage
 import com.theveloper.pixelplay.presentation.components.DailyMixSection
 import com.theveloper.pixelplay.presentation.components.HomeGradientTopBar
+import com.theveloper.pixelplay.presentation.components.PlaylistBottomSheet
+import com.theveloper.pixelplay.presentation.components.SongInfoBottomSheet
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.widthIn
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.components.RecentlyPlayedSection
 import com.theveloper.pixelplay.presentation.components.RecentlyPlayedSectionMinSongsToShow
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.components.StatsOverviewCard
 import com.theveloper.pixelplay.presentation.components.resolveMainScreenBottomGradientHeight
+import com.theveloper.pixelplay.presentation.components.resolveNavBarOccupiedHeight
 import com.theveloper.pixelplay.presentation.model.collectRecentlyPlayedSongIds
 import com.theveloper.pixelplay.presentation.model.mapRecentlyPlayedSongs
 import com.theveloper.pixelplay.presentation.components.subcomps.PlayingEqIcon
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.SettingsViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.StatsViewModel
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import kotlinx.collections.immutable.persistentListOf
@@ -114,7 +121,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 
 private const val HomeLoadingPlaceholderMinDurationMillis = 1200L
@@ -127,6 +133,8 @@ fun HomeScreen(
     navController: NavController,
     paddingValuesParent: PaddingValues,
     playerViewModel: PlayerViewModel = hiltViewModel(),
+    playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
     val context = LocalContext.current
@@ -231,12 +239,25 @@ fun HomeScreen(
         yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed || isBenchmarkMode
     }
 
-    val yourMixSong: String = "Today's Mix for you"
+    val yourMixSong: String = stringResource(R.string.home_your_mix_subtitle)
+    val yourMixQueueName = stringResource(R.string.home_your_mix_queue_name)
+    val dailyMixQueueName = stringResource(R.string.home_daily_mix_queue_name)
+    val recentlyPlayedQueueName = stringResource(R.string.recently_played_queue_name)
 
-    // 2) Observar sólo el currentSong (o null) para saber si mostrar padding
-    val currentSong by remember(playerViewModel.stablePlayerState) {
-        playerViewModel.stablePlayerState.map { it.currentSong }
+    // 2) Observe sliced currentSongId & isPlaying cleanly
+    val currentSongId by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState
+            .map { it.currentSong?.id }
+            .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
+    val isPlaying by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState
+            .map { it.isPlaying }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+
+    var selectedSongForInfo by remember { mutableStateOf<Song?>(null) }
+    var showPlaylistBottomSheet by remember { mutableStateOf(false) }
 
     // 3) Observe shuffle state for sync
     val isShuffleEnabled by remember(playerViewModel.stablePlayerState) {
@@ -247,7 +268,7 @@ fun HomeScreen(
 
     // Padding inferior si hay canción en reproducción
     val windowInfo = LocalPixelPlayWindowInfo.current
-    val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
+    val bottomPadding = if (currentSongId != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(
         compactMode = navBarCompactMode,
@@ -343,11 +364,11 @@ fun HomeScreen(
                                 isShuffleEnabled = isShuffleEnabled,
                                 onPlayShuffled = {
                                     if (usesFallbackHomeMix) {
-                                        playerViewModel.shuffleAllSongs(queueName = "Your Mix")
+                                        playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
                                     } else {
                                         playerViewModel.playSongsShuffled(
                                             songsToPlay = yourMixSongs,
-                                            queueName = "Your Mix",
+                                            queueName = yourMixQueueName,
                                             startAtZero = true,
                                         )
                                     }
@@ -361,9 +382,9 @@ fun HomeScreen(
                                 pattern = activePattern,
                                 onSongClick = { song ->
                                     if (usesFallbackHomeMix) {
-                                        playerViewModel.showAndPlaySongFromLibrary(song, queueName = "Your Mix")
+                                        playerViewModel.showAndPlaySongFromLibrary(song, queueName = yourMixQueueName)
                                     } else {
-                                        playerViewModel.showAndPlaySong(song, yourMixSongs, "Your Mix")
+                                        playerViewModel.showAndPlaySong(song, yourMixSongs, yourMixQueueName)
                                     }
                                 }
                             )
@@ -376,27 +397,22 @@ fun HomeScreen(
                             if (dailyMixSongs.isNotEmpty()) {
                                 DailyMixSection(
                                     songs = dailyMixSongs,
+                                    currentSongId = currentSongId,
+                                    isPlaying = isPlaying,
+                                    onPlaySong = { song, contextSongs, queueName ->
+                                        playerViewModel.showAndPlaySong(
+                                            song = song,
+                                            contextSongs = contextSongs,
+                                            queueName = queueName,
+                                            isVoluntaryPlay = false
+                                        )
+                                    },
+                                    onMoreOptionsClick = { song ->
+                                        selectedSongForInfo = song
+                                    },
                                     onClickOpen = {
                                         navController.navigateSafely(Screen.DailyMixScreen.route)
-                                    },
-                                    onNavigateToAlbum = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.AlbumDetail.createRoute(song.albumId),
-                                            patternToPop = Screen.AlbumDetail.route
-                                        )
-                                    },
-                                    onNavigateToArtist = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.ArtistDetail.createRoute(song.artistId),
-                                            patternToPop = Screen.ArtistDetail.route
-                                        )
-                                    },
-                                    onNavigateToGenre = { song ->
-                                        song.genre?.takeIf { it.isNotBlank() }?.let {
-                                            navController.navigateSafely(Screen.GenreDetail.createRoute(it))
-                                        }
-                                    },
-                                    playerViewModel = playerViewModel
+                                    }
                                 )
                             }
                             if (homeStatsOverview != null) {
@@ -421,7 +437,7 @@ fun HomeScreen(
                                     playerViewModel.playSongs(
                                         songsToPlay = recentlyPlayedQueue,
                                         startSong = song,
-                                        queueName = "Recently Played"
+                                        queueName = recentlyPlayedQueueName
                                     )
                                 }
                             },
@@ -429,7 +445,7 @@ fun HomeScreen(
                                 navController.navigateSafely(Screen.RecentlyPlayed.route)
                             },
                             themeStateHolder = playerViewModel.themeStateHolder,
-                            currentSongId = currentSong?.id,
+                            currentSongId = currentSongId,
                             contentPadding = PaddingValues(horizontal = spacing.screenHorizontal)
                         )
                     }
@@ -462,11 +478,11 @@ fun HomeScreen(
                             isShuffleEnabled = isShuffleEnabled,
                             onPlayShuffled = {
                                 if (usesFallbackHomeMix) {
-                                    playerViewModel.shuffleAllSongs(queueName = "Your Mix")
+                                    playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
                                 } else {
                                     playerViewModel.playSongsShuffled(
                                         songsToPlay = yourMixSongs,
-                                        queueName = "Your Mix",
+                                        queueName = yourMixQueueName,
                                         startAtZero = true,
                                     )
                                 }
@@ -503,9 +519,9 @@ fun HomeScreen(
                             pattern = activePattern,
                             onSongClick = { song ->
                                 if (usesFallbackHomeMix) {
-                                    playerViewModel.showAndPlaySongFromLibrary(song, queueName = "Your Mix")
+                                    playerViewModel.showAndPlaySongFromLibrary(song, queueName = yourMixQueueName)
                                 } else {
-                                    playerViewModel.showAndPlaySong(song, yourMixSongs, "Your Mix")
+                                    playerViewModel.showAndPlaySong(song, yourMixSongs, yourMixQueueName)
                                 }
                             }
                         )
@@ -520,27 +536,22 @@ fun HomeScreen(
                     ) {
                         DailyMixSection(
                             songs = dailyMixSongs,
+                            currentSongId = currentSongId,
+                            isPlaying = isPlaying,
+                            onPlaySong = { song, contextSongs, queueName ->
+                                playerViewModel.showAndPlaySong(
+                                    song = song,
+                                    contextSongs = contextSongs,
+                                    queueName = queueName,
+                                    isVoluntaryPlay = false
+                                )
+                            },
+                            onMoreOptionsClick = { song ->
+                                selectedSongForInfo = song
+                            },
                             onClickOpen = {
                                 navController.navigateSafely(Screen.DailyMixScreen.route)
-                            },
-                            onNavigateToAlbum = { song ->
-                                navController.navigateSafelyReplacing(
-                                    route = Screen.AlbumDetail.createRoute(song.albumId),
-                                    patternToPop = Screen.AlbumDetail.route
-                                )
-                            },
-                            onNavigateToArtist = { song ->
-                                navController.navigateSafelyReplacing(
-                                    route = Screen.ArtistDetail.createRoute(song.artistId),
-                                    patternToPop = Screen.ArtistDetail.route
-                                )
-                            },
-                            onNavigateToGenre = { song ->
-                                song.genre?.takeIf { it.isNotBlank() }?.let {
-                                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
-                                }
-                            },
-                            playerViewModel = playerViewModel
+                            }
                         )
                     }
                 }
@@ -557,7 +568,7 @@ fun HomeScreen(
                                     playerViewModel.playSongs(
                                         songsToPlay = recentlyPlayedQueue,
                                         startSong = song,
-                                        queueName = "Recently Played"
+                                        queueName = recentlyPlayedQueueName
                                     )
                                 }
                             },
@@ -565,7 +576,7 @@ fun HomeScreen(
                                 navController.navigateSafely(Screen.RecentlyPlayed.route)
                             },
                             themeStateHolder = playerViewModel.themeStateHolder,
-                            currentSongId = currentSong?.id,
+                            currentSongId = currentSongId,
                             contentPadding = PaddingValues(start = 8.dp, end = 24.dp)
                         )
                     }
@@ -671,6 +682,140 @@ fun HomeScreen(
             )
         }
     }
+
+    selectedSongForInfo?.let { staticSong ->
+        val song by remember(playerViewModel, staticSong.id) {
+            playerViewModel.observeSong(staticSong.id).map { it ?: staticSong }
+        }.collectAsStateWithLifecycle(initialValue = staticSong)
+        val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+        val audioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+        val resolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+        val songLocationInfo = remember(
+            song.id,
+            song.contentUriString,
+            song.path,
+            songInfoBottomSheetViewModel
+        ) {
+            songInfoBottomSheetViewModel.getSongLocationInfo(song)
+        }
+        val isSongEditable = remember(
+            song.id,
+            song.contentUriString,
+            song.path,
+            songInfoBottomSheetViewModel
+        ) {
+            songInfoBottomSheetViewModel.isSongEditable(song)
+        }
+
+        SongInfoBottomSheet(
+            song = song,
+            isFavorite = favoriteSongIds.contains(song.id),
+            audioMeta = audioMeta,
+            resolvedArtists = resolvedArtists,
+            songLocationInfo = songLocationInfo,
+            isSongEditable = isSongEditable,
+            hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+            systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+            onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+            onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+            onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
+            onToggleFavorite = { playerViewModel.toggleFavoriteSpecificSong(song) },
+            onDismiss = {
+                showPlaylistBottomSheet = false
+                selectedSongForInfo = null
+            },
+            onPlaySong = {
+                playerViewModel.showAndPlaySong(song, dailyMixSongs, dailyMixQueueName)
+            },
+            onAddToQueue = {
+                playerViewModel.addSongToQueue(song)
+            },
+            onAddNextToQueue = {
+                playerViewModel.addSongNextToQueue(song)
+            },
+            onAddToPlayList = {
+                showPlaylistBottomSheet = true
+            },
+            onDeleteFromDevice = playerViewModel::deleteFromDevice,
+            onNavigateToAlbum = {
+                navController.navigateSafelyReplacing(
+                    route = Screen.AlbumDetail.createRoute(song.albumId),
+                    patternToPop = Screen.AlbumDetail.route
+                )
+                selectedSongForInfo = null
+            },
+            onNavigateToArtist = {
+                navController.navigateSafelyReplacing(
+                    route = Screen.ArtistDetail.createRoute(song.artistId),
+                    patternToPop = Screen.ArtistDetail.route
+                )
+                selectedSongForInfo = null
+            },
+            onNavigateToArtistById = { artistId ->
+                navController.navigateSafelyReplacing(
+                    route = Screen.ArtistDetail.createRoute(artistId),
+                    patternToPop = Screen.ArtistDetail.route
+                )
+                selectedSongForInfo = null
+            },
+            onNavigateToGenre = {
+                song.genre?.takeIf { it.isNotBlank() }?.let {
+                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
+                }
+                selectedSongForInfo = null
+            },
+            onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
+                playerViewModel.editSongMetadata(
+                    song,
+                    newTitle,
+                    newArtist,
+                    newAlbum,
+                    newAlbumArtist,
+                    newComposer,
+                    newGenre,
+                    newLyrics,
+                    newTrackNumber,
+                    newDiscNumber,
+                    replayGainTrackGainDb,
+                    replayGainAlbumGainDb,
+                    coverArtUpdate
+                )
+            },
+            removeFromListTrigger = {
+                playerViewModel.removeFromDailyMix(song.id)
+                selectedSongForInfo = null
+            }
+        )
+
+        if (showPlaylistBottomSheet) {
+            val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+            val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
+            val bottomBarHeightDp = if (windowInfo.useNavigationRail) {
+                0.dp
+            } else {
+                val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
+            }
+
+            PlaylistBottomSheet(
+                playlistUiState = playlistUiState,
+                songs = listOf(song),
+                onDismiss = { showPlaylistBottomSheet = false },
+                bottomBarHeight = bottomBarHeightDp,
+                hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                hasCurrentSong = currentSongId != null,
+                observeSongs = playerViewModel::observeSongs,
+                onCreatePlaylist = { name, songIds ->
+                    playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                },
+                onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                onSendToast = playerViewModel::sendToast,
+                onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -710,16 +855,7 @@ private fun YourMixEmptyPlaceholder(
         ) {
             Surface(
                 modifier = Modifier.size(76.dp),
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 28.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBR = 28.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusBL = 28.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = 28.dp,
-                    smoothnessAsPercentBL = 60,
-                ),
+                shape = ShapeCache.smooth28,
                 color = colors.secondaryContainer,
                 contentColor = colors.onSecondaryContainer
             ) {
@@ -753,16 +889,7 @@ private fun YourMixEmptyPlaceholder(
 
             FilledTonalButton(
                 onClick = onRefresh,
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 22.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBR = 22.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusBL = 22.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = 22.dp,
-                    smoothnessAsPercentBL = 60,
-                )
+                shape = ShapeCache.smooth22
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
@@ -783,62 +910,82 @@ fun YourMixHeader(
     isShuffleEnabled: Boolean = false,
     onPlayShuffled: () -> Unit
 ) {
-    val buttonCorners = 68.dp
     val colors = MaterialTheme.colorScheme
 
-    val titleStyle = rememberYourMixTitleStyle()
-
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(256.dp)
             .padding(16.dp)
     ) {
+        val isCompactWidth = maxWidth < 340.dp
+        val isMediumWidth = maxWidth < 430.dp
+        val titleStyle = rememberYourMixTitleStyle(
+            fontSizeSp = when {
+                isCompactWidth -> 40f
+                isMediumWidth -> 50f
+                else -> 64f
+            },
+            lineHeightSp = when {
+                isCompactWidth -> 42f
+                isMediumWidth -> 50f
+                else -> 62f
+            },
+            variableWidth = when {
+                isCompactWidth -> 125f
+                isMediumWidth -> 138f
+                else -> 152f
+            }
+        )
+
         Column(
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 48.dp, start = 12.dp)
+                .fillMaxWidth()
+                .heightIn(min = if (isCompactWidth) 168.dp else 212.dp)
+                .padding(top = if (isCompactWidth) 20.dp else 36.dp, start = 12.dp, end = 4.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Your Mix Title
+            // Your Mix Title spans the full header width to avoid narrow multi-line clipping.
             Text(
                 text = stringResource(R.string.home_your_mix_title),
                 style = titleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
+                modifier = Modifier.fillMaxWidth()
             )
 
-            // Artist/Song subtitle
-            Text(
-                text = song,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
-        // Play Button - color changes based on shuffle state
-        LargeExtendedFloatingActionButton(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 12.dp),
-            onClick = onPlayShuffled,
-            containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
-            contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = buttonCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = buttonCorners,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusBL = buttonCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = buttonCorners,
-                smoothnessAsPercentBL = 60,
-            )
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.rounded_shuffle_24),
-                contentDescription = stringResource(R.string.common_shuffle_play),
-                modifier = Modifier.size(36.dp)
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Artist/Song subtitle stays clear of the shuffle FAB across locales and font scales.
+                Text(
+                    text = song,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp, bottom = 6.dp)
+                )
+
+                // Play Button - color changes based on shuffle state
+                LargeExtendedFloatingActionButton(
+                    modifier = Modifier.padding(end = 8.dp),
+                    onClick = onPlayShuffled,
+                    containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
+                    contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
+                    shape = ShapeCache.smooth60
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_shuffle_24),
+                        contentDescription = stringResource(R.string.common_shuffle_play),
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -951,15 +1098,19 @@ fun SongListItemFavsWrapper(
 
 @OptIn(ExperimentalTextApi::class)
 @Composable
-private fun rememberYourMixTitleStyle(): TextStyle {
-    return remember {
+private fun rememberYourMixTitleStyle(
+    fontSizeSp: Float = 64f,
+    lineHeightSp: Float = 62f,
+    variableWidth: Float = 152f
+): TextStyle {
+    return remember(fontSizeSp, lineHeightSp, variableWidth) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
                     resId = R.font.gflex_variable,
                     variationSettings = FontVariation.Settings(
                         FontVariation.weight(636),
-                        FontVariation.width(152f),
+                        FontVariation.width(variableWidth),
                         FontVariation.Setting("ROND", 50f),
                         FontVariation.Setting("XTRA", 520f),
                         FontVariation.Setting("YOPQ", 90f),
@@ -968,8 +1119,8 @@ private fun rememberYourMixTitleStyle(): TextStyle {
                 )
             ),
             fontWeight = FontWeight(760),
-            fontSize = 64.sp,
-            lineHeight = 62.sp
+            fontSize = fontSizeSp.sp,
+            lineHeight = lineHeightSp.sp
         )
     }
 }

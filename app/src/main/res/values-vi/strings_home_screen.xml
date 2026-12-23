@@ -100,6 +100,7 @@
 
     <!-- Your Mix -->
     <string name="home_your_mix_title">Tuyển tập\ncủa bạn</string>
+    <string name="home_your_mix_queue_name">Tuyển tập của bạn</string>
     <string name="home_empty_placeholder_title">Chưa có dữ liệu</string>
     <string name="home_empty_placeholder_subtitle">Tuyển tập của bạn sẽ xuất hiện khi PixelPlayer quét được nhạc trên thiết bị.</string>
     <string name="home_empty_placeholder_refresh">Làm mới</string>
@@ -273,4 +274,5 @@
     <string name="song_count_singular">%1$d bài hát</string>
     <string name="song_count_plural">%1$d bài hát</string>
     <string name="stats_week_label">Tuần %1$d</string>
+    <string name="home_your_mix_subtitle">Tuyển tập hôm nay dành cho bạn</string>
 </resources>

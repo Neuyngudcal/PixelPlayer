@@ -261,4 +261,5 @@
     <string name="lyrics_change_source_action">Change source</string>
     <string name="lyrics_manual_search_title">Manual lyrics search</string>
     <string name="lyrics_choose_sources_action">Choose lyrics sources</string>
+    <string name="player_sheet_semantics_description">PixelPlay player sheet %1$s %2$s</string>
 </resources>

@@ -20,6 +20,9 @@ import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.service.wear.PhoneWatchTransferState
 import com.theveloper.pixelplay.data.service.wear.PhoneWatchTransferStateStore
 import com.theveloper.pixelplay.data.service.wear.WearPhoneTransferSender
+import com.theveloper.pixelplay.presentation.model.SongLocationInfo
+import com.theveloper.pixelplay.presentation.model.ToneActionResult
+import com.theveloper.pixelplay.presentation.model.ToneTarget
 import com.theveloper.pixelplay.shared.WearTransferProgress
 import com.theveloper.pixelplay.utils.AudioMeta
 import com.theveloper.pixelplay.utils.AudioMetaUtils
@@ -49,24 +52,6 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val musicDao: MusicDao,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
-
-    data class SongLocationInfo(
-        val label: String,
-        val value: String,
-        val isCloud: Boolean,
-    )
-
-    enum class ToneTarget {
-        Ringtone,
-        Notification,
-        Alarm,
-    }
-
-    sealed interface ToneActionResult {
-        data class Success(val message: String) : ToneActionResult
-        data class NeedsSystemWritePermission(val message: String) : ToneActionResult
-        data class Error(val message: String) : ToneActionResult
-    }
 
     private val _audioMeta = MutableStateFlow<AudioMeta?>(null)
     private val _resolvedArtists = MutableStateFlow<List<Artist>>(emptyList())

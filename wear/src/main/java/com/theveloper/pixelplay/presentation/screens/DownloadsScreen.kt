@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -143,15 +144,19 @@ fun DownloadsScreen(
             selectedTransferForCancelConfirmation = null
         }
     }
-    val transferringStates = activeTransfers.values
-        .filter { it.status == WearTransferProgress.STATUS_TRANSFERRING }
-        .sortedByDescending { it.bytesTransferred }
-    val failedTransfers = activeTransfers.values
-        .filter {
-            it.status == WearTransferProgress.STATUS_FAILED ||
-                it.status == WearTransferProgress.STATUS_CANCELLED
-        }
-        .sortedBy { it.songTitle.lowercase() }
+    val transferringStates = remember(activeTransfers) {
+        activeTransfers.values
+            .filter { it.status == WearTransferProgress.STATUS_TRANSFERRING }
+            .sortedByDescending { it.bytesTransferred }
+    }
+    val failedTransfers = remember(activeTransfers) {
+        activeTransfers.values
+            .filter {
+                it.status == WearTransferProgress.STATUS_FAILED ||
+                    it.status == WearTransferProgress.STATUS_CANCELLED
+            }
+            .sortedBy { it.songTitle.lowercase() }
+    }
     val sectionAccentColor = MaterialTheme.colors.primary
 
     val background = palette.screenBackgroundColor()
@@ -688,26 +693,33 @@ private fun DownloadedSongChip(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 40.dp),
+                .padding(end = 44.dp),
         )
 
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .size(34.dp)
-                .background(
-                    color = palette.surfaceContainerHighColor().copy(alpha = 0.74f),
-                    shape = CircleShape,
-                )
+                .size(48.dp)
+                .clip(CircleShape)
                 .clickable(onClick = onMenuClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.wear_cd_more_options),
-                tint = palette.textPrimary,
-                modifier = Modifier.size(18.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(
+                        color = palette.surfaceContainerHighColor().copy(alpha = 0.74f),
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.wear_cd_more_options),
+                    tint = palette.textPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
@@ -15,6 +17,8 @@ import androidx.core.graphics.ColorUtils
 import androidx.wear.compose.material.Colors
 import androidx.wear.compose.material.MaterialTheme
 import com.theveloper.pixelplay.shared.WearThemePalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class WearPalette(
@@ -76,13 +80,28 @@ fun WearPixelPlayTheme(
     val systemContrast = remember(context) {
         WearColorExtractor.readWearSystemContrast(context)
     }
-    val palette = remember(themePalette, albumArt, seedColorArgb, systemContrast) {
+    val syncPalette = remember(themePalette, seedColorArgb, systemContrast) {
         when {
             themePalette != null -> themePalette.toWearPalette()
             seedColorArgb != null -> WearColorExtractor.buildWearPaletteFromSeed(seedColorArgb, systemContrast)
-            albumArt != null -> WearColorExtractor.buildWearPaletteFromBitmap(albumArt, systemContrast)
             systemContrast != 0.0 -> WearColorExtractor.buildDefaultBrandPalette(systemContrast)
             else -> DefaultWearPalette
+        }
+    }
+    // Quantize album art off the main thread when no precomputed palette or seed is available.
+    val palette by produceState(
+        initialValue = syncPalette,
+        themePalette,
+        seedColorArgb,
+        albumArt,
+        systemContrast,
+    ) {
+        value = if (themePalette == null && seedColorArgb == null && albumArt != null) {
+            withContext(Dispatchers.Default) {
+                WearColorExtractor.buildWearPaletteFromBitmap(albumArt, systemContrast)
+            }
+        } else {
+            syncPalette
         }
     }
     val wearColors = remember(palette) {

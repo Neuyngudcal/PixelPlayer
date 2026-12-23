@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -83,9 +83,9 @@ fun RowScope.CustomNavigationBarItem(
     val iconWidth = 48.dp
     val iconHeight = 24.dp
     val indicatorPadding = 4.dp
-    val indicatorShape = RoundedCornerShape(16.dp)
-    val iconShape = RoundedCornerShape(12.dp)
-    val itemTouchShape = RoundedCornerShape(20.dp)
+    val indicatorShape = ShapeCache.smooth16
+    val iconShape = ShapeCache.smooth12
+    val itemTouchShape = ShapeCache.smooth20
 
     Column(
         modifier = modifier

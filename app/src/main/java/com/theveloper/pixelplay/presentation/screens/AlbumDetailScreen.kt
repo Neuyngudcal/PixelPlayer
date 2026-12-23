@@ -31,11 +31,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -66,17 +67,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -112,6 +112,7 @@ import com.theveloper.pixelplay.presentation.navigation.albumHeroBounds
 import com.theveloper.pixelplay.presentation.viewmodel.AlbumDetailViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.utils.formatSongCount
 import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
 import kotlinx.coroutines.launch
@@ -128,12 +129,14 @@ fun AlbumDetailScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     viewModel: AlbumDetailViewModel = hiltViewModel(),
-    playlistViewModel: PlaylistViewModel = hiltViewModel()
+    playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
+    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
 
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
@@ -190,8 +193,18 @@ fun AlbumDetailScreen(
                     enabled = windowInfo.useNavigationRail,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                        FilledIconButton(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .then(if (!LocalInsideFloatingPane.current) Modifier.statusBarsPadding() else Modifier)
+                                .padding(start = 12.dp, top = 4.dp),
+                            onClick = dropUnlessResumed { navController.popBackStackSafely() },
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        ) {
+                            Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
                     }
                 }
             }
@@ -201,17 +214,25 @@ fun AlbumDetailScreen(
                     enabled = windowInfo.useNavigationRail,
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
                         Text(
                             text = uiState.error!!,
                             color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(16.dp)
                         )
+                        FilledIconButton(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .then(if (!LocalInsideFloatingPane.current) Modifier.statusBarsPadding() else Modifier)
+                                .padding(start = 12.dp, top = 4.dp),
+                            onClick = dropUnlessResumed { navController.popBackStackSafely() },
+                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        ) {
+                            Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                        }
                     }
                 }
             }
@@ -246,7 +267,7 @@ fun AlbumDetailScreen(
                 }
 
                 val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-                val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
+                val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
                     derivedStateOf {
                         1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(
                             0f,
@@ -255,7 +276,7 @@ fun AlbumDetailScreen(
                     }
                 }
 
-                val nestedScrollConnection = remember {
+                val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
                     object : NestedScrollConnection {
                         override fun onPreScroll(
                             available: Offset,
@@ -292,7 +313,7 @@ fun AlbumDetailScreen(
                     }
                 }
 
-                LaunchedEffect(lazyListState.isScrollInProgress) {
+                LaunchedEffect(lazyListState.isScrollInProgress, topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
                     if (!lazyListState.isScrollInProgress) {
                         val shouldExpand =
                             topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
@@ -426,11 +447,14 @@ fun AlbumDetailScreen(
                                 )
                                 .nestedScroll(nestedScrollConnection)
                         ) {
-                            val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-                            val showScrollBar =
-                                LocalShowScrollbar.current &&
-                                    collapseFraction > 0.95f &&
-                                    (lazyListState.canScrollForward || lazyListState.canScrollBackward)
+                            val isScrollbarEnabled = LocalShowScrollbar.current
+                            val showScrollBar by remember(isScrollbarEnabled, collapseFractionState) {
+                                derivedStateOf {
+                                    isScrollbarEnabled &&
+                                        collapseFractionState.value > 0.95f &&
+                                        (lazyListState.canScrollForward || lazyListState.canScrollBackward)
+                                }
+                            }
 
                             albumTrackList(
                                 Modifier
@@ -465,8 +489,8 @@ fun AlbumDetailScreen(
                                     album = album,
                                     songsCount = if (uiState.album != null) songs.size else album.songCount,
                                     isHeroHeader = heroSeedAlbum != null,
-                                    collapseFraction = collapseFraction,
-                                    headerHeight = currentTopBarHeightDp,
+                                    collapseFractionProvider = { collapseFractionState.value },
+                                    headerHeightPxProvider = { topBarHeight.value },
                                     headerImageRequestSize = headerImageRequestSize,
                                     onHeaderArtworkState = { state ->
                                         if (state is AsyncImagePainter.State.Success) {
@@ -485,8 +509,8 @@ fun AlbumDetailScreen(
                                 CollapsingAlbumTopBar(
                                     album = album,
                                     songsCount = songs.size,
-                                    collapseFraction = collapseFraction,
-                                    headerHeight = currentTopBarHeightDp,
+                                    collapseFractionProvider = { collapseFractionState.value },
+                                    headerHeightPxProvider = { topBarHeight.value },
                                     headerImageRequestSize = headerImageRequestSize,
                                     onHeaderArtworkState = { state ->
                                         if (state is AsyncImagePainter.State.Success) {
@@ -514,6 +538,14 @@ fun AlbumDetailScreen(
             }.value ?: false
 
             if (currentSong != null) {
+                val songInfoAudioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+                val songInfoResolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+                val songLocationInfo = remember(currentSong.id, currentSong.path, currentSong.contentUriString) {
+                    songInfoBottomSheetViewModel.getSongLocationInfo(currentSong)
+                }
+                val isSongEditable = remember(currentSong.id, currentSong.path, currentSong.contentUriString) {
+                    songInfoBottomSheetViewModel.isSongEditable(currentSong)
+                }
                 val removeFromListTrigger = remember(uiState.songs) {
                     {
                         viewModel.update(uiState.songs.filterNot { it.id == currentSong.id })
@@ -522,6 +554,15 @@ fun AlbumDetailScreen(
                 SongInfoBottomSheet(
                     song = currentSong,
                     isFavorite = isFavorite,
+                    audioMeta = songInfoAudioMeta,
+                    resolvedArtists = songInfoResolvedArtists,
+                    songLocationInfo = songLocationInfo,
+                    isSongEditable = isSongEditable,
+                    hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                    systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                    onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                    onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                    onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                     onToggleFavorite = {
                         playerViewModel.toggleFavoriteSpecificSong(currentSong)
                     },
@@ -596,7 +637,17 @@ fun AlbumDetailScreen(
                         songs = listOf(currentSong),
                         onDismiss = { showPlaylistBottomSheet = false },
                         bottomBarHeight = bottomBarHeightDp,
-                        playerViewModel = playerViewModel
+                        hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                        hasCurrentSong = stablePlayerState.currentSong != null,
+                        observeSongs = playerViewModel::observeSongs,
+                        onCreatePlaylist = { name, songIds ->
+                            playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                        },
+                        onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                        onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                        onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                        onSendToast = playerViewModel::sendToast,
+                        onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
                     )
                 }
             }
@@ -609,8 +660,8 @@ private fun SharedAlbumTopBarProbe(
     album: Album,
     songsCount: Int,
     isHeroHeader: Boolean = false,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFractionProvider: () -> Float,
+    headerHeightPxProvider: () -> Float,
     headerImageRequestSize: Size,
     onHeaderArtworkState: ((AsyncImagePainter.State) -> Unit)? = null,
     onBackPressed: () -> Unit,
@@ -620,14 +671,12 @@ private fun SharedAlbumTopBarProbe(
     val statusBarColor =
         if (LocalPixelPlayDarkTheme.current) Color.Black.copy(alpha = 0.6f)
         else Color.White.copy(alpha = 0.4f)
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    val expandedContentAlpha = 1f - solidAlpha
-    val headerOverlayBrush = remember(surfaceColor, expandedContentAlpha) {
+    val headerOverlayBrush = remember(surfaceColor) {
         Brush.verticalGradient(
             colors = listOf(
                 Color.Transparent,
-                surfaceColor.copy(alpha = 0.22f * expandedContentAlpha),
-                surfaceColor.copy(alpha = 0.82f * expandedContentAlpha),
+                surfaceColor.copy(alpha = 0.22f),
+                surfaceColor.copy(alpha = 0.82f),
                 surfaceColor
             )
         )
@@ -638,11 +687,26 @@ private fun SharedAlbumTopBarProbe(
     val expandedStatusBarFallback = remember(statusBarColor, surfaceColor) {
         statusBarColor.compositeOver(surfaceColor)
     }
-    val fallbackStatusBarColor = remember(expandedStatusBarFallback, surfaceColor, solidAlpha) {
-        lerpColor(expandedStatusBarFallback, surfaceColor, solidAlpha)
+    val isStatusBarCollapsed by remember(collapseFractionProvider) {
+        derivedStateOf { collapseFractionProvider() >= 0.5f }
     }
-    val titleVerticalBias = lerp(1f, -1f, collapseFraction)
-    val shuffleAlignment = BiasAlignment(horizontalBias = 1f, verticalBias = titleVerticalBias)
+    val isHalfCollapsed by remember(collapseFractionProvider) {
+        derivedStateOf { collapseFractionProvider() >= 0.5f }
+    }
+    val showExpandedArtwork by remember(collapseFractionProvider) {
+        derivedStateOf {
+            val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+            (1f - solidAlpha) > 0.01f
+        }
+    }
+    val fallbackStatusBarColor = if (isStatusBarCollapsed) surfaceColor else expandedStatusBarFallback
+    val shuffleAlignment = remember(collapseFractionProvider) {
+        Alignment { size, space, layoutDirection ->
+            val fraction = collapseFractionProvider().coerceIn(0f, 1f)
+            BiasAlignment(horizontalBias = 1f, verticalBias = lerp(1f, -1f, fraction))
+                .align(size, space, layoutDirection)
+        }
+    }
 
     val insideFloatingPane = LocalInsideFloatingPane.current
     if (!insideFloatingPane) {
@@ -652,7 +716,15 @@ private fun SharedAlbumTopBarProbe(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(headerHeight)
+            .layout { measurable, constraints ->
+                val heightPx = headerHeightPxProvider().roundToInt().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = heightPx, maxHeight = heightPx)
+                )
+                layout(placeable.width, heightPx) {
+                    placeable.placeRelative(0, 0)
+                }
+            }
             .then(
                 if (isHeroHeader) {
                     Modifier.albumHeroBounds(album.id, AlbumHeroRole.DetailHeader)
@@ -662,7 +734,7 @@ private fun SharedAlbumTopBarProbe(
             )
             .clipToBounds()
     ) {
-        if (expandedContentAlpha > 0.01f) {
+        if (showExpandedArtwork) {
             SmartImage(
                 model = album.albumArtUriString,
                 contentDescription = stringResource(R.string.album_cover_for, album.title),
@@ -670,7 +742,6 @@ private fun SharedAlbumTopBarProbe(
                 targetSize = headerImageRequestSize,
                 allowHardware = true,
                 crossfadeDurationMillis = 0,
-                alpha = expandedContentAlpha,
                 // Only the hero header (opened from a Library grid card) has the grid thumbnail in
                 // memory; other entry points keep SmartImage's normal placeholder.
                 placeholderModel = if (isHeroHeader) {
@@ -679,14 +750,34 @@ private fun SharedAlbumTopBarProbe(
                     null
                 },
                 onState = onHeaderArtworkState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                        alpha = 1f - solidAlpha
+                    }
             )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                        alpha = 1f - solidAlpha
+                    }
                     .background(headerOverlayBrush)
             )
         }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                    if (solidAlpha > 0f) {
+                        drawRect(surfaceColor.copy(alpha = solidAlpha))
+                    }
+                }
+        )
 
         Box(
             modifier = Modifier
@@ -699,10 +790,10 @@ private fun SharedAlbumTopBarProbe(
         CollapsibleCommonTopBar(
             title = album.title,
             subtitle = "${album.artist} • ${formatSongCount(songsCount)}",
-            collapseFraction = collapseFraction,
-            headerHeight = headerHeight,
+            collapseFractionProvider = collapseFractionProvider,
+            headerHeightPxProvider = headerHeightPxProvider,
             onBackClick = onBackPressed,
-            containerColor = surfaceColor.copy(alpha = solidAlpha),
+            containerColor = Color.Transparent,
             collapsedTitleStartPadding = 68.dp,
             expandedTitleStartPadding = 24.dp,
             collapsedTitleEndPadding = 24.dp,
@@ -715,7 +806,7 @@ private fun SharedAlbumTopBarProbe(
             ),
             titleScaleRange = 1f to 1f,
             titleFontSizeRange = 30.sp to 18.sp,
-            maxLines = if (collapseFraction < 0.5f) 2 else 1,
+            maxLines = if (isHalfCollapsed) 1 else 2,
             collapsedSubtitleMaxLines = 1,
             expandedSubtitleMaxLines = 2,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -724,20 +815,24 @@ private fun SharedAlbumTopBarProbe(
             syncStatusBarWithContainer = false
         )
 
-        LargeExtendedFloatingActionButton(
-            onClick = onPlayClick,
-            shape = RoundedStarShape(sides = 8, curve = 0.05, rotation = 0f),
-            modifier = Modifier
-                .align(shuffleAlignment)
-                .then(if (!insideFloatingPane) Modifier.statusBarsPadding() else Modifier)
-                .padding(end = 16.dp)
-                .graphicsLayer {
-                    scaleX = expandedContentAlpha
-                    scaleY = expandedContentAlpha
-                    alpha = expandedContentAlpha
-                }
-        ) {
-            Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
+        if (showExpandedArtwork) {
+            LargeExtendedFloatingActionButton(
+                onClick = onPlayClick,
+                shape = RoundedStarShape(sides = 8, curve = 0.05, rotation = 0f),
+                modifier = Modifier
+                    .align(shuffleAlignment)
+                    .then(if (!insideFloatingPane) Modifier.statusBarsPadding() else Modifier)
+                    .padding(end = 16.dp)
+                    .graphicsLayer {
+                        val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                        val expandedAlpha = 1f - solidAlpha
+                        scaleX = expandedAlpha
+                        scaleY = expandedAlpha
+                        alpha = expandedAlpha
+                    }
+            ) {
+                Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
+            }
         }
     }
 }
@@ -747,8 +842,8 @@ private fun SharedAlbumTopBarProbe(
 private fun CollapsingAlbumTopBar(
     album: Album,
     songsCount: Int,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFractionProvider: () -> Float,
+    headerHeightPxProvider: () -> Float,
     headerImageRequestSize: Size,
     onHeaderArtworkState: ((AsyncImagePainter.State) -> Unit)? = null,
     onBackPressed: () -> Unit,
@@ -760,18 +855,13 @@ private fun CollapsingAlbumTopBar(
             alpha = 0.4f
         )
 
-    // Animation Values
-    val fabScale = 1f - collapseFraction
-    val backgroundAlpha = collapseFraction
-    val headerContentAlpha = 1f - (collapseFraction * 2).coerceAtMost(1f)
-    val showExpandedArtwork = headerContentAlpha > 0.01f
-    val headerOverlayBrush = remember(surfaceColor, headerContentAlpha) {
+    val headerOverlayBrush = remember(surfaceColor) {
         Brush.verticalGradient(
             colors = listOf(
                 Color.Transparent,
-                surfaceColor.copy(alpha = 0.30f * headerContentAlpha),
-                surfaceColor.copy(alpha = 0.90f * headerContentAlpha),
-                surfaceColor.copy(alpha = headerContentAlpha)
+                surfaceColor.copy(alpha = 0.30f),
+                surfaceColor.copy(alpha = 0.90f),
+                surfaceColor
             )
         )
     }
@@ -783,40 +873,59 @@ private fun CollapsingAlbumTopBar(
             )
         )
     }
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
     val expandedStatusBarFallback = remember(statusBarColor, surfaceColor) {
         statusBarColor.compositeOver(surfaceColor)
     }
-    val fallbackStatusBarColor = remember(expandedStatusBarFallback, surfaceColor, solidAlpha) {
-        lerpColor(expandedStatusBarFallback, surfaceColor, solidAlpha)
+    val isStatusBarCollapsed by remember(collapseFractionProvider) {
+        derivedStateOf { collapseFractionProvider() >= 0.5f }
     }
-
-    // Title animation
-    val titleScale = lerp(1f, 0.75f, collapseFraction)
-    val titlePaddingStart = lerp(24.dp, 58.dp, collapseFraction)
-    val titleMaxLines = if (collapseFraction < 0.5f) 2 else 1
-    val titleVerticalBias = lerp(1f, -1f, collapseFraction)
-    val animatedTitleAlignment =
-        BiasAlignment(horizontalBias = -1f, verticalBias = titleVerticalBias)
-    val titleContainerHeight = lerp(88.dp, 56.dp, collapseFraction)
-    val yOffsetCorrection = lerp((titleContainerHeight / 2) - 64.dp, 0.dp, collapseFraction)
+    val isHalfCollapsed by remember(collapseFractionProvider) {
+        derivedStateOf { collapseFractionProvider() >= 0.5f }
+    }
+    val showExpandedArtwork by remember(collapseFractionProvider) {
+        derivedStateOf { (1f - (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceAtMost(1f)) > 0.01f }
+    }
+    val showFab by remember(collapseFractionProvider) {
+        derivedStateOf { (1f - collapseFractionProvider().coerceIn(0f, 1f)) > 0.01f }
+    }
+    val fallbackStatusBarColor = if (isStatusBarCollapsed) surfaceColor else expandedStatusBarFallback
+    val titleMaxLines = if (isHalfCollapsed) 1 else 2
+    val animatedTitleAlignment = remember(collapseFractionProvider) {
+        Alignment { size, space, layoutDirection ->
+            val fraction = collapseFractionProvider().coerceIn(0f, 1f)
+            BiasAlignment(horizontalBias = -1f, verticalBias = lerp(1f, -1f, fraction))
+                .align(size, space, layoutDirection)
+        }
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(headerHeight)
+            .layout { measurable, constraints ->
+                val heightPx = headerHeightPxProvider().roundToInt().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = heightPx, maxHeight = heightPx)
+                )
+                layout(placeable.width, heightPx) {
+                    placeable.placeRelative(0, 0)
+                }
+            }
             .clipToBounds()
     ) {
         val insideFloatingPane = LocalInsideFloatingPane.current
-    if (!insideFloatingPane) {
-        PixelPlayStatusBarStyle(color = fallbackStatusBarColor)
-    }
+        if (!insideFloatingPane) {
+            PixelPlayStatusBarStyle(color = fallbackStatusBarColor)
+        }
 
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(headerHeight)
-                .background(surfaceColor.copy(alpha = backgroundAlpha))
+                .fillMaxSize()
+                .drawBehind {
+                    val bgAlpha = collapseFractionProvider().coerceIn(0f, 1f)
+                    if (bgAlpha > 0f) {
+                        drawRect(surfaceColor.copy(alpha = bgAlpha))
+                    }
+                }
         ) {
             if (showExpandedArtwork) {
                 SmartImage(
@@ -826,13 +935,19 @@ private fun CollapsingAlbumTopBar(
                     targetSize = headerImageRequestSize,
                     allowHardware = true,
                     crossfadeDurationMillis = 0,
-                    alpha = headerContentAlpha,
                     onState = onHeaderArtworkState,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = 1f - (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceAtMost(1f)
+                        }
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = 1f - (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceAtMost(1f)
+                        }
                         .background(headerOverlayBrush)
                 )
             }
@@ -857,21 +972,49 @@ private fun CollapsingAlbumTopBar(
                     onClick = onBackPressed,
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {
-                    Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back))
                 }
 
                 Box(
                     modifier = Modifier
                         .align(animatedTitleAlignment)
-                        .height(titleContainerHeight)
                         .fillMaxWidth()
-                        .offset(y = yOffsetCorrection)
+                        .layout { measurable, constraints ->
+                            val fraction = collapseFractionProvider().coerceIn(0f, 1f)
+                            val titleContainerHeight = lerp(88.dp, 56.dp, fraction)
+                            val containerHeightPx = titleContainerHeight.roundToPx().coerceIn(0, constraints.maxHeight)
+                            val placeable = measurable.measure(
+                                constraints.copy(minHeight = containerHeightPx, maxHeight = containerHeightPx)
+                            )
+                            val yOffsetCorrectionPx = lerp(
+                                (titleContainerHeight / 2) - 64.dp,
+                                0.dp,
+                                fraction
+                            ).roundToPx()
+                            layout(placeable.width, containerHeightPx) {
+                                placeable.placeRelative(0, yOffsetCorrectionPx)
+                            }
+                        }
                 ) {
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = titlePaddingStart, end = 120.dp)
+                            .layout { measurable, constraints ->
+                                val fraction = collapseFractionProvider().coerceIn(0f, 1f)
+                                val startPadPx = lerp(24.dp, 58.dp, fraction).roundToPx()
+                                val endPadPx = 120.dp.roundToPx()
+                                val maxW = (constraints.maxWidth - startPadPx - endPadPx).coerceAtLeast(0)
+                                val placeable = measurable.measure(
+                                    constraints.copy(minWidth = 0, maxWidth = maxW)
+                                )
+                                val totalWidth = (placeable.width + startPadPx + endPadPx)
+                                    .coerceIn(constraints.minWidth, constraints.maxWidth)
+                                layout(totalWidth, placeable.height) {
+                                    placeable.placeRelative(startPadPx, 0)
+                                }
+                            }
                             .graphicsLayer {
+                                val titleScale = lerp(1f, 0.75f, collapseFractionProvider().coerceIn(0f, 1f))
                                 scaleX = titleScale
                                 scaleY = titleScale
                             },
@@ -902,19 +1045,22 @@ private fun CollapsingAlbumTopBar(
                     }
                 }
 
-                LargeExtendedFloatingActionButton(
-                    onClick = onPlayClick,
-                    shape = RoundedStarShape(sides = 8, curve = 0.05, rotation = 0f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                        .graphicsLayer {
-                            scaleX = fabScale
-                            scaleY = fabScale
-                            alpha = fabScale
-                        }
-                ) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
+                if (showFab) {
+                    LargeExtendedFloatingActionButton(
+                        onClick = onPlayClick,
+                        shape = RoundedStarShape(sides = 8, curve = 0.05, rotation = 0f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
+                            .graphicsLayer {
+                                val fabScale = 1f - collapseFractionProvider().coerceIn(0f, 1f)
+                                scaleX = fabScale
+                                scaleY = fabScale
+                                alpha = fabScale
+                            }
+                    ) {
+                        Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
+                    }
                 }
             }
         }

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -40,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,12 +53,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.size.Size
+import kotlinx.coroutines.flow.StateFlow
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.preferences.sanitizeNavBarCornerRadius
 import com.theveloper.pixelplay.presentation.components.OptimizedAlbumArt
 import com.theveloper.pixelplay.presentation.components.WavySliderExpressive
 import com.theveloper.pixelplay.presentation.components.player.AnimatedPlaybackControls
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.formatDuration
 import kotlin.math.roundToLong
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -71,8 +73,6 @@ fun ExternalPlayerOverlay(
     onOpenFullPlayer: () -> Unit
 ) {
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val playbackPosition by playerViewModel.currentPlaybackPosition.collectAsStateWithLifecycle()
-    val remotePosition by playerViewModel.remotePosition.collectAsStateWithLifecycle()
     val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
     val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
     val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
@@ -84,17 +84,39 @@ fun ExternalPlayerOverlay(
     val controlSpatialSpec = remember { motionScheme.fastSpatialSpec<Float>() }
 
     val sheetShape = remember(navBarCornerRadius) {
-        val radiusDp = navBarCornerRadius.dp
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = radiusDp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = radiusDp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBL = radiusDp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = radiusDp,
-            smoothnessAsPercentBL = 60
-        )
+        when (navBarCornerRadius) {
+            4 -> ShapeCache.smooth4
+            6 -> ShapeCache.smooth6
+            8 -> ShapeCache.smooth8
+            10 -> ShapeCache.smooth10
+            12 -> ShapeCache.smooth12
+            14 -> ShapeCache.smooth14
+            16 -> ShapeCache.smooth16
+            18 -> ShapeCache.smooth18
+            20 -> ShapeCache.smooth20
+            22 -> ShapeCache.smooth22
+            24 -> ShapeCache.smooth24
+            26 -> ShapeCache.smooth26
+            28 -> ShapeCache.smooth28
+            30 -> ShapeCache.smooth30
+            32 -> ShapeCache.smooth32
+            36 -> ShapeCache.smooth36
+            50 -> ShapeCache.smoothPill
+            60 -> ShapeCache.smooth60
+            else -> {
+                val radiusDp = navBarCornerRadius.dp
+                AbsoluteSmoothCornerShape(
+                    cornerRadiusTL = radiusDp,
+                    smoothnessAsPercentTL = 60,
+                    cornerRadiusTR = radiusDp,
+                    smoothnessAsPercentTR = 60,
+                    cornerRadiusBL = radiusDp,
+                    smoothnessAsPercentBL = 60,
+                    cornerRadiusBR = radiusDp,
+                    smoothnessAsPercentBR = 60
+                )
+            }
+        }
     }
 
     LaunchedEffect(currentSong) {
@@ -159,23 +181,16 @@ fun ExternalPlayerOverlay(
                     }
                 } else {
                     val totalDuration = stablePlayerState.totalDuration.coerceAtLeast(0L)
-                    val rawPosition = if (isRemotePlaybackActive) remotePosition else playbackPosition
-                    val position = rawPosition.coerceIn(0L, totalDuration)
-                    val progressFraction = if (totalDuration > 0) position.toFloat() / totalDuration else 0f
                     val colorScheme = MaterialTheme.colorScheme
                     val skipContainer = colorScheme.secondaryFixedDim
                     val skipContent = colorScheme.onSecondaryFixed
                     val playPauseContainer = colorScheme.tertiaryFixedDim
                     val playPauseContent = colorScheme.onTertiaryFixed
                     val progressColor = colorScheme.primary
-
-                    var sliderPosition by remember(currentSong.id) { mutableStateOf(progressFraction) }
-                    var isUserScrubbing by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(progressFraction) {
-                        if (!isUserScrubbing) {
-                            sliderPosition = progressFraction
-                        }
+                    val activePositionFlow = if (isRemotePlaybackActive) {
+                        playerViewModel.remotePosition
+                    } else {
+                        playerViewModel.currentPlaybackPosition
                     }
 
                     Column(
@@ -206,7 +221,7 @@ fun ExternalPlayerOverlay(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = ShapeCache.smooth18,
                                 tonalElevation = 4.dp
                             ) {
                                 OptimizedAlbumArt(
@@ -214,7 +229,7 @@ fun ExternalPlayerOverlay(
                                     title = currentSong.title,
                                     modifier = Modifier
                                         .size(96.dp)
-                                        .clip(RoundedCornerShape(18.dp)),
+                                        .clip(ShapeCache.smooth18),
                                     targetSize = Size(192, 192)
                                 )
                             }
@@ -252,45 +267,14 @@ fun ExternalPlayerOverlay(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        WavySliderExpressive(
-                            value = { sliderPosition },
-                            enabled = totalDuration > 0,
-                            onValueChange = { newValue ->
-                                isUserScrubbing = true
-                                sliderPosition = newValue.coerceIn(0f, 1f)
-                            },
-                            onValueCommit = { finalValue ->
-                                val finalFraction = finalValue.coerceIn(0f, 1f)
-                                sliderPosition = finalFraction
-                                val targetPosition = (finalFraction * totalDuration).roundToLong()
-                                playerViewModel.seekTo(targetPosition)
-                                isUserScrubbing = false
-                            },
-                            activeTrackColor = progressColor,
-                            inactiveTrackColor = progressColor.copy(alpha = 0.2f),
-                            thumbColor = progressColor,
-                            wavelength = 30.dp,
+                        ExternalPlayerProgressSection(
+                            songId = currentSong.id,
+                            positionFlow = activePositionFlow,
+                            totalDuration = totalDuration,
                             isPlaying = stablePlayerState.isPlaying,
-                            semanticsLabel = "Playback position"
+                            progressColor = progressColor,
+                            onSeek = playerViewModel::seekTo
                         )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = formatDuration(position),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = formatDuration(totalDuration),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
 
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -319,16 +303,7 @@ fun ExternalPlayerOverlay(
                         FilledTonalButton(
                             onClick = onOpenFullPlayer,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTR = 16.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusBL = 16.dp,
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusTL = 16.dp,
-                                smoothnessAsPercentBL = 60,
-                                cornerRadiusBR = 16.dp,
-                                smoothnessAsPercentBR = 60
-                            ),
+                            shape = ShapeCache.smooth16,
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = colorScheme.primaryContainer,
                                 contentColor = colorScheme.onPrimaryContainer
@@ -344,5 +319,69 @@ fun ExternalPlayerOverlay(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExternalPlayerProgressSection(
+    songId: String,
+    positionFlow: StateFlow<Long>,
+    totalDuration: Long,
+    isPlaying: Boolean,
+    progressColor: androidx.compose.ui.graphics.Color,
+    onSeek: (Long) -> Unit
+) {
+    // Collect high-frequency playback position here so only the seek bar and timestamps recompose.
+    val rawPosition by positionFlow.collectAsStateWithLifecycle()
+    val position = rawPosition.coerceIn(0L, totalDuration)
+    val progressFraction = if (totalDuration > 0L) position.toFloat() / totalDuration else 0f
+
+    var sliderPosition by remember(songId) { mutableFloatStateOf(progressFraction) }
+    var isUserScrubbing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(progressFraction) {
+        if (!isUserScrubbing) {
+            sliderPosition = progressFraction
+        }
+    }
+
+    WavySliderExpressive(
+        value = { sliderPosition },
+        enabled = totalDuration > 0L,
+        onValueChange = { newValue ->
+            isUserScrubbing = true
+            sliderPosition = newValue.coerceIn(0f, 1f)
+        },
+        onValueCommit = { finalValue ->
+            val finalFraction = finalValue.coerceIn(0f, 1f)
+            sliderPosition = finalFraction
+            val targetPosition = (finalFraction * totalDuration).roundToLong()
+            onSeek(targetPosition)
+            isUserScrubbing = false
+        },
+        activeTrackColor = progressColor,
+        inactiveTrackColor = progressColor.copy(alpha = 0.2f),
+        thumbColor = progressColor,
+        wavelength = 30.dp,
+        isPlaying = isPlaying,
+        semanticsLabel = stringResource(R.string.player_cd_playback_position)
+    )
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = formatDuration(position),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = formatDuration(totalDuration),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

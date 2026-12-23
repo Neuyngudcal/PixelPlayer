@@ -216,7 +216,7 @@
     <string name="player_mode_expand_fullscreen">Mở rộng toàn màn hình</string>
     <string name="player_mode_dock_corner">Thu vào thẻ bên cạnh</string>
     <string name="player_panel_lyrics">Lời bài hát</string>
-    <string name="player_panel_up_next">Tiếp theo</string>
+    <string name="player_panel_up_next">Sắp phát</string>
     <string name="player_panel_expand_fullscreen">Mở chế độ đầy đủ</string>
     <string name="player_panel_close">Đóng bảng</string>
     <string name="player_lyrics_empty_title">Chưa có lời bài hát</string>
@@ -258,4 +258,5 @@
     <string name="lyrics_change_source_action">Đổi nguồn</string>
     <string name="lyrics_manual_search_title">Tìm lời bài hát thủ công</string>
     <string name="lyrics_choose_sources_action">Chọn nguồn lời bài hát</string>
+    <string name="player_sheet_semantics_description">Trang phát nhạc PixelPlay %1$s %2$s</string>
 </resources>

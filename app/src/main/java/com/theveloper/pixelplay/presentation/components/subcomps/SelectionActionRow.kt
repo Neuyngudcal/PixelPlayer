@@ -11,44 +11,46 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 private val buttonHeight = 44.dp
-private val segmentedOuterCornerRadius = 26.dp
-private val segmentedInnerCornerRadius = 8.dp
 private val segmentGap = 3.dp
 private val optionsGap = 4.dp
 
@@ -65,44 +67,18 @@ fun SelectionActionRow(
     onOptionsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val leftSegmentShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = segmentedOuterCornerRadius,
-        cornerRadiusBL = segmentedOuterCornerRadius,
-        cornerRadiusTR = segmentedInnerCornerRadius,
-        cornerRadiusBR = segmentedInnerCornerRadius,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBR = 60
-    )
-    
-    val rightSegmentShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = segmentedInnerCornerRadius,
-        cornerRadiusBL = segmentedInnerCornerRadius,
-        cornerRadiusTR = segmentedOuterCornerRadius,
-        cornerRadiusBR = segmentedOuterCornerRadius,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBR = 60
-    )
-    
-    val optionsShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = segmentedOuterCornerRadius,
-        cornerRadiusBL = segmentedOuterCornerRadius,
-        cornerRadiusTR = segmentedOuterCornerRadius,
-        cornerRadiusBR = segmentedOuterCornerRadius,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBR = 60
-    )
-    
+    val leftSegmentShape = ShapeCache.smoothStart26End8
+    val rightSegmentShape = ShapeCache.smoothStart8End26
+    val optionsShape = ShapeCache.smooth26
+    val selectAllInteraction = remember { MutableInteractionSource() }
+    val deselectInteraction = remember { MutableInteractionSource() }
+    val optionsInteraction = remember { MutableInteractionSource() }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Segmented buttons: Select All + Deselect
@@ -111,74 +87,118 @@ fun SelectionActionRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Select All button (left segment)
-            FilledTonalButton(
-                onClick = onSelectAll,
-                shape = leftSegmentShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.height(buttonHeight)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        interactionSource = selectAllInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onSelectAll
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.SelectAll,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.library_selection_all),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = GoogleSansRounded
-                )
+                Surface(
+                    shape = leftSegmentShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .height(buttonHeight)
+                        .clip(leftSegmentShape)
+                        .indication(selectAllInteraction, ripple())
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SelectAll,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.library_selection_all),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = GoogleSansRounded
+                        )
+                    }
+                }
             }
-            
+
             // Deselect button (right segment) - using secondary colors
-            FilledTonalButton(
-                onClick = onDeselect,
-                shape = rightSegmentShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.height(buttonHeight)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        interactionSource = deselectInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onDeselect
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Deselect,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.library_selection_deselect),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = GoogleSansRounded
-                )
+                Surface(
+                    shape = rightSegmentShape,
+                    color = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    modifier = Modifier
+                        .height(buttonHeight)
+                        .clip(rightSegmentShape)
+                        .indication(deselectInteraction, ripple())
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Deselect,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.library_selection_deselect),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = GoogleSansRounded
+                        )
+                    }
+                }
             }
         }
-        
-        //Spacer(modifier = Modifier.width(optionsGap))
-        
+
         // Options button
-        FilledTonalButton(
-            onClick = onOptionsClick,
-            shape = optionsShape,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            contentPadding = PaddingValues(horizontal = 2.dp),
-            modifier = Modifier.height(buttonHeight).width(36.dp)
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clickable(
+                    interactionSource = optionsInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onOptionsClick
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.library_selection_more_options),
-                modifier = Modifier.size(20.dp)
-            )
+            Surface(
+                shape = optionsShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .height(buttonHeight)
+                    .width(36.dp)
+                    .clip(optionsShape)
+                    .indication(optionsInteraction, ripple())
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.library_selection_more_options),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -191,16 +211,7 @@ fun SelectionCountPill(
     selectedCount: Int,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 20.dp,
-        cornerRadiusBL = 20.dp,
-        cornerRadiusTR = 20.dp,
-        cornerRadiusBR = 20.dp,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBR = 60
-    )
+    val pillShape = ShapeCache.smooth20
     
     AnimatedVisibility(
         visible = selectedCount > 0,

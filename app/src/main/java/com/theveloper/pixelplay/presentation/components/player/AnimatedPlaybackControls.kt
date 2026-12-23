@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -196,14 +197,23 @@ fun AnimatedPlaybackControls(
                         .fillMaxSize()
                         .graphicsLayer {
                             val quantizedHalfDp = (playCornerState.value.value.coerceAtLeast(0f) * 2f).roundToInt()
-                            shape = playShapeCache.getOrPut(quantizedHalfDp) {
-                                val r = (quantizedHalfDp / 2f).dp
-                                AbsoluteSmoothCornerShape(
-                                    cornerRadiusTL = r, smoothnessAsPercentTL = 60,
-                                    cornerRadiusTR = r, smoothnessAsPercentTR = 60,
-                                    cornerRadiusBL = r, smoothnessAsPercentBL = 60,
-                                    cornerRadiusBR = r, smoothnessAsPercentBR = 60
-                                )
+                            shape = when (quantizedHalfDp) {
+                                120 -> ShapeCache.smooth60
+                                100 -> ShapeCache.smoothPill
+                                64 -> ShapeCache.smooth32
+                                52 -> ShapeCache.smooth26
+                                48 -> ShapeCache.smooth24
+                                40 -> ShapeCache.smooth20
+                                36 -> ShapeCache.smooth18
+                                else -> playShapeCache.getOrPut(quantizedHalfDp) {
+                                    val r = (quantizedHalfDp / 2f).dp
+                                    AbsoluteSmoothCornerShape(
+                                        cornerRadiusTL = r, smoothnessAsPercentTL = 60,
+                                        cornerRadiusTR = r, smoothnessAsPercentTR = 60,
+                                        cornerRadiusBL = r, smoothnessAsPercentBL = 60,
+                                        cornerRadiusBR = r, smoothnessAsPercentBR = 60
+                                    )
+                                }
                             }
                             clip = true
                         }

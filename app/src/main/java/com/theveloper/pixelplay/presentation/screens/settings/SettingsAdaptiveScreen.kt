@@ -74,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -300,6 +301,7 @@ fun SettingsAdaptiveScreen(
                         onSearchQueryChange = { searchQuery = it },
                         searchResults = searchResults,
                         isMiniPlayerVisible = isMiniPlayerVisible,
+                        paneBackgroundColor = outerBackgroundColor,
                         onBackClick = onNavigationIconClick,
                         onCategoryClick = { category ->
                             openDestination(SettingsDetailDestination.forCategory(category))
@@ -390,6 +392,7 @@ private fun SettingsListPane(
     onSearchQueryChange: (String) -> Unit,
     searchResults: List<SettingsSearchEntry>,
     isMiniPlayerVisible: Boolean,
+    paneBackgroundColor: Color,
     onBackClick: () -> Unit,
     onCategoryClick: (SettingsCategory) -> Unit,
     onSearchResultClick: (SettingsSearchEntry) -> Unit
@@ -551,6 +554,24 @@ private fun SettingsListPane(
                 }
             }
         }
+
+        // Fade scrolling category rows smoothly beneath the floating search pill.
+        val bottomFadeBrush = remember(paneBackgroundColor) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to Color.Transparent,
+                    0.45f to paneBackgroundColor.copy(alpha = 0.85f),
+                    1.0f to paneBackgroundColor
+                )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(floatingSearchBottomOffset + searchBarHeight + spacing.xxl)
+                .background(brush = bottomFadeBrush)
+        )
 
         // Samsung-style Floating Search Pill pinned cleanly above system insets & MiniPlayer
         FloatingSettingsSearchBar(
@@ -761,7 +782,10 @@ private fun FloatingSettingsSearchBar(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = spacing.lg),
+                .padding(
+                    start = spacing.lg,
+                    end = if (query.isNotEmpty()) spacing.xs else spacing.lg
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -798,7 +822,7 @@ private fun FloatingSettingsSearchBar(
             if (query.isNotEmpty()) {
                 IconButton(
                     onClick = { onQueryChange("") },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,

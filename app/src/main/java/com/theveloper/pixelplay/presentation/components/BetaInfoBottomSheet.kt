@@ -65,7 +65,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.subcomps.SineWaveLine
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,8 +73,6 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val issuesUrl = "https://github.com/theovilardo/PixelPlayer/issues"
     val reportUrl = "https://github.com/theovilardo/PixelPlayer/issues/new/choose"
-
-    val fabCornerRadius = 18.dp
 
     val versionName = remember {
         try {
@@ -136,16 +134,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
             item(key = "welcome") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = fabCornerRadius,
-                        cornerRadiusTL = fabCornerRadius,
-                        cornerRadiusBL = fabCornerRadius,
-                        cornerRadiusBR = fabCornerRadius,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = ShapeCache.smooth18,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Row(
@@ -399,16 +388,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
         }
         ExtendedFloatingActionButton(
             onClick = { launchUrl(context, reportUrl) },
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTR = fabCornerRadius,
-                cornerRadiusTL = fabCornerRadius,
-                cornerRadiusBL = fabCornerRadius,
-                cornerRadiusBR = fabCornerRadius,
-                smoothnessAsPercentTR = 60,
-                smoothnessAsPercentTL = 60,
-                smoothnessAsPercentBL = 60,
-                smoothnessAsPercentBR = 60
-            ),
+            shape = ShapeCache.smooth18,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             icon = {
@@ -492,16 +472,7 @@ private fun GitHubReportCard(
                 FilledTonalButton(
                     onClick = onOpenIssues,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = 14.dp,
-                        cornerRadiusTL = 14.dp,
-                        cornerRadiusBL = 14.dp,
-                        cornerRadiusBR = 14.dp,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = ShapeCache.smooth14,
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
@@ -511,16 +482,7 @@ private fun GitHubReportCard(
                 Button(
                     onClick = onReportIssue,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = 14.dp,
-                        cornerRadiusTL = 14.dp,
-                        cornerRadiusBL = 14.dp,
-                        cornerRadiusBR = 14.dp,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    )
+                    shape = ShapeCache.smooth14
                 ) {
                     Text(text = stringResource(R.string.beta_sheet_report_bug))
                 }
@@ -609,16 +571,7 @@ private fun BetaCardSurface(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 18.dp,
-        cornerRadiusTL = 18.dp,
-        cornerRadiusBL = 18.dp,
-        cornerRadiusBR = 18.dp,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentBR = 60
-    )
+    val shape = ShapeCache.smooth18
 
     if (onClick == null) {
         Surface(

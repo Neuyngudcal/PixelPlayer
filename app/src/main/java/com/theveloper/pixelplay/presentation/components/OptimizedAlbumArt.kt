@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.annotation.ExperimentalCoilApi
 import coil.compose.AsyncImage
@@ -149,7 +150,7 @@ fun OptimizedAlbumArt(
             }
             AsyncImage(
                 model = requestModel,
-                contentDescription = "Album art of $title",
+                contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
                 onSuccess = {
@@ -173,7 +174,7 @@ fun OptimizedAlbumArt(
     // This avoids recompositions on painter.state changes during scroll.
     SubcomposeAsyncImage(
         model = requestModel,
-        contentDescription = "Album art of $title",
+        contentDescription = stringResource(R.string.common_album_art_for_title, title),
         modifier = modifier,
         contentScale = ContentScale.Crop,
         onSuccess = { state ->
@@ -244,7 +245,7 @@ private fun PlaceholderContent(
     ) {
         Image(
             painter = painterResource(R.drawable.ic_music_placeholder),
-            contentDescription = "$title placeholder",
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(96.dp),
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(contentColor),
@@ -263,7 +264,7 @@ private fun renderDirectAlbumArt(
         is ImageVector -> {
             Image(
                 imageVector = model,
-                contentDescription = "Album art of $title",
+                contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 contentScale = ContentScale.Crop,
                 modifier = modifier.fillMaxSize()
             )
@@ -272,7 +273,7 @@ private fun renderDirectAlbumArt(
         is Painter -> {
             Image(
                 painter = model,
-                contentDescription = "Album art of $title",
+                contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 contentScale = ContentScale.Crop,
                 modifier = modifier.fillMaxSize()
             )
@@ -281,7 +282,7 @@ private fun renderDirectAlbumArt(
         is ImageBitmap -> {
             Image(
                 bitmap = model,
-                contentDescription = "Album art of $title",
+                contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 contentScale = ContentScale.Crop,
                 modifier = modifier.fillMaxSize()
             )
@@ -290,7 +291,7 @@ private fun renderDirectAlbumArt(
         is Bitmap -> {
             Image(
                 bitmap = model.asImageBitmap(),
-                contentDescription = "Album art of $title",
+                contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 contentScale = ContentScale.Crop,
                 modifier = modifier.fillMaxSize()
             )

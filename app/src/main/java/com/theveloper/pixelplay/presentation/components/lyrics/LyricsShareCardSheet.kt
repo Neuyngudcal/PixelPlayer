@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -92,6 +91,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -225,7 +225,7 @@ fun LyricsShareCardSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = ShapeCache.smoothTop28,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { WindowInsets(top = 0, bottom = 0) }
     ) {
@@ -303,7 +303,7 @@ fun LyricsShareCardSheet(
                         }
                     },
                     enabled = selectedLines.isNotEmpty() && !isSharing,
-                    shape = RoundedCornerShape(50)
+                    shape = ShapeCache.smoothPill
                 ) {
                     if (isSharing) {
                         CircularProgressIndicator(
@@ -362,7 +362,7 @@ fun LyricsShareCardSheet(
                         selected = selectedTemplate == template,
                         onClick = { selectedTemplate = template },
                         label = { Text(stringResource(template.labelRes)) },
-                        shape = RoundedCornerShape(50)
+                        shape = ShapeCache.smoothPill
                     )
                 }
                 if (hasAnySublines) {
@@ -378,7 +378,7 @@ fun LyricsShareCardSheet(
                                 )
                             },
                             label = { Text(stringResource(R.string.lyrics_share_include_sublines)) },
-                            shape = RoundedCornerShape(50)
+                            shape = ShapeCache.smoothPill
                         )
                     }
                 }
@@ -401,7 +401,7 @@ fun LyricsShareCardSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        shape = ShapeCache.smoothPill,
                         color = if (selectedLineIndices.size >= LYRICS_SHARE_MAX_LINES) {
                             MaterialTheme.colorScheme.tertiaryContainer
                         } else {
@@ -450,7 +450,7 @@ fun LyricsShareCardSheet(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ShapeCache.smooth16,
                         color = rowBg,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -574,8 +574,8 @@ private fun LyricsCardLivePreview(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+            .clip(ShapeCache.smooth22)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), ShapeCache.smooth22)
     ) {
         // Template Background
         when (template) {
@@ -653,9 +653,9 @@ private fun LyricsCardLivePreview(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(ShapeCache.smooth16)
                     .background(innerCardBg)
-                    .border(0.8.dp, innerCardBorder, RoundedCornerShape(16.dp))
+                    .border(0.8.dp, innerCardBorder, ShapeCache.smooth16)
                     .padding(11.dp)
             ) {
                 // Song Header
@@ -663,7 +663,7 @@ private fun LyricsCardLivePreview(
                     Box(
                         modifier = Modifier
                             .size(28.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(ShapeCache.smooth8)
                             .background(fgColor.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -752,7 +752,7 @@ private fun LyricsCardLivePreview(
             // Brand Pill
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(ShapeCache.smoothPill)
                     .background(innerCardBg)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically

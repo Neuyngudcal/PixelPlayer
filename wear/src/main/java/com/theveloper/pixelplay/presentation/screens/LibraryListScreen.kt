@@ -203,7 +203,10 @@ fun LibraryListScreen(
                             )
                         }
                     } else {
-                        items(state.items.size) { index ->
+                        items(
+                            count = state.items.size,
+                            key = { index -> "lib_${state.items[index].id}_$index" },
+                        ) { index ->
                             val item = state.items[index]
                             LibraryItemChip(
                                 item = item,

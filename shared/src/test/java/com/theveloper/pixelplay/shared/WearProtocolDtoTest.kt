@@ -44,6 +44,25 @@ class WearProtocolDtoTest {
         assertThat(decoded.type).isEqualTo(WearLibraryItem.TYPE_SONG)
         assertThat(decoded.subtitle).isEmpty()
         assertThat(decoded.canSaveToWatch).isFalse()
+        assertThat(decoded.isCurrentItem).isFalse()
+    }
+
+    @Test
+    fun wearLibraryItem_roundTripsIsCurrentItemWhenTrue() {
+        val original = WearLibraryItem(
+            id = "42",
+            title = "Current Track",
+            subtitle = "Artist Name",
+            type = WearLibraryItem.TYPE_SONG,
+            canSaveToWatch = true,
+            isCurrentItem = true,
+        )
+
+        val encoded = json.encodeToString(original)
+        val decoded = json.decodeFromString<WearLibraryItem>(encoded)
+
+        assertThat(decoded).isEqualTo(original)
+        assertThat(decoded.isCurrentItem).isTrue()
     }
 
     @Test

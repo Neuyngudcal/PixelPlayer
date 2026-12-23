@@ -88,6 +88,7 @@ import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.viewmodel.MainViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.utils.formatDuration
 import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
 import kotlinx.collections.immutable.ImmutableList
@@ -106,6 +107,7 @@ fun DailyMixScreen(
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel,
     navController: NavController,
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
 ) {
     Trace.beginSection("DailyMixScreen.Composition")
     val dailyMixTitle = stringResource(R.string.daily_mix_title)
@@ -119,9 +121,9 @@ fun DailyMixScreen(
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
+    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
 
     val showAiSheet by playerViewModel.showAiPlaylistSheet.collectAsStateWithLifecycle()
     val isGeneratingAiPlaylist by playerViewModel.isGeneratingAiPlaylist.collectAsStateWithLifecycle()
@@ -180,6 +182,14 @@ fun DailyMixScreen(
 
     if (showSongInfoSheet && selectedSongForInfo != null) {
         val song = selectedSongForInfo!!
+        val songInfoAudioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+        val songInfoResolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+        val songLocationInfo = remember(song.id, song.path, song.contentUriString) {
+            songInfoBottomSheetViewModel.getSongLocationInfo(song)
+        }
+        val isSongEditable = remember(song.id, song.path, song.contentUriString) {
+            songInfoBottomSheetViewModel.isSongEditable(song)
+        }
         val removeFromListTrigger = remember(dailyMixSongs) {
             {
                 playerViewModel.removeFromDailyMix(song.id)
@@ -188,6 +198,15 @@ fun DailyMixScreen(
         SongInfoBottomSheet(
             song = song,
             isFavorite = favoriteSongIds.contains(song.id),
+            audioMeta = songInfoAudioMeta,
+            resolvedArtists = songInfoResolvedArtists,
+            songLocationInfo = songLocationInfo,
+            isSongEditable = isSongEditable,
+            hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+            systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+            onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+            onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+            onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
             onToggleFavorite = { playerViewModel.toggleFavoriteSpecificSong(song) },
             onDismiss = { showSongInfoSheet = false },
             onPlaySong = {
@@ -250,7 +269,17 @@ fun DailyMixScreen(
                 songs = listOf(song),
                 onDismiss = { showPlaylistBottomSheet = false },
                 bottomBarHeight = bottomBarHeightDp,
-                playerViewModel = playerViewModel,
+                hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                hasCurrentSong = currentSongId != null,
+                observeSongs = playerViewModel::observeSongs,
+                onCreatePlaylist = { name, songIds ->
+                    playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                },
+                onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                onSendToast = playerViewModel::sendToast,
+                onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
             )
         }
     }
@@ -293,8 +322,8 @@ fun DailyMixScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(76.dp)
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                            .padding(horizontal = 20.dp, vertical = 8.dp)
+                            .height(76.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
@@ -368,7 +397,7 @@ fun DailyMixScreen(
                         modifier = Modifier
                             .padding(horizontal = 16.dp),
                         song = song,
-                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
+                        isCurrentSong = currentSongId == song.id,
                         isPlaying = currentSongId == song.id && isPlaying,
                         onClick = { playerViewModel.showAndPlaySong(song, dailyMixSongs, dailyMixTitle, isVoluntaryPlay = false) },
                         onMoreOptionsClick = {
@@ -555,12 +584,13 @@ private fun ExpressiveDailyMixHeader(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
                 modifier = Modifier
-                    .padding(start = 6.dp),
+                    .weight(1f)
+                    .padding(start = 6.dp, end = 12.dp),
                 verticalArrangement = Arrangement.Bottom,
                 horizontalAlignment = Alignment.Start
             ) {

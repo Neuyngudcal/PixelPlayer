@@ -153,29 +153,34 @@ fun PlayerCardOverlaySheet(
                             .fillMaxWidth()
                             .pointerInput(dismissDragThresholdPx) {
                                 val velocityTracker = VelocityTracker()
+                                var dragAnimJob: kotlinx.coroutines.Job? = null
                                 detectVerticalDragGestures(
                                     onDragStart = {
                                         velocityTracker.resetTracking()
+                                        dragAnimJob?.cancel()
                                     },
                                     onVerticalDrag = { change, dragAmount ->
                                         change.consume()
                                         velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                        scope.launch {
+                                        dragAnimJob?.cancel()
+                                        dragAnimJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                                             dragOffsetPx.snapTo((dragOffsetPx.value + dragAmount).coerceAtLeast(0f))
                                         }
                                     },
                                     onDragEnd = {
                                         val velocityY = velocityTracker.calculateVelocity().y
+                                        dragAnimJob?.cancel()
                                         if (dragOffsetPx.value > dismissDragThresholdPx || velocityY > 520f) {
                                             dismissSheet()
                                         } else {
-                                            scope.launch {
+                                            dragAnimJob = scope.launch {
                                                 dragOffsetPx.animateTo(0f, animationSpec = fastSpatialSpec)
                                             }
                                         }
                                     },
                                     onDragCancel = {
-                                        scope.launch {
+                                        dragAnimJob?.cancel()
+                                        dragAnimJob = scope.launch {
                                             dragOffsetPx.animateTo(0f, animationSpec = fastSpatialSpec)
                                         }
                                     }

@@ -24,9 +24,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -282,7 +281,12 @@ fun SongAlbumGridItem(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(78.dp)
-                        .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 10.dp),
+                        .padding(
+                            start = 12.dp,
+                            end = if (!isSelectionMode) 2.dp else 6.dp,
+                            top = 8.dp,
+                            bottom = 10.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -319,21 +323,24 @@ fun SongAlbumGridItem(
                     }
 
                     if (!isSelectionMode) {
-                        FilledIconButton(
+                        IconButton(
                             onClick = { onMoreOptionsClick(song) },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = onGradientColor.copy(alpha = 0.12f),
-                                contentColor = onGradientColor
-                            ),
-                            modifier = Modifier
-                                .padding(start = 4.dp, end = 4.dp)
-                                .size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.common_more_options_for, song.title),
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(onGradientColor.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = stringResource(R.string.common_more_options_for, song.title),
+                                    tint = onGradientColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }

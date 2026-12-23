@@ -5,4 +5,55 @@
     <string name="open_on_phone">Open on phone</string>
     <string name="connecting">Connecting…</string>
     <string name="no_phone_connected">No phone connected</string>
+
+    <!-- Player & Controls -->
+    <string name="wear_song_name_fallback">Song name</string>
+    <string name="wear_artist_name_fallback">Artist name</string>
+    <string name="wear_no_song_playing">No song playing</string>
+    <string name="wear_connect_phone_playback">Connect phone playback</string>
+    <string name="wear_on_watch">On watch</string>
+    <string name="wear_no_phone">No phone</string>
+    <string name="wear_waiting_playback">Waiting playback</string>
+    <string name="wear_cd_album_art">Album art</string>
+    <string name="wear_cd_previous">Previous</string>
+    <string name="wear_cd_next">Next</string>
+    <string name="wear_cd_play">Play</string>
+    <string name="wear_cd_pause">Pause</string>
+    <string name="wear_cd_volume">Volume</string>
+    <string name="wear_cd_output_device">Output device</string>
+    <string name="wear_cd_queue">Queue</string>
+    <string name="wear_cd_like">Like</string>
+    <string name="wear_cd_shuffle">Shuffle</string>
+    <string name="wear_cd_repeat">Repeat</string>
+    <string name="wear_cd_timer">Timer</string>
+    <string name="wear_cd_volume_up">Volume up</string>
+    <string name="wear_cd_volume_down">Volume down</string>
+
+    <!-- Lyrics -->
+    <string name="wear_lyrics_title">Lyrics</string>
+    <string name="wear_lyrics_phone_playback_hint">Phone lyrics sync is available while controlling phone playback</string>
+    <string name="wear_lyrics_connect_phone">Connect phone to sync lyrics</string>
+    <string name="wear_lyrics_empty">No lyrics synced yet</string>
+
+    <!-- More Screen -->
+    <string name="wear_more_nothing_queued">Nothing queued</string>
+    <string name="wear_more_playlist">Playlist</string>
+    <string name="wear_more_current_queue">Current queue</string>
+    <string name="wear_more_up_next">Up next</string>
+    <string name="wear_more_transferring_to_watch">Transferring to watch</string>
+    <string name="wear_more_transfer_to_watch">Transfer to watch</string>
+    <string name="wear_more_transfer_in_progress">Transfer in progress</string>
+    <string name="wear_more_switch_to_phone_transfer">Switch to phone output to transfer</string>
+    <string name="wear_more_save_song_on_watch">Save this song on watch</string>
+    <string name="wear_more_settings">Settings</string>
+    <string name="wear_more_settings_subtitle">Playback and devices</string>
+
+    <!-- Queue Screen -->
+    <string name="wear_connect_your_phone">Connect your phone</string>
+    <string name="wear_play_something_on_watch_first">Play something on watch first</string>
+    <string name="wear_queue_playing">Playing</string>
+    <string name="wear_queue_playing_with_artist">Playing · %1$s</string>
+    <string name="wear_queue_current">Current</string>
+    <string name="wear_queue_current_with_artist">Current · %1$s</string>
+    <string name="wear_queue_playing_on_watch">Playing · On watch</string>
 </resources>

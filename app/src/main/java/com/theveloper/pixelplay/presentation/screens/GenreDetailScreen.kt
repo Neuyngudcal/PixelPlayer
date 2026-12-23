@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,12 +48,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,14 +86,15 @@ import com.theveloper.pixelplay.presentation.viewmodel.SortOption
 import com.theveloper.pixelplay.presentation.viewmodel.SectionData
 import com.theveloper.pixelplay.presentation.viewmodel.AlbumData
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.StablePlayerState
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.formatDuration
 import com.theveloper.pixelplay.utils.formatSongCount
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.presentation.components.AdaptiveFloatingPane
@@ -112,13 +114,15 @@ fun GenreDetailScreen(
     decodedGenreId: String = genreId,
     playerViewModel: PlayerViewModel,
     viewModel: GenreDetailViewModel = hiltViewModel(),
-    playlistViewModel: com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel = hiltViewModel()
+    playlistViewModel: com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel = hiltViewModel(),
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     val libraryGenres by playerViewModel.genres.collectAsStateWithLifecycle()
+    val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
     
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -168,21 +172,21 @@ fun GenreDetailScreen(
     val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
 
     val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
+    val collapseFractionState = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         derivedStateOf {
             1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
         }
     }
     val isScrollbarEnabled = LocalShowScrollbar.current
-    val showScrollBar by remember(isScrollbarEnabled) {
+    val showScrollBar by remember(isScrollbarEnabled, collapseFractionState) {
         derivedStateOf {
             isScrollbarEnabled &&
-            collapseFraction > 0.95f &&
+            collapseFractionState.value > 0.95f &&
                 (lazyListState.canScrollForward || lazyListState.canScrollBackward)
         }
     }
 
-    val nestedScrollConnection = remember {
+    val nestedScrollConnection = remember(topBarHeight, minTopBarHeightPx, maxTopBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -321,9 +325,6 @@ fun GenreDetailScreen(
                 .then(if (!isTwoPaneDetail && !windowInfo.useNavigationRail) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
                 .background(if (windowInfo.useNavigationRail) Color.Transparent else MaterialTheme.colorScheme.background) // Uses new theme background
         ) {
-            // Optimization: Cache Dp conversions
-            val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-
             val genreTrackList: @Composable (Modifier, PaddingValues) -> Unit = { listMod, listPadding ->
                 LazyColumn(
                     state = lazyListState,
@@ -509,8 +510,8 @@ fun GenreDetailScreen(
 
                         GenreCollapsibleTopBar(
                             title = genreDisplayName,
-                            collapseFraction = collapseFraction,
-                            headerHeight = currentTopBarHeightDp,
+                            collapseFractionProvider = { collapseFractionState.value },
+                            headerHeightPxProvider = { topBarHeight.value },
                             onBackPressed = dropUnlessResumed { navController.popBackStackSafely() },
                             startColor = startColor,
                             contentColor = contentColor,
@@ -561,7 +562,7 @@ fun GenreDetailScreen(
             ) {
                 if (isSelectionMode) {
                     Card(
-                        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+                        shape = ShapeCache.smooth28,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ),
@@ -587,7 +588,7 @@ fun GenreDetailScreen(
                         onClick = { showSortSheet = true },
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        shape = AbsoluteSmoothCornerShape(24.dp, 60)
+                        shape = ShapeCache.smooth24
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
@@ -625,7 +626,7 @@ fun GenreDetailScreen(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 ),
-                                shape = racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape(16.dp, 60)
+                                shape = ShapeCache.smooth16
                             ) {
                                 Icon(Icons.Rounded.AutoFixHigh, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -665,6 +666,14 @@ fun GenreDetailScreen(
             // Song Options Bottom Sheet
             showSongOptionsSheet?.let { song ->
                 val isFavorite = favoriteSongIds.contains(song.id)
+                val songInfoAudioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+                val songInfoResolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+                val songLocationInfo = remember(song.id, song.path, song.contentUriString) {
+                    songInfoBottomSheetViewModel.getSongLocationInfo(song)
+                }
+                val isSongEditable = remember(song.id, song.path, song.contentUriString) {
+                    songInfoBottomSheetViewModel.isSongEditable(song)
+                }
 
                 MaterialTheme(
                     colorScheme = genreColorScheme,
@@ -674,6 +683,15 @@ fun GenreDetailScreen(
                     SongInfoBottomSheet(
                         song = song,
                         isFavorite = isFavorite,
+                        audioMeta = songInfoAudioMeta,
+                        resolvedArtists = songInfoResolvedArtists,
+                        songLocationInfo = songLocationInfo,
+                        isSongEditable = isSongEditable,
+                        hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                        systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                        onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                        onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                        onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                         onToggleFavorite = {
                             playerViewModel.toggleFavoriteSpecificSong(song)
                         },
@@ -822,7 +840,17 @@ fun GenreDetailScreen(
                     playlistSheetSongs = emptyList()
                 },
                 bottomBarHeight = systemNavBarInset,
-                playerViewModel = playerViewModel
+                hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                hasCurrentSong = stablePlayerState.currentSong != null,
+                observeSongs = playerViewModel::observeSongs,
+                onCreatePlaylist = { name, songIds ->
+                    playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                },
+                onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                onSendToast = playerViewModel::sendToast,
+                onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection
             )
         }
     }
@@ -877,29 +905,24 @@ private fun GenreDetailListItem.fastScrollLabel(sortOption: SortOption): String?
 @Composable
 fun GenreCollapsibleTopBar(
     title: String,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    collapseFractionProvider: () -> Float,
+    headerHeightPxProvider: () -> Float,
     onBackPressed: () -> Unit,
     startColor: Color,
     containerColor: Color,
     contentColor: Color,
     collapsedContentColor: Color
 ) {
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    val animatedContentColor = androidx.compose.ui.graphics.lerp(
-        start = contentColor,
-        stop = collapsedContentColor,
-        fraction = solidAlpha
-    )
+    val isCollapsedForTint by remember(collapseFractionProvider) {
+        derivedStateOf { (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) >= 0.5f }
+    }
+    val currentContentColor = if (isCollapsedForTint) collapsedContentColor else contentColor
 
-    // Optimization: Pre-calculate alpha values
-    val gradientAlpha = 0.8f * (1f - solidAlpha)
-    
-    // Optimization: Reuse gradient brush to avoid allocation on every pixel scroll
-    val verticalGradient = remember(startColor, gradientAlpha) {
+    // Optimization: Create static gradient brush once per startColor and modulate layer alpha in draw phase
+    val verticalGradient = remember(startColor) {
         Brush.verticalGradient(
             colors = listOf(
-                startColor.copy(alpha = gradientAlpha),
+                startColor.copy(alpha = 0.8f),
                 startColor.copy(alpha = 0f)
             )
         )
@@ -908,17 +931,34 @@ fun GenreCollapsibleTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(headerHeight)
+            .layout { measurable, constraints ->
+                val heightPx = headerHeightPxProvider().roundToInt().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = heightPx, maxHeight = heightPx)
+                )
+                layout(placeable.width, heightPx) {
+                    placeable.placeRelative(0, 0)
+                }
+            }
             .zIndex(5f)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(containerColor.copy(alpha = solidAlpha)) 
+                .drawBehind {
+                    val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                    if (solidAlpha > 0f) {
+                        drawRect(containerColor.copy(alpha = solidAlpha))
+                    }
+                }
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer {
+                    val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                    alpha = 1f - solidAlpha
+                }
                 .background(verticalGradient)
         )
 
@@ -934,21 +974,21 @@ fun GenreCollapsibleTopBar(
                     .zIndex(10f),
                 onClick = onBackPressed,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = animatedContentColor.copy(alpha = 0.1f),
-                    contentColor = animatedContentColor
+                    containerColor = currentContentColor.copy(alpha = 0.1f),
+                    contentColor = currentContentColor
                 )
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = animatedContentColor)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = currentContentColor)
             }
 
             ExpressiveTopBarContent(
                 title = title,
-                collapseFraction = collapseFraction,
+                collapseFractionProvider = collapseFractionProvider,
                 modifier = Modifier.fillMaxSize(),
                 collapsedTitleStartPadding = 68.dp,
                 expandedTitleStartPadding = 20.dp,
                 maxLines = 1,
-                contentColor = animatedContentColor
+                contentColor = currentContentColor
             )
         }
     }
@@ -964,20 +1004,14 @@ fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
-    val headerShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 24.dp, smoothnessAsPercentTR = 60,
-            cornerRadiusTL = 24.dp, smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0,
-            cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0
-        )
-    }
+    val headerShape = ShapeCache.smoothTop24
 
     val context = LocalContext.current
     val imageRequest = remember(artistImageUrl) {
         if (!artistImageUrl.isNullOrEmpty()) {
             ImageRequest.Builder(context)
                 .data(artistImageUrl)
+                .size(144, 144)
                 .crossfade(true)
                 .build()
         } else null
@@ -1043,18 +1077,7 @@ fun GenreAlbumHeader(
     onSongClick: (Song) -> Unit
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
-    val shape = remember(useArtistStyle) {
-        if (useArtistStyle) {
-            RectangleShape
-        } else {
-             AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 24.dp, smoothnessAsPercentTR = 60,
-                cornerRadiusTL = 24.dp, smoothnessAsPercentTL = 60,
-                cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0,
-                cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0
-            )
-        }
-    }
+    val shape = if (useArtistStyle) RectangleShape else ShapeCache.smoothTop24
     
     Box(
          modifier = Modifier
@@ -1143,17 +1166,10 @@ fun GenreSongItemWrapper(
         }
     }
     
-    val containerShape = remember(isLastInAlbum, isLastAlbumInSection) {
-        if (isLastInAlbum && isLastAlbumInSection) {
-            AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 0.dp, smoothnessAsPercentTR = 0,
-                cornerRadiusTL = 0.dp, smoothnessAsPercentTL = 0,
-                cornerRadiusBR = 24.dp, smoothnessAsPercentBR = 60,
-                cornerRadiusBL = 24.dp, smoothnessAsPercentBL = 60
-            ) 
-        } else {
-           RectangleShape
-        }
+    val containerShape = if (isLastInAlbum && isLastAlbumInSection) {
+        ShapeCache.smoothBottom24
+    } else {
+        RectangleShape
     }
    
     Box(

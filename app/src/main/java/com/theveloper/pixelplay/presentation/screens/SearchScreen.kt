@@ -34,6 +34,7 @@ import com.theveloper.pixelplay.presentation.components.subcomps.SelectionAction
 import com.theveloper.pixelplay.presentation.components.subcomps.SelectionCountPill
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +143,9 @@ import com.theveloper.pixelplay.presentation.components.resolveTabletPaneTopMarg
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.screens.search.components.GenreCategoriesGrid
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.theveloper.pixelplay.utils.formatSongCount
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -151,7 +154,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
 import com.theveloper.pixelplay.presentation.components.subcomps.EnhancedSongListItem
 import androidx.compose.ui.res.stringResource
@@ -170,6 +172,7 @@ fun SearchScreen(
     paddingValues: PaddingValues,
     playerViewModel: PlayerViewModel = hiltViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
     navController: NavHostController,
     onSearchBarActiveChange: (Boolean) -> Unit = {}
 ) {
@@ -253,6 +256,8 @@ fun SearchScreen(
     }.collectAsStateWithLifecycle(initialValue = SearchUiSlice())
     val currentFilter = searchUiState.selectedSearchFilter
     val genres by playerViewModel.genres.collectAsStateWithLifecycle()
+    val customGenreIcons by playerViewModel.customGenreIcons.collectAsStateWithLifecycle()
+    val isGenreGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
     val currentPlayingSongId by remember(playerViewModel) {
         playerViewModel.stablePlayerState
             .map { it.currentSong?.id }
@@ -504,7 +509,10 @@ fun SearchScreen(
                                         navController.navigateSafely(Screen.GenreDetail.createRoute(genre.id))
                                     }
                                 },
-                                playerViewModel = playerViewModel,
+                                customGenreIcons = customGenreIcons,
+                                isGridView = isGenreGridView,
+                                navBarCompactMode = navBarCompactMode,
+                                onToggleViewMode = playerViewModel::toggleGenreViewMode,
                                 modifier = Modifier.padding(top = 12.dp),
                                 isSelectionMode = isGenreSelectionMode,
                                 selectedGenreIds = selectedGenreIds,
@@ -769,9 +777,37 @@ fun SearchScreen(
         }
 
         if (currentSong != null) {
+            val audioMeta by songInfoBottomSheetViewModel.audioMeta.collectAsStateWithLifecycle()
+            val resolvedArtists by songInfoBottomSheetViewModel.resolvedArtists.collectAsStateWithLifecycle()
+            val songLocationInfo = remember(
+                currentSong.id,
+                currentSong.contentUriString,
+                currentSong.path,
+                songInfoBottomSheetViewModel
+            ) {
+                songInfoBottomSheetViewModel.getSongLocationInfo(currentSong)
+            }
+            val isSongEditable = remember(
+                currentSong.id,
+                currentSong.contentUriString,
+                currentSong.path,
+                songInfoBottomSheetViewModel
+            ) {
+                songInfoBottomSheetViewModel.isSongEditable(currentSong)
+            }
+
             SongInfoBottomSheet(
                 song = currentSong,
                 isFavorite = isFavorite,
+                audioMeta = audioMeta,
+                resolvedArtists = resolvedArtists,
+                songLocationInfo = songLocationInfo,
+                isSongEditable = isSongEditable,
+                hasSystemWritePermission = songInfoBottomSheetViewModel::hasSystemWritePermission,
+                systemWriteSettingsIntent = songInfoBottomSheetViewModel::createSystemWriteSettingsIntent,
+                onLoadAudioMeta = songInfoBottomSheetViewModel::loadAudioMeta,
+                onLoadArtistsForSong = songInfoBottomSheetViewModel::loadArtistsForSong,
+                onSetSongAsTone = songInfoBottomSheetViewModel::setSongAsTone,
                 removeFromListTrigger = removeFromListTrigger,
                 onToggleFavorite = {
                     playerViewModel.toggleFavoriteSpecificSong(currentSong)
@@ -991,6 +1027,7 @@ fun SearchScreen(
     // Playlist Bottom Sheet (Single or Multi additions)
     if (showPlaylistBottomSheet) {
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        val hasActiveAiProviderApiKey by playerViewModel.hasActiveAiProviderApiKey.collectAsStateWithLifecycle()
         val songsToAddToPlaylist = if (playlistSheetSongs.isNotEmpty()) {
             playlistSheetSongs
         } else {
@@ -1006,7 +1043,17 @@ fun SearchScreen(
                     playlistSheetSongs = emptyList()
                 },
                 bottomBarHeight = bottomBarHeightDp,
-                playerViewModel = playerViewModel,
+                hasActiveAiProviderApiKey = hasActiveAiProviderApiKey,
+                hasCurrentSong = currentPlayingSongId != null,
+                observeSongs = playerViewModel::observeSongs,
+                onCreatePlaylist = { name, songIds ->
+                    playlistViewModel.createPlaylist(name = name, songIds = songIds)
+                },
+                onAddOrRemoveSongFromPlaylists = playlistViewModel::addOrRemoveSongFromPlaylists,
+                onAddSongsToPlaylists = playlistViewModel::addSongsToPlaylists,
+                onShowAiPlaylistSheet = playerViewModel::showAiPlaylistSheet,
+                onSendToast = playerViewModel::sendToast,
+                onClearMultiSelection = playerViewModel.multiSelectionStateHolder::clearSelection,
             )
         }
     }
@@ -1077,7 +1124,7 @@ fun SearchHistoryListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(Unit) { detectTapGestures(onTap = { onHistoryClick(item.query) }) }
+            .clickable { onHistoryClick(item.query) }
             .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -1233,7 +1280,7 @@ fun SearchResultsList(
         SearchFilterType.PLAYLISTS
     )
 
-    val imePadding = WindowInsets.ime.getBottom(localDensity).dp
+    val imePadding = with(localDensity) { WindowInsets.ime.getBottom(localDensity).toDp() }
     val insideFloatingPane = LocalInsideFloatingPane.current
     val systemBarPaddingBottom = if (insideFloatingPane) {
         28.dp
@@ -1438,18 +1485,7 @@ fun SearchResultAlbumItem(
     onLongPress: () -> Unit = {},
     onSelectionToggle: () -> Unit = {}
 ) {
-    val itemShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 26.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = 26.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = 26.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 26.dp,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val itemShape = ShapeCache.smooth26
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
@@ -1528,16 +1564,24 @@ fun SearchResultAlbumItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                FilledIconButton(
+                IconButton(
                     onClick = onPlayClick,
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f),
-                        contentColor = MaterialTheme.colorScheme.onSecondary
-                    )
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.common_play_album), modifier = Modifier.size(24.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(R.string.common_play_album),
+                            tint = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
             if (isSelectionMode && isSelected) {
@@ -1571,18 +1615,7 @@ fun SearchResultArtistItem(
     onOpenClick: () -> Unit,
     onPlayClick: () -> Unit
 ) {
-    val itemShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 26.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = 26.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = 26.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 26.dp,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val itemShape = ShapeCache.smooth26
 
     Card(
         onClick = onOpenClick,
@@ -1633,16 +1666,24 @@ fun SearchResultArtistItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            FilledIconButton(
+            IconButton(
                 onClick = onPlayClick,
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f),
-                    contentColor = MaterialTheme.colorScheme.onTertiary
-                )
+                modifier = Modifier.size(48.dp)
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.search_cd_play_artist), modifier = Modifier.size(24.dp))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.8f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(R.string.search_cd_play_artist),
+                        tint = MaterialTheme.colorScheme.onTertiary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
     }
@@ -1661,18 +1702,7 @@ fun SearchResultPlaylistItem(
     onLongPress: () -> Unit = {},
     onSelectionToggle: () -> Unit = {}
 ) {
-    val itemShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 26.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = 26.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = 26.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 26.dp,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val itemShape = ShapeCache.smooth26
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
@@ -1743,16 +1773,24 @@ fun SearchResultPlaylistItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                FilledIconButton(
+                IconButton(
                     onClick = onPlayClick,
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.search_cd_play_playlist), modifier = Modifier.size(24.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(R.string.search_cd_play_playlist),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
             if (isSelectionMode && isSelected) {

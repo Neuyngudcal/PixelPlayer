@@ -1,9 +1,11 @@
 package com.theveloper.pixelplay.presentation.components
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -18,6 +20,12 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
     // Use MaterialTheme colors for proper dark/light mode support
     val baseColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val highlightColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val animatorsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+
+    if (!animatorsEnabled) {
+        Box(modifier = modifier.background(baseColor))
+        return
+    }
 
     val shimmerColors = remember(baseColor, highlightColor) {
         listOf(

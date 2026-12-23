@@ -98,8 +98,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -144,9 +144,8 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouter
 import com.theveloper.pixelplay.presentation.screens.TabAnimation
-import com.theveloper.pixelplay.presentation.viewmodel.BluetoothAudioDeviceState
-import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import android.content.pm.PackageManager
 import androidx.compose.animation.animateColorAsState
@@ -163,6 +162,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -170,30 +171,69 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+@Immutable
+data class CastBluetoothDevice(
+    val name: String,
+    val address: String? = null,
+    val isConnected: Boolean = false,
+    val batteryPercent: Int? = null
+)
+
+@Immutable
+data class CastSheetControllerState(
+    val routes: ImmutableList<MediaRouter.RouteInfo> = persistentListOf(),
+    val selectedRoute: MediaRouter.RouteInfo? = null,
+    val routeVolume: Int = 0,
+    val isRefreshingRoutes: Boolean = false,
+    val isWifiEnabled: Boolean = false,
+    val isWifiRadioOn: Boolean = false,
+    val wifiName: String? = null,
+    val isBluetoothEnabled: Boolean = false,
+    val bluetoothName: String? = null,
+    val bluetoothDevices: ImmutableList<CastBluetoothDevice> = persistentListOf(),
+    val connectingBluetoothAddress: String? = null,
+    val isRemotePlaybackActive: Boolean = false,
+    val isCastConnecting: Boolean = false,
+    val localDeviceVolume: Float = 1f,
+    val isPlaying: Boolean = false
+)
+
+@Immutable
+data class CastSheetActions(
+    val onRefreshDevices: () -> Unit = {},
+    val onSelectRoute: (MediaRouter.RouteInfo) -> Unit = {},
+    val onConnectBluetooth: (String) -> Boolean = { false },
+    val onDisconnect: () -> Unit = {},
+    val onSetRouteVolume: (Int) -> Unit = {},
+    val onSetLocalVolume: (Float) -> Unit = {}
+)
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CastBottomSheet(
-    playerViewModel: PlayerViewModel,
+    controllerState: CastSheetControllerState,
+    actions: CastSheetActions,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     onExpansionChanged: (Float) -> Unit = {},
     isContainedInCard: Boolean = false
 ) {
-    val routes by playerViewModel.castRoutes.collectAsStateWithLifecycle()
-    val selectedRoute by playerViewModel.selectedRoute.collectAsStateWithLifecycle()
-    val routeVolume by playerViewModel.routeVolume.collectAsStateWithLifecycle()
-    val isRefreshing by playerViewModel.isRefreshingRoutes.collectAsStateWithLifecycle()
-    val isWifiEnabled by playerViewModel.isWifiEnabled.collectAsStateWithLifecycle()
-    val isWifiRadioOn by playerViewModel.isWifiRadioOn.collectAsStateWithLifecycle()
-    val wifiName by playerViewModel.wifiName.collectAsStateWithLifecycle()
-    val isBluetoothEnabled by playerViewModel.isBluetoothEnabled.collectAsStateWithLifecycle()
-    val bluetoothName by playerViewModel.bluetoothName.collectAsStateWithLifecycle()
-    val bluetoothAudioDeviceStates by playerViewModel.bluetoothAudioDeviceStates.collectAsStateWithLifecycle()
-    val connectingBluetoothAddress by playerViewModel.connectingBluetoothAddress.collectAsStateWithLifecycle()
-    val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
-    val isCastConnecting by playerViewModel.isCastConnecting.collectAsStateWithLifecycle()
-    val localDeviceVolume by playerViewModel.localDeviceVolume.collectAsStateWithLifecycle()
-    val isPlaying = playerViewModel.stablePlayerState.collectAsStateWithLifecycle().value.isPlaying
+    val routes = controllerState.routes
+    val selectedRoute = controllerState.selectedRoute
+    val routeVolume = controllerState.routeVolume
+    val isRefreshing = controllerState.isRefreshingRoutes
+    val isWifiEnabled = controllerState.isWifiEnabled
+    val isWifiRadioOn = controllerState.isWifiRadioOn
+    val wifiName = controllerState.wifiName
+    val isBluetoothEnabled = controllerState.isBluetoothEnabled
+    val bluetoothName = controllerState.bluetoothName
+    val bluetoothAudioDeviceStates = controllerState.bluetoothDevices
+    val connectingBluetoothAddress = controllerState.connectingBluetoothAddress
+    val isRemotePlaybackActive = controllerState.isRemotePlaybackActive
+    val isCastConnecting = controllerState.isCastConnecting
+    val localDeviceVolume = controllerState.localDeviceVolume
+    val isPlaying = controllerState.isPlaying
     val context = LocalContext.current
 
     val requiredPermissions = remember {
@@ -217,16 +257,14 @@ fun CastBottomSheet(
     ) {
         missingPermissions = missingCastPermissions(context, requiredPermissions)
         if (missingPermissions.isEmpty()) {
-            playerViewModel.refreshCastRoutes()
-            playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = true)
+            actions.onRefreshDevices()
         }
     }
 
     LaunchedEffect(Unit) {
         missingPermissions = missingCastPermissions(context, requiredPermissions)
         if (missingPermissions.isEmpty()) {
-            playerViewModel.refreshCastRoutes()
-            playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = true)
+            actions.onRefreshDevices()
         }
     }
 
@@ -406,32 +444,30 @@ fun CastBottomSheet(
                                         targetDevice?.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTING
                                     when {
                                         isAlreadyConnected && isRemoteSession -> {
-                                            playerViewModel.disconnect()
+                                            actions.onDisconnect()
                                         }
                                         isAlreadyConnected || isConnecting -> Unit
                                         targetDevice?.bluetoothAddress != null -> {
-                                            val started = playerViewModel.connectToBluetoothDevice(targetDevice.bluetoothAddress)
-                                            if (started) {
-                                                playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = false)
-                                            } else {
+                                            val started = actions.onConnectBluetooth(targetDevice.bluetoothAddress)
+                                            if (!started) {
                                                 launchBluetoothEnableOrSettings(context, isBluetoothEnabled)
                                             }
                                         }
                                         else -> launchBluetoothEnableOrSettings(context, isBluetoothEnabled)
                                     }
                                 }
-                                else -> routes.firstOrNull { it.id == id }?.let { playerViewModel.selectRoute(it) }
+                                else -> routes.firstOrNull { it.id == id }?.let { actions.onSelectRoute(it) }
                             }
                         },
                         onDisconnect = {
-                            playerViewModel.disconnect()
+                            actions.onDisconnect()
                             onDismiss()
                         },
                         onVolumeChange = { value ->
                             if (uiState.activeDevice.isRemote) {
-                                playerViewModel.setRouteVolume(value.roundToInt())
+                                actions.onSetRouteVolume(value.roundToInt())
                             } else {
-                                playerViewModel.setLocalDeviceVolume(value)
+                                actions.onSetLocalVolume(value)
                             }
                         },
                         onTurnOnWifi = {
@@ -440,10 +476,7 @@ fun CastBottomSheet(
                         onOpenBluetoothSettings = {
                             launchBluetoothEnableOrSettings(context, isBluetoothEnabled)
                         },
-                        onRefresh = {
-                            playerViewModel.refreshCastRoutes()
-                            playerViewModel.refreshLocalConnectionInfo(refreshBluetoothDevices = true)
-                        },
+                        onRefresh = actions.onRefreshDevices,
                         startWithControls = isRemoteSession,
                         isContainedInCard = isContainedInCard,
                         onClose = if (isContainedInCard) onDismiss else null,
@@ -458,7 +491,7 @@ fun CastBottomSheet(
     }
 
     if (isContainedInCard) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = modifier.fillMaxSize()) {
             PlayerCardOverlaySheet(
                 onDismissRequest = onDismiss,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -490,6 +523,7 @@ fun CastBottomSheet(
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            modifier = modifier,
             sheetState = sheetState,
             dragHandle = { BottomSheetDefaults.DragHandle() },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -561,7 +595,7 @@ private data class CastSheetUiState(
     val bluetoothName: String? = null
 )
 
-private fun BluetoothAudioDeviceState.stableId(): String {
+private fun CastBluetoothDevice.stableId(): String {
     return address ?: name.lowercase()
 }
 
@@ -835,20 +869,24 @@ private fun CastSheetContent(
                     }
 
                     if (isContainedInCard && onClose != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .clickable(onClick = onClose),
-                            contentAlignment = Alignment.Center
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.player_panel_close),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.player_panel_close),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1235,18 +1273,7 @@ private fun ActiveDeviceHero(
 
     var lastStep by remember(device.id) { mutableIntStateOf(-1) }
 
-    val heroShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 42.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = 20.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = 20.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 42.dp,
-            smoothnessAsPercentBR = 60
-        )
-    }
+    val heroShape = ShapeCache.smooth32
 
     val heroContainerColor = if (device.isRemote) {
         MaterialTheme.colorScheme.tertiaryContainer
@@ -1381,7 +1408,7 @@ private fun ActiveDeviceHero(
                             ),
                             modifier = Modifier
                                 .padding(top = 4.dp)
-                                .height(46.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Icon(
                                 modifier = Modifier.size(22.dp),
@@ -2137,16 +2164,12 @@ private fun QuickSettingTile(
         animationSpec = motionScheme.fastSpatialSpec(),
         label = "tileCornerRadius"
     )
-    val tileShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = cornerRadius,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTR = cornerRadius,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBL = cornerRadius,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusBR = cornerRadius,
-        smoothnessAsPercentBR = 60
-    )
+    val tileShape = remember(cornerRadius) {
+        AbsoluteSmoothCornerShape(
+            cornerRadius = cornerRadius,
+            smoothnessAsPercent = 60
+        )
+    }
 
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = MaterialTheme.colorScheme.onSurface

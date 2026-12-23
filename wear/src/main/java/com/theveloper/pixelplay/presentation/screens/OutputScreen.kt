@@ -163,7 +163,7 @@ fun OutputScreen(
                 }
             } else {
                 watchAudioRoutes.forEach { route ->
-                    item {
+                    item(key = "route_${route.id}") {
                         OutputTargetChip(
                             label = route.name,
                             subtitle = watchOutputSubtitle(

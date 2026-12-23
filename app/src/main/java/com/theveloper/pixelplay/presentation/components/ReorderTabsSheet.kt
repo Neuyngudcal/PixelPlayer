@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -57,9 +58,9 @@ import com.theveloper.pixelplay.presentation.library.LibraryTabId
 import com.theveloper.pixelplay.presentation.utils.LocalAppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.performAppCompatHapticFeedback
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.res.stringResource
@@ -121,7 +122,7 @@ fun ReorderTabsSheet(
             performAppCompatHapticFeedback(
                 view,
                 appHapticsConfig,
-                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                HapticFeedbackConstants.CLOCK_TICK
             )
         },
         lazyListState = listState
@@ -155,13 +156,8 @@ fun ReorderTabsSheet(
                     onReset = { showResetDialog = true }, // This will now trigger the dialog
                     onDismiss = onDismiss,
                     onClick = {
-                        scope.launch {
-                            isLoading = true
-                            delay(700) // Simulate network/db operation
-                            onReorder(localTabs)
-                            isLoading = false
-                            onDismiss()
-                        }
+                        onReorder(localTabs)
+                        onDismiss()
                     }
                 )
             },
@@ -206,15 +202,21 @@ fun ReorderTabsSheet(
                                     color = MaterialTheme.colorScheme.surfaceContainerLowest
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                                        modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.DragIndicator,
-                                            contentDescription = stringResource(R.string.reorder_tabs_cd_drag_handle),
-                                            modifier = Modifier.draggableHandle()
-                                        )
-                                        Spacer(modifier = Modifier.width(16.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .draggableHandle(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.DragIndicator,
+                                                contentDescription = stringResource(R.string.reorder_tabs_cd_drag_handle)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = LibraryTabId.fromStableKey(tab)
                                                 ?.let { stringResource(it.labelRes) }
@@ -239,16 +241,7 @@ fun FloatingToolBar(
     onDismiss: () -> Unit,
     onClick: () -> Unit,
 ){
-    val backgroundShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 22.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTL = 22.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = 22.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusBL = 22.dp,
-        smoothnessAsPercentBR = 60
-    )
+    val backgroundShape = ShapeCache.smooth22
     Box(
         modifier = modifier
             .padding(8.dp)

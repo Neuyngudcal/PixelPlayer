@@ -1,6 +1,5 @@
 package com.theveloper.pixelplay.presentation.components
 
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,12 +35,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeExtendedFloatingActionButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,10 +70,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.util.UnstableApi
 import androidx.paging.LoadState
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
@@ -82,21 +80,25 @@ import coil.size.Size
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.LibraryTabId
 import com.theveloper.pixelplay.data.model.Song
-import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
 import com.theveloper.pixelplay.ui.theme.ShapeCache
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
-@OptIn(UnstableApi::class)
-@ExperimentalMaterial3Api
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongPickerBottomSheet(
     initiallySelectedSongIds: Set<String>,
+    pagedSongs: Flow<PagingData<Song>>,
+    pagedFavoriteSongs: Flow<PagingData<Song>>,
+    favoriteIds: Set<String>,
+    storageFilter: StorageFilter,
+    onSetStorageFilter: (StorageFilter) -> Unit,
+    searchSongs: (String) -> Flow<List<Song>>,
     onDismiss: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
-    playerViewModel: PlayerViewModel = hiltViewModel()
+    modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val selectedSongIds = remember {
@@ -109,32 +111,41 @@ fun SongPickerBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         SongPickerContent(
             selectedSongIds = selectedSongIds,
-            onConfirm = onConfirm,
-            playerViewModel = playerViewModel
+            pagedSongs = pagedSongs,
+            pagedFavoriteSongs = pagedFavoriteSongs,
+            favoriteIds = favoriteIds,
+            storageFilter = storageFilter,
+            onSetStorageFilter = onSetStorageFilter,
+            searchSongs = searchSongs,
+            onConfirm = onConfirm
         )
     }
 }
 
-@OptIn(UnstableApi::class)
 @Composable
 fun SongPickerContent(
     selectedSongIds: MutableMap<String, Boolean>,
+    pagedSongs: Flow<PagingData<Song>>,
+    pagedFavoriteSongs: Flow<PagingData<Song>>,
+    favoriteIds: Set<String>,
+    storageFilter: StorageFilter,
+    onSetStorageFilter: (StorageFilter) -> Unit,
+    searchSongs: (String) -> Flow<List<Song>>,
     onConfirm: (Set<String>) -> Unit,
-    playerViewModel: PlayerViewModel = hiltViewModel()
+    modifier: Modifier = Modifier,
 ) {
-    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-
-    LaunchedEffect(storageFilter) {
+    LaunchedEffect(storageFilter, onSetStorageFilter) {
         if (storageFilter != StorageFilter.OFFLINE) {
-            playerViewModel.setPlaylistPickerStorageFilter(StorageFilter.OFFLINE)
+            onSetStorageFilter(StorageFilter.OFFLINE)
         }
     }
 
     Scaffold(
+        modifier = modifier,
         containerColor = Color.Transparent,
         topBar = {
             Row(
@@ -183,36 +194,50 @@ fun SongPickerContent(
     ) { innerPadding ->
         SongPickerSelectionPane(
             selectedSongIds = selectedSongIds,
+            pagedSongs = pagedSongs,
+            pagedFavoriteSongs = pagedFavoriteSongs,
+            favoriteIds = favoriteIds,
+            storageFilter = storageFilter,
+            onSetStorageFilter = onSetStorageFilter,
+            searchSongs = searchSongs,
             modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
             contentPadding = PaddingValues(
                 bottom = 128.dp,
                 top = 8.dp
-            ),
-            playerViewModel = playerViewModel
+            )
         )
     }
 }
-@OptIn(UnstableApi::class)
+
 @Composable
 fun SongPickerSelectionPane(
     selectedSongIds: MutableMap<String, Boolean>,
+    pagedSongs: Flow<PagingData<Song>>,
+    pagedFavoriteSongs: Flow<PagingData<Song>>,
+    favoriteIds: Set<String>,
+    storageFilter: StorageFilter,
+    onSetStorageFilter: (StorageFilter) -> Unit,
+    searchSongs: (String) -> Flow<List<Song>>,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(bottom = 100.dp, top = 20.dp),
-    playerViewModel: PlayerViewModel = hiltViewModel()
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
-    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-    
-    val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
-    val pagedFavoriteSongs = playerViewModel.playlistPickerFavoriteSongs.collectAsLazyPagingItems()
 
-    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    LaunchedEffect(storageFilter, onSetStorageFilter) {
+        if (storageFilter != StorageFilter.OFFLINE) {
+            onSetStorageFilter(StorageFilter.OFFLINE)
+        }
+    }
+
+    val pagedSongItems = pagedSongs.collectAsLazyPagingItems()
+    val pagedFavoriteSongItems = pagedFavoriteSongs.collectAsLazyPagingItems()
+
     val searchResultsInitialValue: List<Song>? = remember(searchQuery) {
         if (searchQuery.isBlank()) emptyList() else null
     }
-    val searchResults by remember(searchQuery, playerViewModel, storageFilter) {
-        playerViewModel.searchSongs(searchQuery)
+    val searchResults by remember(searchQuery, searchSongs, storageFilter) {
+        searchSongs(searchQuery)
             .map { songs ->
                 when (storageFilter) {
                     StorageFilter.OFFLINE -> songs.filter { s ->
@@ -231,19 +256,7 @@ fun SongPickerSelectionPane(
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = searchResultsInitialValue)
 
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = animatedAlbumCornerRadius,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = animatedAlbumCornerRadius,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = animatedAlbumCornerRadius,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = animatedAlbumCornerRadius,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val albumShape = ShapeCache.smooth60
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -317,7 +330,7 @@ fun SongPickerSelectionPane(
             }
             favoritesOnly -> {
                 SongPickerPagingList(
-                    pagedSongs = pagedFavoriteSongs,
+                    pagedSongs = pagedFavoriteSongItems,
                     selectedSongIds = selectedSongIds,
                     albumShape = albumShape,
                     tabId = LibraryTabId.LIKED,
@@ -328,7 +341,7 @@ fun SongPickerSelectionPane(
             }
             else -> {
                 SongPickerPagingList(
-                    pagedSongs = pagedSongs,
+                    pagedSongs = pagedSongItems,
                     selectedSongIds = selectedSongIds,
                     albumShape = albumShape,
                     tabId = LibraryTabId.SONGS,
@@ -372,14 +385,14 @@ private fun SongPickerSearchField(
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
                 IconButton(onClick = { onSearchQueryChange("") }) {
-                    Icon(Icons.Filled.Clear, null)
+                    Icon(Icons.Filled.Clear, stringResource(R.string.common_clear_search))
                 }
             }
         }
     )
 }
 
-@OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SongPickerPagingList(
     pagedSongs: LazyPagingItems<Song>,
@@ -396,7 +409,7 @@ fun SongPickerPagingList(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                LoadingIndicator()
             }
         }
 
@@ -444,7 +457,7 @@ fun SongPickerPagingList(
                     contentPadding = PaddingValues(
                         bottom = contentPadding.calculateBottomPadding(),
                         top = contentPadding.calculateTopPadding(),
-                        start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
+                        start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
                         end = if (LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward)) 12.dp else 0.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -474,7 +487,7 @@ fun SongPickerPagingList(
                                     .padding(vertical = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator()
+                                LoadingIndicator()
                             }
                         }
                     }
@@ -688,6 +701,7 @@ fun SongPickerEmptyState(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SongPickerList(
     filteredSongs: List<Song>,
@@ -704,7 +718,7 @@ fun SongPickerList(
                 .fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator()
+            LoadingIndicator()
         }
     } else if (filteredSongs.isEmpty()) {
         Box(
@@ -765,7 +779,7 @@ fun SongPickerList(
                 contentPadding = PaddingValues(
                     bottom = contentPadding.calculateBottomPadding(),
                     top = contentPadding.calculateTopPadding(),
-                    start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
+                    start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
                     end = if (LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward)) 12.dp else 0.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

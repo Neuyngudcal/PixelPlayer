@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Edit
@@ -54,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -62,16 +60,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.Song
-import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderPreferences
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import com.theveloper.pixelplay.data.repository.LyricsSearchResult
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
 import com.theveloper.pixelplay.presentation.viewmodel.LyricsSearchUiState
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.ProviderText
 import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
 fun FetchLyricsDialog(
@@ -82,6 +82,7 @@ fun FetchLyricsDialog(
     onManualSearch: (String, String?) -> Unit,
     onDismiss: () -> Unit,
     onImport: () -> Unit,
+    providerConfigs: ImmutableList<LyricsProviderConfig> = persistentListOf(),
     onOpenProvidersClick: (() -> Unit)? = null,
     isContainedInCard: Boolean = false
 ) {
@@ -126,6 +127,7 @@ fun FetchLyricsDialog(
                 uiState is LyricsSearchUiState.Idle -> {
                     IdleContent(
                         currentSong = currentSong,
+                        providerConfigs = providerConfigs,
                         forcePickResults = forcePickResults,
                         onToggleForcePickResults = { forcePickResults = it },
                         onSearch = { onConfirm(forcePickResults) },
@@ -193,7 +195,7 @@ fun FetchLyricsDialog(
                 modifier = Modifier
                     .padding(24.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(32.dp), // Forma muy redondeada (Expressive)
+                shape = ShapeCache.smooth32, // Forma muy redondeada (Expressive)
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp
             ) {
@@ -210,6 +212,7 @@ fun FetchLyricsDialog(
 @Composable
 private fun IdleContent(
     currentSong: Song?,
+    providerConfigs: ImmutableList<LyricsProviderConfig>,
     forcePickResults: Boolean,
     onToggleForcePickResults: (Boolean) -> Unit,
     onSearch: () -> Unit,
@@ -218,9 +221,6 @@ private fun IdleContent(
     onImport: () -> Unit,
     onCancel: () -> Unit
 ) {
-    val context = LocalContext.current
-    val providerConfigs by LyricsProviderPreferences.observeProviderConfigs(context)
-        .collectAsStateWithLifecycle(initialValue = LyricsProviderPreferences.defaultConfigs())
     val enabledConfigs = providerConfigs.filter { it.enabled }
     val topProviderName = enabledConfigs.firstOrNull()?.provider?.displayName ?: LyricsProviderType.ZARZ_LRC.displayName
     val providerSummary = if (enabledConfigs.size > 1) {
@@ -296,7 +296,7 @@ private fun IdleContent(
 
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = ShapeCache.smooth20,
             colors = CardDefaults.elevatedCardColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer
             )
@@ -355,8 +355,8 @@ private fun IdleContent(
                 if (onOpenProvidersClick != null) {
                     OutlinedButton(
                         onClick = onOpenProvidersClick,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        shape = ShapeCache.smooth14,
                         contentPadding = PaddingValues(horizontal = 10.dp)
                     ) {
                         Icon(Icons.Rounded.LowPriority, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -366,8 +366,8 @@ private fun IdleContent(
                 }
                 OutlinedButton(
                     onClick = onManualSearchClick,
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = ShapeCache.smooth14,
                     contentPadding = PaddingValues(horizontal = 10.dp)
                 ) {
                     Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -378,8 +378,8 @@ private fun IdleContent(
 
             Button(
                 onClick = onImport,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = ShapeCache.smooth14,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary
@@ -393,8 +393,8 @@ private fun IdleContent(
             // Botón Cancelar (Reemplaza a la X)
             TextButton(
                 onClick = onCancel,
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                shape = RoundedCornerShape(18.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = ShapeCache.smooth18
             ) {
                 Text(stringResource(R.string.common_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -448,8 +448,8 @@ private fun PickResultContent(
             if (onOpenProvidersClick != null) {
                 FilledTonalButton(
                     onClick = onOpenProvidersClick,
-                    modifier = Modifier.weight(1f).height(38.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = ShapeCache.smooth12,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
                 ) {
                     Icon(Icons.Rounded.LowPriority, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -459,8 +459,8 @@ private fun PickResultContent(
             }
             FilledTonalButton(
                 onClick = onManualSearchClick,
-                modifier = Modifier.weight(1f).height(38.dp),
-                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                shape = ShapeCache.smooth12,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
             ) {
                 Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -508,7 +508,7 @@ private fun PickResultContent(
         // Botón Cancelar al final de la lista
         TextButton(
             onClick = onCancel,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
         ) {
             Text(stringResource(R.string.common_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -534,7 +534,7 @@ private fun ResultItemCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = ShapeCache.smooth16,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -590,7 +590,7 @@ private fun ResultItemCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = ShapeCache.smooth6,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
@@ -605,7 +605,7 @@ private fun ResultItemCard(
                     }
                     if (hasSyncedLyrics) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = ShapeCache.smooth6,
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ) {
@@ -621,7 +621,7 @@ private fun ResultItemCard(
                     }
                     if (hasWordSync) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = ShapeCache.smooth6,
                             color = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                         ) {
@@ -664,7 +664,7 @@ fun NotFoundContent(
     Box(
         modifier = Modifier
             .size(72.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(ShapeCache.smooth20)
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center
     ) {
@@ -748,8 +748,8 @@ fun NotFoundContent(
             enabled = title.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-            shape = RoundedCornerShape(18.dp)
+                .heightIn(min = 50.dp),
+            shape = ShapeCache.smooth18
         ) {
             Icon(Icons.Rounded.Search, null)
             Spacer(Modifier.width(8.dp))
@@ -761,8 +761,8 @@ fun NotFoundContent(
                 onClick = onOpenProvidersClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .heightIn(min = 48.dp),
+                shape = ShapeCache.smooth16
             ) {
                 Icon(Icons.Rounded.LowPriority, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -772,8 +772,8 @@ fun NotFoundContent(
 
         TextButton(
             onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().height(46.dp),
-            shape = RoundedCornerShape(18.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = ShapeCache.smooth18
         ) {
             Text(stringResource(R.string.common_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -788,7 +788,7 @@ private fun ErrorContent(
     Box(
         modifier = Modifier
             .size(72.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(ShapeCache.smooth20)
             .background(MaterialTheme.colorScheme.errorContainer),
         contentAlignment = Alignment.Center
     ) {
@@ -821,12 +821,12 @@ private fun ErrorContent(
 
     Button(
         onClick = onDismiss,
-        modifier = Modifier.fillMaxWidth().height(50.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.error,
             contentColor = MaterialTheme.colorScheme.onError
         ),
-        shape = RoundedCornerShape(18.dp)
+        shape = ShapeCache.smooth18
     ) {
         Text(stringResource(R.string.common_ok), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

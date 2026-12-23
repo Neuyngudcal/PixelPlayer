@@ -154,11 +154,13 @@ fun QueueScreen(
                     if (!showingLocalQueue && !remoteControlsEnabled) {
                         item {
                             Text(
-                                text = if (!isPhoneConnected) {
-                                    "Connect your phone"
-                                } else {
-                                    "Switch output to Phone"
-                                },
+                                text = stringResource(
+                                    if (!isPhoneConnected) {
+                                        R.string.wear_connect_your_phone
+                                    } else {
+                                        R.string.wear_switch_output_to_phone
+                                    },
+                                ),
                                 style = MaterialTheme.typography.body2,
                                 color = palette.textSecondary,
                                 textAlign = TextAlign.Center,
@@ -176,11 +178,13 @@ fun QueueScreen(
                         if (localQueueState.items.isEmpty()) {
                             item {
                                 Text(
-                                    text = if (isLocalPlaybackActive) {
-                                        "Queue is empty"
-                                    } else {
-                                        "Play something on watch first"
-                                    },
+                                    text = stringResource(
+                                        if (isLocalPlaybackActive) {
+                                            R.string.wear_queue_empty
+                                        } else {
+                                            R.string.wear_play_something_on_watch_first
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.body2,
                                     color = palette.textSecondary,
                                     textAlign = TextAlign.Center,
@@ -190,14 +194,18 @@ fun QueueScreen(
                                 )
                             }
                         } else {
-                            items(localQueueState.items.size) { index ->
+                            items(
+                                count = localQueueState.items.size,
+                                key = { index -> "local_${localQueueState.items[index].id}_$index" },
+                            ) { index ->
                                 val item = localQueueState.items[index]
-                                val isCurrentSong = index == localQueueState.currentIndex
+                                val isCurrentSong = item.isCurrentItem || index == localQueueState.currentIndex
                                 QueueSongChip(
                                     song = item,
                                     enabled = queueSelectionEnabled,
                                     isCurrentSong = isCurrentSong,
                                     isPlayingSong = isCurrentSong && playerState.isPlaying,
+                                    isLocalQueue = true,
                                     onClick = {
                                         item.id.toIntOrNull()?.let(viewModel::playLocalQueueIndex)
                                     },
@@ -259,14 +267,18 @@ fun QueueScreen(
                                         )
                                     }
                                 } else {
-                                    items(state.items.size) { index ->
+                                    items(
+                                        count = state.items.size,
+                                        key = { index -> "remote_${state.items[index].id}_$index" },
+                                    ) { index ->
                                         val item = state.items[index]
-                                        val isCurrentSong = item.subtitle.startsWith("Playing")
+                                        val isCurrentSong = item.isCurrentItem || item.subtitle.startsWith("Playing")
                                         QueueSongChip(
                                             song = item,
                                             enabled = queueSelectionEnabled,
                                             isCurrentSong = isCurrentSong,
                                             isPlayingSong = isCurrentSong && playerState.isPlaying,
+                                            isLocalQueue = false,
                                             onClick = {
                                                 item.id.toIntOrNull()?.let { queueIndex ->
                                                     browseViewModel.playQueueIndex(queueIndex)
@@ -341,36 +353,33 @@ private fun QueueShortcutsRow(
         ),
         verticalAlignment = Alignment.Top,
     ) {
-        QueueShortcutSlot(lower = true) {
-            QueueShortcutButton(
-                icon = Icons.Rounded.Shuffle,
-                contentDescription = "Shuffle",
-                active = shuffleEnabled,
-                enabled = shuffleEnabledAction,
-                activeColor = palette.shuffleActive,
-                onClick = onShuffleClick,
-            )
-        }
-        QueueShortcutSlot(lower = false) {
-            QueueShortcutButton(
-                icon = Icons.Rounded.Timer,
-                contentDescription = "Timer",
-                active = timerEnabled,
-                enabled = timerEnabledAction,
-                activeColor = palette.favoriteActive,
-                onClick = onTimerClick,
-            )
-        }
-        QueueShortcutSlot(lower = true) {
-            QueueShortcutButton(
-                icon = if (repeatMode == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                contentDescription = "Repeat",
-                active = repeatMode != 0,
-                enabled = repeatEnabledAction,
-                activeColor = palette.repeatActive,
-                onClick = onRepeatClick,
-            )
-        }
+        QueueShortcutButton(
+            icon = Icons.Rounded.Shuffle,
+            contentDescription = stringResource(R.string.wear_cd_shuffle),
+            active = shuffleEnabled,
+            enabled = shuffleEnabledAction,
+            activeColor = palette.shuffleActive,
+            visualAlignment = Alignment.BottomCenter,
+            onClick = onShuffleClick,
+        )
+        QueueShortcutButton(
+            icon = Icons.Rounded.Timer,
+            contentDescription = stringResource(R.string.wear_cd_timer),
+            active = timerEnabled,
+            enabled = timerEnabledAction,
+            activeColor = palette.favoriteActive,
+            visualAlignment = Alignment.TopCenter,
+            onClick = onTimerClick,
+        )
+        QueueShortcutButton(
+            icon = if (repeatMode == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            contentDescription = stringResource(R.string.wear_cd_repeat),
+            active = repeatMode != 0,
+            enabled = repeatEnabledAction,
+            activeColor = palette.repeatActive,
+            visualAlignment = Alignment.BottomCenter,
+            onClick = onRepeatClick,
+        )
     }
 }
 
@@ -381,6 +390,7 @@ private fun QueueShortcutButton(
     active: Boolean,
     enabled: Boolean,
     activeColor: Color,
+    visualAlignment: Alignment = Alignment.Center,
     onClick: () -> Unit,
 ) {
     val palette = LocalWearPalette.current
@@ -403,33 +413,28 @@ private fun QueueShortcutButton(
         label = "queueShortcutTint",
     )
 
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = Modifier
-            .size(width = 48.dp, height = 36.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(container)
+            .size(48.dp)
+            .clip(shape)
             .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = visualAlignment,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(21.dp),
-        )
-    }
-}
-
-@Composable
-private fun QueueShortcutSlot(
-    lower: Boolean,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier.size(width = 48.dp, height = 48.dp),
-        contentAlignment = if (lower) Alignment.BottomCenter else Alignment.TopCenter,
-    ) {
-        content()
+        Box(
+            modifier = Modifier
+                .size(width = 48.dp, height = 36.dp)
+                .clip(shape)
+                .background(container),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(21.dp),
+            )
+        }
     }
 }
 
@@ -439,13 +444,28 @@ private fun QueueSongChip(
     enabled: Boolean,
     isCurrentSong: Boolean,
     isPlayingSong: Boolean,
+    isLocalQueue: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = LocalWearPalette.current
-    val subtitleText = if (isCurrentSong && !isPlayingSong) {
-        song.subtitle.replaceFirst("Playing", "Current")
-    } else {
-        song.subtitle
+    val artistOrSubtitle = when {
+        song.subtitle.startsWith("Playing · ") -> song.subtitle.removePrefix("Playing · ").trim()
+        song.subtitle == "Playing" || song.subtitle == "Playing on watch" -> ""
+        else -> song.subtitle
+    }
+    val subtitleText = when {
+        !isCurrentSong -> artistOrSubtitle
+        isPlayingSong && artistOrSubtitle.isNotBlank() -> stringResource(
+            R.string.wear_queue_playing_with_artist,
+            artistOrSubtitle,
+        )
+        isPlayingSong && isLocalQueue -> stringResource(R.string.wear_queue_playing_on_watch)
+        isPlayingSong -> stringResource(R.string.wear_queue_playing)
+        artistOrSubtitle.isNotBlank() -> stringResource(
+            R.string.wear_queue_current_with_artist,
+            artistOrSubtitle,
+        )
+        else -> stringResource(R.string.wear_queue_current)
     }
     val iconTint = if (isPlayingSong) palette.shuffleActive else palette.textSecondary
 

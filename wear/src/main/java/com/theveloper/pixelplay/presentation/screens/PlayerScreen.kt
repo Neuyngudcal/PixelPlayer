@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -103,14 +105,13 @@ import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.foundation.rotary.rotaryScrollable
+import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.HorizontalPageIndicator
 import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PageIndicatorState
 import androidx.wear.compose.material.Text
-import androidx.wear.compose.material3.ButtonDefaults as M3ButtonDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
-import androidx.wear.compose.material3.HorizontalPageIndicator as M3HorizontalPageIndicator
-import androidx.wear.compose.material3.Icon as M3Icon
 import com.google.android.horologist.audio.ui.VolumeUiState
 import com.google.android.horologist.audio.ui.volumeRotaryBehavior
 import com.google.android.horologist.compose.layout.ScalingLazyColumn
@@ -130,8 +131,10 @@ import com.theveloper.pixelplay.shared.WearPlayerState
 import com.theveloper.pixelplay.shared.WearSyncedLyricLine
 import com.theveloper.pixelplay.shared.WearVolumeState
 import androidx.core.graphics.ColorUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -302,13 +305,22 @@ private fun PlayerContent(
                 .align(Alignment.BottomCenter)
                 .zIndex(6f),
         ) {
-            M3HorizontalPageIndicator(
-                pagerState = pagerState,
+            val pageIndicatorState = remember(pagerState) {
+                object : PageIndicatorState {
+                    override val selectedPage: Int
+                        get() = pagerState.currentPage
+                    override val pageOffset: Float
+                        get() = pagerState.currentPageOffsetFraction
+                    override val pageCount: Int
+                        get() = pagerState.pageCount
+                }
+            }
+            HorizontalPageIndicator(
+                pageIndicatorState = pageIndicatorState,
                 modifier = Modifier
                     .padding(bottom = 10.dp),
                 selectedColor = palette.textPrimary,
                 unselectedColor = palette.textPrimary.copy(alpha = 0.52f),
-                backgroundColor = Color.Transparent,
             )
         }
     }
@@ -413,7 +425,7 @@ private fun PlayerMainPageHost(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .height(48.dp)
                     .albumArtRevealDragGesture(
                         enabled = canShowAlbumArt && isCurrentPage,
                         currentProgress = albumRevealProgress,
@@ -479,6 +491,7 @@ private fun PlayerMainPageHost(
     }
 }
 
+@Composable
 private fun Modifier.albumArtRevealDragGesture(
     enabled: Boolean,
     currentProgress: Float,
@@ -489,16 +502,22 @@ private fun Modifier.albumArtRevealDragGesture(
 ): Modifier {
     if (!enabled) return this
 
-    return this.pointerInput(enabled, currentProgress, revealDistancePx) {
+    val latestProgress by rememberUpdatedState(currentProgress)
+    val latestOnDragStart by rememberUpdatedState(onDragStart)
+    val latestOnProgressChange by rememberUpdatedState(onProgressChange)
+    val latestOnRelease by rememberUpdatedState(onRelease)
+
+    // Never key pointerInput on animated progress or each drag delta will cancel the gesture.
+    return this.pointerInput(enabled, revealDistancePx) {
         val velocityTracker = VelocityTracker()
-        var dragProgress = currentProgress
+        var dragProgress = latestProgress
         var openingFromClosed = false
         detectVerticalDragGestures(
             onDragStart = {
                 velocityTracker.resetTracking()
-                dragProgress = currentProgress
-                openingFromClosed = currentProgress <= 0.01f
-                onDragStart()
+                dragProgress = latestProgress
+                openingFromClosed = latestProgress <= 0.01f
+                latestOnDragStart()
             },
             onVerticalDrag = { change, dragAmount ->
                 change.consume()
@@ -509,13 +528,13 @@ private fun Modifier.albumArtRevealDragGesture(
                     -dragAmount / revealDistancePx
                 }
                 dragProgress = (dragProgress + progressDelta).coerceIn(0f, 1f)
-                onProgressChange(dragProgress)
+                latestOnProgressChange(dragProgress)
             },
             onDragEnd = {
-                onRelease(dragProgress, velocityTracker.calculateVelocity().y)
+                latestOnRelease(dragProgress, velocityTracker.calculateVelocity().y)
             },
             onDragCancel = {
-                onRelease(dragProgress, 0f)
+                latestOnRelease(dragProgress, 0f)
             },
         )
     }
@@ -541,20 +560,48 @@ private fun AlbumArtPage(
     val preferredClockTint = remember(palette.transportContainer) {
         com.theveloper.pixelplay.presentation.theme.WearColorExtractor.deriveClockTintFromPalette(palette)
     }
-    val textColors = remember(albumArt, palette.textPrimary, palette.textSecondary, preferredClockTint) {
+    val fallbackTextColors = remember(palette.textPrimary, palette.textSecondary, preferredClockTint) {
         deriveAlbumOverlayTextColors(
-            albumArt = albumArt,
+            albumArt = null,
             fallbackPrimary = palette.textPrimary,
             fallbackSecondary = palette.textSecondary,
             preferredClock = preferredClockTint,
         )
     }
-    val contrastOverlay = remember(albumArt, textColors) {
+    val fallbackContrastOverlay = remember(fallbackTextColors) {
         deriveAlbumContrastOverlay(
-            albumArt = albumArt,
-            textColors = textColors,
+            albumArt = null,
+            textColors = fallbackTextColors,
         )
     }
+    // Sample bitmap pixels off the main thread when album art changes.
+    val overlayStyling by produceState(
+        initialValue = fallbackTextColors to fallbackContrastOverlay,
+        albumArt,
+        fallbackTextColors,
+        palette.textPrimary,
+        preferredClockTint,
+    ) {
+        value = if (albumArt == null) {
+            fallbackTextColors to fallbackContrastOverlay
+        } else {
+            withContext(Dispatchers.Default) {
+                val sampledColors = deriveAlbumOverlayTextColors(
+                    albumArt = albumArt,
+                    fallbackPrimary = palette.textPrimary,
+                    fallbackSecondary = palette.textSecondary,
+                    preferredClock = preferredClockTint,
+                )
+                val sampledOverlay = deriveAlbumContrastOverlay(
+                    albumArt = albumArt,
+                    textColors = sampledColors,
+                )
+                sampledColors to sampledOverlay
+            }
+        }
+    }
+    val textColors = overlayStyling.first
+    val contrastOverlay = overlayStyling.second
 
     Box(
         modifier = Modifier
@@ -564,7 +611,7 @@ private fun AlbumArtPage(
         if (albumArt != null) {
             Image(
                 bitmap = albumArt.asImageBitmap(),
-                contentDescription = "Album art",
+                contentDescription = stringResource(R.string.wear_cd_album_art),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -650,7 +697,7 @@ private fun AlbumArtPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = state.songTitle.ifEmpty { "No song playing" },
+                text = state.songTitle.ifEmpty { stringResource(R.string.wear_no_song_playing) },
                 style = MaterialTheme.typography.title2.copy(
                     shadow = textColors.bottomShadow,
                 ),
@@ -661,7 +708,7 @@ private fun AlbumArtPage(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = state.artistName.ifEmpty { "Connect phone playback" },
+                text = state.artistName.ifEmpty { stringResource(R.string.wear_connect_phone_playback) },
                 style = MaterialTheme.typography.body1.copy(
                     shadow = textColors.bottomShadow,
                 ),
@@ -1275,7 +1322,7 @@ private fun WearLyricsPage(
 
             item {
                 Text(
-                    text = "Lyrics",
+                    text = stringResource(R.string.wear_lyrics_title),
                     style = MaterialTheme.typography.caption2,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textSecondary,
@@ -1415,11 +1462,13 @@ private fun WearLyricsEmptyState(
     isWatchOutputSelected: Boolean,
 ) {
     val palette = LocalWearPalette.current
-    val message = when {
-        isWatchOutputSelected -> "Phone lyrics sync is available while controlling phone playback"
-        !isPhoneConnected -> "Connect phone to sync lyrics"
-        else -> "No lyrics synced yet"
-    }
+    val message = stringResource(
+        when {
+            isWatchOutputSelected -> R.string.wear_lyrics_phone_playback_hint
+            !isPhoneConnected -> R.string.wear_lyrics_connect_phone
+            else -> R.string.wear_lyrics_empty
+        },
+    )
     Text(
         text = message,
         style = MaterialTheme.typography.caption1,
@@ -1539,7 +1588,7 @@ private fun HeaderBlock(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = state.songTitle.ifEmpty { "Song name" },
+            text = state.songTitle.ifEmpty { stringResource(R.string.wear_song_name_fallback) },
             style = MaterialTheme.typography.body1,
             fontWeight = FontWeight.SemiBold,
             color = palette.textPrimary,
@@ -1554,12 +1603,12 @@ private fun HeaderBlock(
                         if (state.artistName.isNotBlank()) add(state.artistName)
                         if (state.albumName.isNotBlank()) add(state.albumName)
                     }.joinToString(" · ")
-                    if (artistAlbum.isNotBlank()) artistAlbum else "On watch"
+                    if (artistAlbum.isNotBlank()) artistAlbum else stringResource(R.string.wear_on_watch)
                 }
-                !isPhoneConnected -> "No phone"
+                !isPhoneConnected -> stringResource(R.string.wear_no_phone)
                 state.artistName.isNotEmpty() -> state.artistName
-                state.isEmpty -> "Waiting playback"
-                else -> "Artist name"
+                state.isEmpty -> stringResource(R.string.wear_waiting_playback)
+                else -> stringResource(R.string.wear_artist_name_fallback)
             },
             style = MaterialTheme.typography.body1,
             color = when {
@@ -1605,7 +1654,7 @@ private fun MainControlsRow(
     ) {
         FlattenedControlButton(
             icon = Icons.Rounded.SkipPrevious,
-            contentDescription = "Previous",
+            contentDescription = stringResource(R.string.wear_cd_previous),
             enabled = enabled,
             outlined = outlined,
             onClick = onPrevious,
@@ -1613,7 +1662,7 @@ private fun MainControlsRow(
             height = 54.dp,
         )
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         CenterPlayButton(
             isPlaying = isPlaying,
@@ -1623,11 +1672,11 @@ private fun MainControlsRow(
             onClick = onTogglePlayPause,
         )
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         FlattenedControlButton(
             icon = Icons.Rounded.SkipNext,
-            contentDescription = "Next",
+            contentDescription = stringResource(R.string.wear_cd_next),
             enabled = enabled,
             outlined = outlined,
             onClick = onNext,
@@ -1667,25 +1716,35 @@ private fun FlattenedControlButton(
 
     Box(
         modifier = Modifier
-            .size(width = width, height = height)
-            .clip(shape)
-            .background(container)
-            .then(
-                if (outlined) {
-                    Modifier.border(1.5.dp, borderColor, shape)
-                } else {
-                    Modifier
-                }
+            .size(
+                width = width.coerceAtLeast(48.dp),
+                height = height.coerceAtLeast(48.dp),
             )
+            .clip(shape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(28.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(width = width, height = height)
+                .clip(shape)
+                .background(container)
+                .then(
+                    if (outlined) {
+                        Modifier.border(1.5.dp, borderColor, shape)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(28.dp),
+            )
+        }
     }
 }
 
@@ -1735,7 +1794,6 @@ private fun CenterPlayButton(
             }
         }
     }
-    val animatedRotation = rotation.value
     val animatedSize by animateDpAsState(
         targetValue = if (isPlaying) 60.dp else 56.dp,
         animationSpec = spring(),
@@ -1761,27 +1819,46 @@ private fun CenterPlayButton(
     )
 
     val ringProgress = trackProgress.coerceIn(0f, 1f)
-    val playButtonShape = RoundedStarShape(
-        sides = 8,
-        curve = animatedCurve.toDouble(),
-        rotation = animatedRotation,
-    )
+    // Cache static shape and reusable paths; apply rotation purely in draw/graphicsLayer phase.
+    val playButtonShape = remember(animatedCurve) {
+        RoundedStarShape(
+            sides = 8,
+            curve = animatedCurve.toDouble(),
+            rotation = 0f,
+        )
+    }
+    val cachedRingPath = remember { Path() }
+    val cachedProgressPath = remember { Path() }
+    val cachedPathMeasure = remember { PathMeasure() }
+    var lastRingSize by remember { mutableStateOf(Size.Zero) }
+    var lastRingCurve by remember { mutableFloatStateOf(-1f) }
+    var lastRingLength by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = Modifier.size(animatedSize + 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { rotationZ = -rotation.value },
+        ) {
             val strokeWidth = 4.dp.toPx()
             val ringInset = (strokeWidth / 2f) + 1.5.dp.toPx()
             val ringRadius = ((size.minDimension - (ringInset * 2f)) / 2f).coerceAtLeast(0f)
-            val ringPath = buildPlayButtonRingPath(
-                centerX = size.width / 2f,
-                centerY = size.height / 2f,
-                radius = ringRadius,
-                curve = animatedCurve,
-                rotation = animatedRotation,
-            )
+            if (size != lastRingSize || animatedCurve != lastRingCurve) {
+                populatePlayButtonRingPath(
+                    targetPath = cachedRingPath,
+                    centerX = size.width / 2f,
+                    centerY = size.height / 2f,
+                    radius = ringRadius,
+                    curve = animatedCurve,
+                )
+                cachedPathMeasure.setPath(cachedRingPath, forceClosed = true)
+                lastRingSize = size
+                lastRingCurve = animatedCurve
+                lastRingLength = cachedPathMeasure.length
+            }
             val ringStroke = Stroke(
                 width = strokeWidth,
                 cap = StrokeCap.Round,
@@ -1789,47 +1866,44 @@ private fun CenterPlayButton(
             )
 
             drawPath(
-                path = ringPath,
-                color = palette.surfaceContainerLowest, //.copy(alpha = 0.62f),
+                path = cachedRingPath,
+                color = palette.surfaceContainerLowest,
                 style = ringStroke,
             )
 
-            val pathMeasure = PathMeasure().apply {
-                setPath(ringPath, forceClosed = true)
-            }
-            val pathLength = pathMeasure.length
+            val pathLength = lastRingLength
             val progressLength = pathLength * ringProgress
             if (progressLength > 0f && pathLength > 0f) {
-                val normalizedRotation = ((animatedRotation % 360f) + 360f) % 360f
+                val normalizedRotation = ((rotation.value % 360f) + 360f) % 360f
                 val startDistance = (pathLength * (normalizedRotation / 360f)).coerceIn(0f, pathLength)
                 val boundedProgress = progressLength.coerceAtMost(pathLength)
-                val progressPath = Path()
+                cachedProgressPath.reset()
 
                 if (startDistance + boundedProgress <= pathLength) {
-                    pathMeasure.getSegment(
+                    cachedPathMeasure.getSegment(
                         startDistance = startDistance,
                         stopDistance = startDistance + boundedProgress,
-                        destination = progressPath,
+                        destination = cachedProgressPath,
                         startWithMoveTo = true,
                     )
                 } else {
                     val firstLeg = pathLength - startDistance
-                    pathMeasure.getSegment(
+                    cachedPathMeasure.getSegment(
                         startDistance = startDistance,
                         stopDistance = pathLength,
-                        destination = progressPath,
+                        destination = cachedProgressPath,
                         startWithMoveTo = true,
                     )
-                    pathMeasure.getSegment(
+                    cachedPathMeasure.getSegment(
                         startDistance = 0f,
                         stopDistance = (boundedProgress - firstLeg).coerceAtLeast(0f),
-                        destination = progressPath,
+                        destination = cachedProgressPath,
                         startWithMoveTo = false,
                     )
                 }
 
                 drawPath(
-                    path = progressPath,
+                    path = cachedProgressPath,
                     color = palette.controlContainer.copy(alpha = if (enabled) 1f else 0.95f),
                     style = ringStroke,
                 )
@@ -1839,29 +1913,36 @@ private fun CenterPlayButton(
         Box(
             modifier = Modifier
                 .size(animatedSize)
-                .clip(playButtonShape)
-                .background(container)
-                .then(
-                    if (outlined) {
-                        Modifier.border(
-                            width = 1.6.dp,
-                            color = if (enabled) {
-                                palette.controlContainer.copy(alpha = 0.86f)
-                            } else {
-                                palette.controlDisabledContent.copy(alpha = 0.34f)
-                            },
-                            shape = playButtonShape,
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { rotationZ = -rotation.value }
+                    .clip(playButtonShape)
+                    .background(container)
+                    .then(
+                        if (outlined) {
+                            Modifier.border(
+                                width = 1.6.dp,
+                                color = if (enabled) {
+                                    palette.controlContainer.copy(alpha = 0.86f)
+                                } else {
+                                    palette.controlDisabledContent.copy(alpha = 0.34f)
+                                },
+                                shape = playButtonShape,
+                            )
+                        } else {
+                            Modifier
+                        }
+                    ),
+            )
             Icon(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Pause" else "Play",
+                contentDescription = stringResource(
+                    if (isPlaying) R.string.wear_cd_pause else R.string.wear_cd_play,
+                ),
                 tint = tint,
                 modifier = Modifier.size(30.dp),
             )
@@ -1869,20 +1950,19 @@ private fun CenterPlayButton(
     }
 }
 
-private fun buildPlayButtonRingPath(
+private fun populatePlayButtonRingPath(
+    targetPath: Path,
     centerX: Float,
     centerY: Float,
     radius: Float,
     curve: Float,
-    rotation: Float,
     sides: Int = 8,
     steps: Int = 320,
-): Path {
+) {
+    targetPath.reset()
     val twoPi = Math.PI * 2.0
     val startAngle = -Math.PI / 2.0
     val angleStep = twoPi / steps.toDouble()
-    val rotationRad = Math.toRadians(rotation.toDouble())
-    val ringPath = Path()
     val boundedCurve = curve.coerceIn(0f, 0.12f)
     val boundedRadius = radius.coerceAtLeast(0f)
 
@@ -1890,21 +1970,20 @@ private fun buildPlayButtonRingPath(
         val angle = startAngle + t
         val wave = 1f + (boundedCurve * cos((sides * angle)).toFloat())
         val distance = boundedRadius * wave
-        val x = centerX + (distance * cos(angle - rotationRad).toFloat())
-        val y = centerY + (distance * sin(angle - rotationRad).toFloat())
+        val x = centerX + (distance * cos(angle).toFloat())
+        val y = centerY + (distance * sin(angle).toFloat())
         return Offset(x, y)
     }
 
     val firstPoint = pointAt(0.0)
-    ringPath.moveTo(firstPoint.x, firstPoint.y)
+    targetPath.moveTo(firstPoint.x, firstPoint.y)
     var t = angleStep
     while (t <= twoPi) {
         val point = pointAt(t)
-        ringPath.lineTo(point.x, point.y)
+        targetPath.lineTo(point.x, point.y)
         t += angleStep
     }
-    ringPath.close()
-    return ringPath
+    targetPath.close()
 }
 
 @Composable
@@ -1929,43 +2008,40 @@ private fun SecondaryControlsRow(
         ),
         verticalAlignment = Alignment.Top,
     ) {
-        SecondaryActionSlot(lower = false) {
-            SecondaryActionButton(
-                icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                enabled = volumeEnabled,
-                active = false,
-                activeColor = deviceActiveColor,
-                outlined = outlined,
-                raisedInactiveStyle = true,
-                onClick = onVolumeClick,
-                contentDescription = "Volume",
-            )
-        }
-        SecondaryActionSlot(lower = true) {
-            SecondaryActionButton(
-                icon = outputRouteIcon(deviceRouteType),
-                enabled = deviceEnabled,
-                active = deviceRouteType == com.theveloper.pixelplay.shared.WearVolumeState.ROUTE_TYPE_WATCH,
-                activeColor = deviceActiveColor,
-                outlined = outlined,
-                raisedInactiveStyle = true,
-                onClick = onOutputClick,
-                contentDescription = "Output device",
-            )
-        }
-        SecondaryActionSlot(lower = false) {
-            SecondaryActionButton(
-                icon = Icons.Rounded.MoreVert,
-                enabled = moreEnabled,
-                active = false,
-                activeColor = deviceActiveColor,
-                outlined = outlined,
-                raisedInactiveStyle = true,
-                heavilyMutedWhenDisabled = true,
-                onClick = onMoreClick,
-                contentDescription = "More options",
-            )
-        }
+        SecondaryActionButton(
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            enabled = volumeEnabled,
+            active = false,
+            activeColor = deviceActiveColor,
+            outlined = outlined,
+            raisedInactiveStyle = true,
+            visualAlignment = Alignment.TopCenter,
+            onClick = onVolumeClick,
+            contentDescription = stringResource(R.string.wear_cd_volume),
+        )
+        SecondaryActionButton(
+            icon = outputRouteIcon(deviceRouteType),
+            enabled = deviceEnabled,
+            active = deviceRouteType == com.theveloper.pixelplay.shared.WearVolumeState.ROUTE_TYPE_WATCH,
+            activeColor = deviceActiveColor,
+            outlined = outlined,
+            raisedInactiveStyle = true,
+            visualAlignment = Alignment.BottomCenter,
+            onClick = onOutputClick,
+            contentDescription = stringResource(R.string.wear_cd_output_device),
+        )
+        SecondaryActionButton(
+            icon = Icons.Rounded.MoreVert,
+            enabled = moreEnabled,
+            active = false,
+            activeColor = deviceActiveColor,
+            outlined = outlined,
+            raisedInactiveStyle = true,
+            heavilyMutedWhenDisabled = true,
+            visualAlignment = Alignment.TopCenter,
+            onClick = onMoreClick,
+            contentDescription = stringResource(R.string.wear_cd_more_options),
+        )
     }
 }
 
@@ -1978,6 +2054,7 @@ private fun SecondaryActionButton(
     outlined: Boolean,
     raisedInactiveStyle: Boolean = false,
     heavilyMutedWhenDisabled: Boolean = false,
+    visualAlignment: Alignment = Alignment.Center,
     onClick: () -> Unit,
     contentDescription: String,
 ) {
@@ -2033,38 +2110,32 @@ private fun SecondaryActionButton(
 
     Box(
         modifier = Modifier
-            .size(width = 48.dp, height = 36.dp)
+            .size(48.dp)
             .clip(shape)
-            .background(container)
-            .then(
-                if (outlined) {
-                    Modifier.border(1.4.dp, borderColor, shape)
-                } else {
-                    Modifier
-                }
-            )
             .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = visualAlignment,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(21.dp),
-        )
-    }
-}
-
-@Composable
-private fun SecondaryActionSlot(
-    lower: Boolean,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier.size(width = 48.dp, height = 48.dp),
-        contentAlignment = if (lower) Alignment.BottomCenter else Alignment.TopCenter,
-    ) {
-        content()
+        Box(
+            modifier = Modifier
+                .size(width = 48.dp, height = 36.dp)
+                .clip(shape)
+                .background(container)
+                .then(
+                    if (outlined) {
+                        Modifier.border(1.4.dp, borderColor, shape)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(21.dp),
+            )
+        }
     }
 }
 
@@ -2094,28 +2165,29 @@ private fun BottomQueueShortcut(
     val iconSize = lerp(14.dp, 24.dp, clampedProgress)
     val containerAlpha = (clampedProgress * 1.1f).coerceIn(0f, 1f)
 
-    EdgeButton(
+    Button(
         onClick = onClick,
         enabled = enabled && clampedProgress > 0.65f,
-        buttonSize = EdgeButtonSize.Small,
-        colors = M3ButtonDefaults.buttonColors(
-            containerColor = containerColor,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 14.dp, bottomEnd = 14.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = containerColor,
             contentColor = iconColor,
-            disabledContainerColor = palette.controlDisabledContainer,
+            disabledBackgroundColor = palette.controlDisabledContainer,
             disabledContentColor = palette.controlDisabledContent,
         ),
         modifier = modifier
-            //.height(edgeHeight)
+            .padding(bottom = 4.dp)
+            .width(68.dp)
+            .height(48.dp)
             .graphicsLayer {
                 alpha = containerAlpha
                 scaleY = 0.55f + (0.45f * clampedProgress)
                 transformOrigin = TransformOrigin(0.5f, 1f)
-            }
-        ,
+            },
     ) {
-        M3Icon(
+        Icon(
             imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-            contentDescription = "Queue",
+            contentDescription = stringResource(R.string.wear_cd_queue),
             modifier = Modifier.size(iconSize),
         )
     }

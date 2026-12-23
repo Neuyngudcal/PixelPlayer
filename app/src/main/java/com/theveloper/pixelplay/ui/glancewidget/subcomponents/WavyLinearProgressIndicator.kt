@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
@@ -53,9 +54,9 @@ fun WavyLinearProgressIndicator(
     modifier: GlanceModifier = GlanceModifier,
     height: Dp = 24.dp, // Parámetro para controlar la altura
     phaseShift: Float = 0f,
-    activeTrackColor: Color = Color(0xFF6200EE),
-    trackBackgroundColor: Color = Color(0xFF6200EE).copy(alpha = 0.24f),
-    thumbColor: Color = Color(0xFF6200EE),
+    activeTrackColor: Color = Color.Unspecified,
+    trackBackgroundColor: Color = Color.Unspecified,
+    thumbColor: Color = Color.Unspecified,
     hideInactiveTrackPortion: Boolean = true, // Nuevo parámetro
     trackHeight: Dp = 6.dp,
     thumbRadius: Dp = 8.dp,
@@ -64,6 +65,14 @@ fun WavyLinearProgressIndicator(
 ) {
     val context = LocalContext.current
     if (height == Dp.Unspecified || height <= 0.dp) return
+    val themePrimary = GlanceTheme.colors.primary.getColor(context)
+    val resolvedActiveTrackColor = if (activeTrackColor == Color.Unspecified) themePrimary else activeTrackColor
+    val resolvedTrackBackgroundColor = if (trackBackgroundColor == Color.Unspecified) {
+        themePrimary.copy(alpha = 0.24f)
+    } else {
+        trackBackgroundColor
+    }
+    val resolvedThumbColor = if (thumbColor == Color.Unspecified) themePrimary else thumbColor
     val clampedProgress = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     val progressPercent = (clampedProgress * 100f).toInt().coerceIn(0, 100)
     val targetBitmapHeight = (height.value * context.resources.displayMetrics.density)
@@ -77,9 +86,9 @@ fun WavyLinearProgressIndicator(
                 progress = clampedProgress,
                 isPlaying = isPlaying,
                 phaseShift = phaseShift,
-                activeTrackColor = activeTrackColor,
-                trackBackgroundColor = trackBackgroundColor,
-                thumbColor = thumbColor,
+                activeTrackColor = resolvedActiveTrackColor,
+                trackBackgroundColor = resolvedTrackBackgroundColor,
+                thumbColor = resolvedThumbColor,
                 hideInactiveTrackPortion = hideInactiveTrackPortion,
                 trackHeight = trackHeight,
                 thumbRadius = thumbRadius,

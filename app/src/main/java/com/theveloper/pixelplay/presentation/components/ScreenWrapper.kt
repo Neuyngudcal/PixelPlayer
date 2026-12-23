@@ -1,5 +1,8 @@
 package com.theveloper.pixelplay.presentation.components
 
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -25,9 +28,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.blur
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -143,8 +147,8 @@ fun ScreenWrapper(
     } else {
         0f
     }
-    val animatedDimAlpha = if (transition != null) {
-        val animatedValue by transition.animateFloat(
+    val animatedDimAlphaState = if (transition != null) {
+        transition.animateFloat(
             transitionSpec = { tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing) },
             label = "dimAlpha"
         ) { state ->
@@ -154,19 +158,18 @@ fun ScreenWrapper(
                 0f
             }
         }
-        animatedValue
     } else {
         val fallbackDimAlpha = remember { Animatable(targetDim) }
         LaunchedEffect(targetDim) {
             fallbackDimAlpha.animateTo(targetDim, animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing))
         }
-        fallbackDimAlpha.value
+        fallbackDimAlpha.asState()
     }
 
     // Blur: If strictly behind Top -> 24dp. Else -> 0dp. Disabled if disableBlurAllOver is true.
     val targetBlur = if (shouldRunDepthEffects && shouldDim && !disableBlurAllOver) 24f else 0f
-    val animatedBlurRadius = if (transition != null) {
-        val animatedValue by transition.animateDp(
+    val animatedBlurRadiusState = if (transition != null) {
+        transition.animateDp(
             transitionSpec = { tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing) },
             label = "blurRadius"
         ) { state ->
@@ -176,14 +179,16 @@ fun ScreenWrapper(
                 0.dp
             }
         }
-        animatedValue
     } else {
         val fallbackBlurRadius = remember { Animatable(targetBlur) }
         LaunchedEffect(targetBlur) {
             fallbackBlurRadius.animateTo(targetBlur, animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing))
         }
-        fallbackBlurRadius.value.dp
+        androidx.compose.runtime.remember {
+            androidx.compose.runtime.derivedStateOf { fallbackBlurRadius.value.dp }
+        }
     }
+    val blurEffectCache = remember { HashMap<Int, RenderEffect>() }
 
     val scrimColor = MaterialTheme.colorScheme.scrim
 
@@ -195,12 +200,8 @@ fun ScreenWrapper(
         modifier = modifier
             .fillMaxSize()
             // Keep both the graphicsLayer modifier AND its compositingStrategy stable across
-            // the full lifecycle of the screen. Toggling the strategy between Auto and
-            // Offscreen mid-transition (when cornerRadius crosses the threshold) causes the
-            // RenderNode's rendering mode to flip for one frame, producing a subtle flash on
-            // the outgoing screen right as the animation starts. Main root tab switches are
-            // the exception: Home/Search/Library use the M3 top-level fade through and skip
-            // the expensive offscreen depth layer while no deeper screen is visible.
+            // the full lifecycle of the screen. Apply blur inside graphicsLayer so animating
+            // blur radius never recomposes the screen subtree per frame.
             .graphicsLayer {
                 compositingStrategy = if (shouldRunDepthEffects) {
                     CompositingStrategy.Offscreen
@@ -213,8 +214,28 @@ fun ScreenWrapper(
                 } else {
                     this.clip = false
                 }
+                renderEffect = if (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    shouldRunDepthEffects &&
+                    !disableBlurAllOver
+                ) {
+                    val radiusPx = animatedBlurRadiusState.value.toPx()
+                    val quantizedPx = kotlin.math.round(radiusPx).toInt()
+                    if (quantizedPx > 0) {
+                        blurEffectCache.getOrPut(quantizedPx) {
+                            AndroidRenderEffect.createBlurEffect(
+                                quantizedPx.toFloat(),
+                                quantizedPx.toFloat(),
+                                Shader.TileMode.CLAMP
+                            ).asComposeRenderEffect()
+                        }
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
             }
-            .blur(radius = if (shouldRunDepthEffects) animatedBlurRadius else 0.dp)
             .background(
                 if (useNavigationRail) {
                     MaterialTheme.colorScheme.surfaceContainerLow
@@ -237,7 +258,7 @@ fun ScreenWrapper(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = animatedDimAlpha }
+                .graphicsLayer { alpha = animatedDimAlphaState.value }
                 .background(scrimColor)
         )
     }

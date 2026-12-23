@@ -11,81 +11,80 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
+
+private fun Path.addRoundedPolygon(vertices: List<Offset>, cornerRadiusPx: Float) {
+    if (vertices.size < 3) return
+    val count = vertices.size
+    for (i in 0 until count) {
+        val prev = vertices[(i - 1 + count) % count]
+        val curr = vertices[i]
+        val next = vertices[(i + 1) % count]
+
+        val toPrevX = prev.x - curr.x
+        val toPrevY = prev.y - curr.y
+        val prevLen = hypot(toPrevX, toPrevY)
+
+        val toNextX = next.x - curr.x
+        val toNextY = next.y - curr.y
+        val nextLen = hypot(toNextX, toNextY)
+
+        if (prevLen == 0f || nextLen == 0f) {
+            if (i == 0) moveTo(curr.x, curr.y) else lineTo(curr.x, curr.y)
+            continue
+        }
+
+        // Clamp the corner setback so adjacent corners never cross on short edges.
+        val setback = cornerRadiusPx.coerceIn(0f, min(prevLen, nextLen) * 0.45f)
+        val startX = curr.x + (toPrevX / prevLen) * setback
+        val startY = curr.y + (toPrevY / prevLen) * setback
+        val endX = curr.x + (toNextX / nextLen) * setback
+        val endY = curr.y + (toNextY / nextLen) * setback
+
+        if (i == 0) {
+            moveTo(startX, startY)
+        } else {
+            lineTo(startX, startY)
+        }
+        if (setback > 0f) {
+            quadraticTo(curr.x, curr.y, endX, endY)
+        }
+    }
+    close()
+}
 
 fun createHexagonShape() = object : Shape {
     override fun createOutline(
-        size: androidx.compose.ui.geometry.Size,
+        size: Size,
         layoutDirection: LayoutDirection,
         density: Density
     ): Outline {
-        return Outline.Generic(Path().apply {
-            val radius = minOf(size.width, size.height) / 2f
-            val angle = 2.0 * Math.PI / 6
-            moveTo(size.width / 2f + radius * cos(0.0).toFloat(), size.height / 2f + radius * sin(0.0).toFloat())
-            for (i in 1..6) {
-                lineTo(size.width / 2f + radius * cos(angle * i).toFloat(), size.height / 2f + radius * sin(angle * i).toFloat())
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = min(size.width, size.height) / 2f
+        val angleStep = 2.0 * PI / 6.0
+        val path = Path().apply {
+            moveTo(cx + radius, cy)
+            for (i in 1 until 6) {
+                lineTo(
+                    cx + radius * cos(angleStep * i).toFloat(),
+                    cy + radius * sin(angleStep * i).toFloat()
+                )
             }
             close()
-        })
+        }
+        return Outline.Generic(path)
     }
 }
 
-// Implementaciones similares para createRoundedTriangleShape, createSemiCircleShape
-// (Estas pueden ser más complejas dependiendo del diseño exacto que quieras)
+fun createRoundedTriangleShape() = createRoundedTriangleShape(cornerRadius = Dp(0f))
 
-// Ejemplo simple de triángulo redondeado (tendrías que ajustarlo)
-fun createRoundedTriangleShape() = object : Shape {
-    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return Outline.Generic(Path().apply {
-            val path = Path()
-            path.moveTo(size.width / 2f, 0f)
-            path.lineTo(size.width, size.height)
-            path.lineTo(0f, size.height)
-            path.close()
-
-            // Para redondear las esquinas, podrías usar CornerPathEffect en un Modifier.drawBehind,
-            // o construir la forma con arcos y líneas. Clipping con Shape solo recorta.
-            // Una forma simple es usar un RoundRect para el clip con radios grandes, pero no es un triángulo real.
-            // Para un triángulo redondeado preciso, tendrías que dibujar la forma con arcos.
-            // Por ahora, dejaremos el clip simple o necesitarás una implementación más avanzada.
-
-            // Alternativa simple: clip a un rectángulo con esquinas redondeadas
-            // return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, CornerRadius(16f, 16f)))
-            // Esto no es un triángulo. Necesitas una implementación real de forma de triángulo redondeado.
-            // Por simplicidad en este ejemplo, usaremos formas más estándar o de la librería.
-
-            // Para el ejemplo, simplemente usaremos un triángulo básico sin redondeo complejo en el clip.
-            // Si necesitas triángulos redondeados reales, busca implementaciones más avanzadas.
-            moveTo(size.width / 2f, 0f)
-            lineTo(size.width, size.height * 0.8f) // Ajuste para que la base no llegue hasta abajo
-            lineTo(0f, size.height * 0.8f)
-            close()
-
-        })
-    }
-}
-
-// Ejemplo simple de Semicírculo (tendrías que ajustarlo)
-fun createSemiCircleShape() = object : Shape {
-    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return Outline.Generic(Path().apply {
-            arcTo(
-                rect = Rect(0f, 0f, size.width, size.width), // Un círculo basado en el ancho
-                startAngleDegrees = 0f,
-                sweepAngleDegrees = 180f,
-                forceMoveTo = false
-            )
-            lineTo(size.width / 2f, size.width / 2f) // Dibuja una línea hacia el centro si necesitas cerrarlo como pastel
-            close() // Opcional: cierra la forma
-        })
-    }
-}
+fun createSemiCircleShape() = createSemiCircleShape(cornerRadius = Dp(0f))
 
 /**
- * Crea una forma de hexágono con esquinas redondeadas.
+ * Creates a regular hexagon shape with rounded corners strictly bounded inside [size].
  */
 fun createRoundedHexagonShape(cornerRadius: Dp) = object : Shape {
     override fun createOutline(
@@ -93,140 +92,89 @@ fun createRoundedHexagonShape(cornerRadius: Dp) = object : Shape {
         layoutDirection: LayoutDirection,
         density: Density
     ): Outline {
-        return Outline.Generic(Path().apply {
-            val width = size.width
-            val height = size.height
-            val radius = min(width, height) / 2f
-            val cornerRadiusPx = with(density) { cornerRadius.toPx() }
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = min(size.width, size.height) / 2f
+        val cornerRadiusPx = with(density) { cornerRadius.toPx() }.coerceAtLeast(0f)
 
-            // Puntos del hexágono sin redondear
-            val points = (0..5).map { i ->
-                val angle = PI / 3 * i
-                Offset(
-                    x = width / 2f + radius * cos(angle).toFloat(),
-                    y = height / 2f + radius * sin(angle).toFloat()
-                )
-            }
+        val vertices = (0 until 6).map { i ->
+            val angle = (PI / 3.0) * i
+            Offset(
+                x = cx + radius * cos(angle).toFloat(),
+                y = cy + radius * sin(angle).toFloat()
+            )
+        }
 
-            // Movemos al primer punto con un offset para empezar el arco
-            moveTo(points[0].x + cornerRadiusPx * cos(PI / 3.0).toFloat(), points[0].y + cornerRadiusPx * sin(PI / 3.0).toFloat())
-
-            for (i in 0..5) {
-                val p1 = points[i]
-                val p2 = points[(i + 1) % 6]
-                val p3 = points[(i + 2) % 6]
-
-                // Línea hacia el punto de inicio del arco
-                lineTo(p2.x - cornerRadiusPx * cos(PI / 3.0).toFloat(), p2.y - cornerRadiusPx * sin(PI / 3.0).toFloat())
-
-                // Arco en la esquina
-                arcTo(
-                    rect = Rect(
-                        left = p2.x - cornerRadiusPx,
-                        top = p2.y - cornerRadiusPx,
-                        right = p2.x + cornerRadiusPx,
-                        bottom = p2.y + cornerRadiusPx
-                    ),
-                    startAngleDegrees = (i * 60 + 30).toFloat(), // Ángulo de inicio del arco
-                    sweepAngleDegrees = 60f, // Ángulo del arco
-                    forceMoveTo = false
-                )
-            }
-            close()
-        })
+        val path = Path().apply {
+            addRoundedPolygon(vertices, cornerRadiusPx)
+        }
+        return Outline.Generic(path)
     }
 }
 
 /**
- * Crea una forma de triángulo con esquinas redondeadas.
- * Implementación simple para clipping.
+ * Creates a triangle shape with rounded corners strictly bounded inside [size].
  */
 fun createRoundedTriangleShape(cornerRadius: Dp) = object : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return Outline.Generic(Path().apply {
-            val width = size.width
-            val height = size.height
-            val cornerRadiusPx = with(density) { cornerRadius.toPx() }
-
-            // Puntos del triángulo
-            val p1 = Offset(width / 2f, 0f) // Superior
-            val p2 = Offset(width, height) // Inferior derecha
-            val p3 = Offset(0f, height) // Inferior izquierda
-
-            // Para simplificar el redondeo en el clip, usaremos arcos.
-            // Esto no es un triángulo perfecto con arcos tangentes, sino un enfoque práctico para clipping.
-
-            // Calcula puntos de control para los arcos
-            val control12 = Offset(p1.x + (p2.x - p1.x) * 0.8f, p1.y + (p2.y - p1.y) * 0.8f)
-            val control23 = Offset(p2.x + (p3.x - p2.x) * 0.2f, p2.y + (p3.y - p2.y) * 0.2f)
-            val control31 = Offset(p3.x + (p1.x - p3.x) * 0.8f, p3.y + (p1.y - p3.y) * 0.8f)
-
-
-            moveTo(p1.x, p1.y + cornerRadiusPx * 2) // Empieza un poco más abajo del vértice superior
-
-            // Arco superior derecha
-            quadraticTo(p1.x, p1.y, p1.x + cornerRadiusPx * sqrt(2f), p1.y + cornerRadiusPx * sqrt(2f))
-            lineTo(p2.x - cornerRadiusPx * sqrt(2f), p2.y - cornerRadiusPx * sqrt(2f))
-
-            // Arco inferior derecha
-            quadraticTo(p2.x, p2.y, p2.x - cornerRadiusPx * sqrt(2f), p2.y + cornerRadiusPx * sqrt(2f))
-            lineTo(p3.x + cornerRadiusPx * sqrt(2f), p3.y + cornerRadiusPx * sqrt(2f))
-
-            // Arco inferior izquierda
-            quadraticTo(p3.x, p3.y, p3.x + cornerRadiusPx * sqrt(2f), p3.y - cornerRadiusPx * sqrt(2f))
-            lineTo(p1.x - cornerRadiusPx * sqrt(2f), p1.y + cornerRadiusPx * sqrt(2f))
-
-            close() // Cierra la forma
-        })
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val cornerRadiusPx = with(density) { cornerRadius.toPx() }.coerceAtLeast(0f)
+        val vertices = listOf(
+            Offset(size.width / 2f, 0f),
+            Offset(size.width, size.height),
+            Offset(0f, size.height)
+        )
+        val path = Path().apply {
+            addRoundedPolygon(vertices, cornerRadiusPx)
+        }
+        return Outline.Generic(path)
     }
 }
 
-
 /**
- * Crea una forma de semicírculo con una base ligeramente redondeada.
+ * Creates an upper semicircle shape with optional rounded bottom corners bounded inside [size].
  */
 fun createSemiCircleShape(cornerRadius: Dp) = object : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return Outline.Generic(Path().apply {
-            val width = size.width
-            val height = size.height
-            val radius = width / 2f
-            val cornerRadiusPx = with(density) { cornerRadius.toPx() }
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val width = size.width
+        val height = size.height
+        val radius = min(width / 2f, height).coerceAtLeast(0f)
+        val cornerPx = with(density) { cornerRadius.toPx() }.coerceIn(0f, radius * 0.5f)
+        val cx = width / 2f
+        val baseY = (height + radius) / 2f
+        val topY = baseY - radius
 
-            // Arco superior (semicírculo)
-            arcTo(
-                rect = Rect(0f, 0f, width, width), // Un círculo basado en el ancho
-                startAngleDegrees = 0f,
-                sweepAngleDegrees = 180f,
-                forceMoveTo = false
+        val path = Path().apply {
+            if (radius <= 0f) return@apply
+            val arcRect = Rect(
+                left = cx - radius,
+                top = topY,
+                right = cx + radius,
+                bottom = baseY + radius
             )
-
-            // Base (línea con arcos en los extremos)
-            val startBaseX = 0f + cornerRadiusPx
-            val endBaseX = width - cornerRadiusPx
-            val baseY = width / 2f // La base está a la mitad del diámetro del círculo
-
-            lineTo(endBaseX, baseY) // Línea hacia el final de la base
-
-            // Arco inferior derecho
+            // Sweep along the upper arc from left (180°) to right (0°).
             arcTo(
-                rect = Rect(endBaseX - cornerRadiusPx, baseY - cornerRadiusPx, endBaseX + cornerRadiusPx, baseY + cornerRadiusPx),
-                startAngleDegrees = 90f,
-                sweepAngleDegrees = -90f, // Arco hacia abajo
-                forceMoveTo = false
-            )
-
-            lineTo(startBaseX, baseY + cornerRadiusPx) // Línea inferior
-
-            // Arco inferior izquierdo
-            arcTo(
-                rect = Rect(startBaseX - cornerRadiusPx, baseY - cornerRadiusPx, startBaseX + cornerRadiusPx, baseY + cornerRadiusPx),
+                rect = arcRect,
                 startAngleDegrees = 180f,
-                sweepAngleDegrees = -90f, // Arco hacia abajo
-                forceMoveTo = false
+                sweepAngleDegrees = 180f,
+                forceMoveTo = true
             )
-
-            close() // Cierra la forma
-        })
+            if (cornerPx > 0f) {
+                quadraticTo(cx + radius, baseY, cx + radius - cornerPx, baseY)
+                lineTo(cx - radius + cornerPx, baseY)
+                quadraticTo(cx - radius, baseY, cx - radius, baseY - cornerPx)
+            } else {
+                lineTo(cx - radius, baseY)
+            }
+            close()
+        }
+        return Outline.Generic(path)
     }
 }

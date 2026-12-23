@@ -13,6 +13,7 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -41,6 +42,9 @@ class ControlWidget4x2 : GlanceAppWidget() {
     override val stateDefinition = PlayerInfoStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val initialInfo = getAppWidgetState(context, PlayerInfoStateDefinition, id)
+        val artPx = (80f * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        warmWidgetAlbumArtCache(context, initialInfo, listOf(artPx to artPx))
         provideContent {
             val playerInfo = currentState<PlayerInfo>()
             GlanceTheme {
@@ -73,8 +77,8 @@ class ControlWidget4x2 : GlanceAppWidget() {
             modifier = GlanceModifier
                 .background(colors.surface)
                 .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
                 .clickable(actionStartActivity<MainActivity>())
+                .padding(16.dp)
         ) {
             Column(
                 modifier = GlanceModifier.fillMaxSize(),

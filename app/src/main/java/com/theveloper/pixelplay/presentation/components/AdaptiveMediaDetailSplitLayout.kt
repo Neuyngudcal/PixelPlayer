@@ -192,12 +192,12 @@ fun AdaptiveMediaDetailSplitLayout(
                                         onClick = onPlayClick,
                                         enabled = hasPlayableItems,
                                         shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.md),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.PlayArrow,
-                                            contentDescription = stringResource(R.string.common_play),
+                                            contentDescription = null,
                                             modifier = Modifier.size(ButtonDefaults.IconSize)
                                         )
                                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -214,12 +214,12 @@ fun AdaptiveMediaDetailSplitLayout(
                                         onClick = onShuffleClick,
                                         enabled = hasPlayableItems,
                                         shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.md),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Shuffle,
-                                            contentDescription = stringResource(R.string.common_shuffle),
+                                            contentDescription = null,
                                             modifier = Modifier.size(ButtonDefaults.IconSize)
                                         )
                                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))

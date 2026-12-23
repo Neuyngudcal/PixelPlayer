@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -69,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.sanitizeNavBarCornerRadius
@@ -280,7 +282,11 @@ fun UnifiedPlayerSheetV2(
         }
     }
     val visualOvershootScaleY = remember { Animatable(1f) }
-    val initialFullPlayerOffsetY = remember(density) { with(density) { 24.dp.toPx() } }
+    val windowInfo = LocalPixelPlayWindowInfo.current
+    val sheetBoundsSpec = remember(windowInfo) { resolveNowPlayingSheetBoundsSpec(windowInfo) }
+    val initialFullPlayerOffsetY = remember(density, sheetBoundsSpec.supportsSideDockedMode) {
+        if (sheetBoundsSpec.supportsSideDockedMode) 0f else with(density) { 24.dp.toPx() }
+    }
     val motionScheme = remember { MotionScheme.expressive() }
     val sheetAnimationSpec = remember(motionScheme) { motionScheme.slowSpatialSpec<Float>() }
     val sheetAnimationMutex = remember { MutatorMutex() }
@@ -391,8 +397,6 @@ fun UnifiedPlayerSheetV2(
         }
     }
 
-    val windowInfo = LocalPixelPlayWindowInfo.current
-    val sheetBoundsSpec = remember(windowInfo) { resolveNowPlayingSheetBoundsSpec(windowInfo) }
     val statusBarTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val sideDockedTopMargin = remember(statusBarTopInset, sheetBoundsSpec.sideDockedVerticalMargin) {
@@ -755,13 +759,11 @@ fun UnifiedPlayerSheetV2(
 
     if (!actuallyShowSheetContent) return
 
-    val playerSheetSemanticsDescription = remember(
-        currentSheetContentState,
-        infrequentPlayerState.currentSong?.title
-    ) {
-        "PixelPlay player sheet ${currentSheetContentState.name.lowercase()} " +
-            (infrequentPlayerState.currentSong?.title ?: "")
-    }
+    val playerSheetSemanticsDescription = stringResource(
+        R.string.player_sheet_semantics_description,
+        currentSheetContentState.name.lowercase(),
+        infrequentPlayerState.currentSong?.title ?: ""
+    ).trim()
     val onToggleTabletDisplayMode = remember(tabletDisplayMode, onTabletDisplayModeChange) {
         {
             val nextMode = if (tabletDisplayMode == TabletPlayerDisplayMode.SIDE_DOCKED) {

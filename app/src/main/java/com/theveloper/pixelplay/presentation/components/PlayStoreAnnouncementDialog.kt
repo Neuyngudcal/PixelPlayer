@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 data class PlayStoreAnnouncementUiModel(
     val enabled: Boolean,
@@ -68,17 +68,8 @@ fun PlayStoreAnnouncementDialog(
     onDismiss: () -> Unit,
     onOpenPlayStore: (String) -> Unit,
 ) {
-    val cardShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 30.dp,
-        cornerRadiusTR = 30.dp,
-        cornerRadiusBL = 30.dp,
-        cornerRadiusBR = 30.dp,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentBR = 60,
-    )
-    val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val cardShape = ShapeCache.smooth30
+    val actionShape = ShapeCache.smooth18
     val hasPlayStoreLink = !announcement.playStoreUrl.isNullOrBlank()
 
     BasicAlertDialog(onDismissRequest = onDismiss) {

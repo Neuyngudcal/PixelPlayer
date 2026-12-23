@@ -51,9 +51,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
@@ -136,6 +135,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.LyricsSearchUiState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerSheetState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.AudioMetaUtils.mimeTypeToFormat
 import com.theveloper.pixelplay.utils.LyricsImportFailureReason
 import com.theveloper.pixelplay.utils.LyricsImportSecurity
@@ -146,7 +146,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -254,6 +253,8 @@ fun FullPlayerContent(
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
     
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
+    val lyricsPrefs by playerViewModel.lyricsUiPreferences.collectAsStateWithLifecycle()
+    val lyricsProviderConfigs by playerViewModel.lyricsProviderConfigs.collectAsStateWithLifecycle()
 
     // Single subscription — replaces 11 independent collectAsStateWithLifecycle calls.
     // distinctUntilChanged in the ViewModel ensures this only emits when something
@@ -372,11 +373,11 @@ fun FullPlayerContent(
     val isLandscape = layoutMetrics.mode == NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN ||
         layoutMetrics.mode == NowPlayingLayoutMode.COMPACT_LANDSCAPE
     val isSideDockedCardMode = layoutMetrics.mode == NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT
-    // In Side-Docked Card mode, FullPlayerContent is already pre-warmed at its fixed card bounds.
-    // Bypassing DelayedContent prevents uncomposing/recomposing all 4 player sections at 98.5%
-    // and lets the card morph smoothly with real artwork, metadata, seekbar, and controls.
-    val effectiveLoadingTweaks = remember(loadingTweaks, isSideDockedCardMode) {
-        if (isSideDockedCardMode) {
+    // On tablet-class windows supporting SIDE_DOCKED <-> FULLSCREEN morphs, FullPlayerContent is
+    // already pre-warmed and moves via movableContentOf. Bypassing DelayedContent across BOTH modes
+    // prevents isDelayGateOpen from resetting mid-morph (which caused the album cover to vanish).
+    val effectiveLoadingTweaks = remember(loadingTweaks, boundsSpec.supportsSideDockedMode) {
+        if (boundsSpec.supportsSideDockedMode) {
             loadingTweaks.copy(
                 delayAll = false,
                 delayAlbumCarousel = false,
@@ -856,13 +857,12 @@ fun FullPlayerContent(
                         initialOffsetY = { -it / 2 },
                         animationSpec = motionScheme.fastSpatialSpec()
                     ),
-                exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
-                    slideOutVertically(
-                        targetOffsetY = { -it / 2 },
-                        animationSpec = motionScheme.fastSpatialSpec()
-                    )
+                exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec())
             ) {
                 val isSideDockedCard = layoutMetrics.mode == NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT
+                val keepSideDockedHeaderChrome = isSideDockedCard ||
+                    (boundsSpec.supportsSideDockedMode && windowInfo.useTwoColumnPlayer &&
+                        layoutMetrics.mode != NowPlayingLayoutMode.PORTRAIT_TABLET_FULLSCREEN)
                 TopAppBar(
                     modifier = Modifier.graphicsLayer {
                         val fraction = expansionFractionProvider()
@@ -870,7 +870,7 @@ fun FullPlayerContent(
                         val endThreshold = 1f
                         alpha = ((fraction - startThreshold) / (endThreshold - startThreshold)).coerceIn(0f, 1f)
                     },
-                    windowInsets = if (isSideDockedCard) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
+                    windowInsets = if (keepSideDockedHeaderChrome) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
@@ -878,14 +878,20 @@ fun FullPlayerContent(
                     title = {
                         if (!isCastConnecting) {
                             AnimatedVisibility(visible = (!isRemotePlaybackActive)) {
-                                val headerTitle = if (isSideDockedCard && currentQueueSourceName.isNotBlank()) {
-                                    currentQueueSourceName
+                                // Keep the queue title stable while the tablet TopAppBar exits into
+                                // fullscreen landscape so it never flashes "Now Playing" mid-morph.
+                                val headerTitle = if (keepSideDockedHeaderChrome && currentQueueSourceName.isNotBlank()) {
+                                    if (currentQueueSourceName == "All Songs") {
+                                        stringResource(R.string.library_storage_filter_all_songs)
+                                    } else {
+                                        currentQueueSourceName
+                                    }
                                 } else {
                                     stringResource(R.string.player_now_playing)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        modifier = Modifier.padding(start = if (isSideDockedCard) 10.dp else 18.dp),
+                                        modifier = Modifier.padding(start = if (keepSideDockedHeaderChrome) 10.dp else 18.dp),
                                         text = headerTitle,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -911,23 +917,27 @@ fun FullPlayerContent(
                         val buttonContentColor = scheme.onPrimaryContainer
                         Box(
                             modifier = Modifier
-                                .width(56.dp)
-                                .height(42.dp),
+                                .width(59.dp)
+                                .height(48.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(buttonContainerColor)
-                                    .clickable(onClick = onCollapse),
-                                contentAlignment = Alignment.Center
+                            IconButton(
+                                onClick = onCollapse,
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                                    contentDescription = stringResource(R.string.player_cd_collapse),
-                                    tint = buttonContentColor
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                        .background(buttonContainerColor),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                                        contentDescription = stringResource(R.string.player_cd_collapse),
+                                        tint = buttonContentColor
+                                    )
+                                }
                             }
                         }
                     },
@@ -937,8 +947,8 @@ fun FullPlayerContent(
                         val buttonContentColor = scheme.onPrimaryContainer
                         Row(
                             modifier = Modifier
-                                .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(end = 11.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val showCastLabel = isCastConnecting || (isRemotePlaybackActive && selectedRouteName != null)
@@ -964,87 +974,94 @@ fun FullPlayerContent(
                                 animationSpec = motionScheme.fastSpatialSpec(),
                                 label = "castBottomEnd"
                             )
+                            val castShape = RoundedCornerShape(
+                                topStart = castTopStart.coerceAtLeast(0.dp),
+                                topEnd = castTopEnd.coerceAtLeast(0.dp),
+                                bottomStart = castBottomStart.coerceAtLeast(0.dp),
+                                bottomEnd = castBottomEnd.coerceAtLeast(0.dp)
+                            )
                             Box(
                                 modifier = Modifier
-                                    .height(42.dp)
+                                    .heightIn(min = 48.dp)
+                                    .widthIn(min = 48.dp)
                                     .align(Alignment.CenterVertically)
-                                    .animateContentSize(
-                                        animationSpec = motionScheme.fastSpatialSpec()
-                                    )
-                                    .widthIn(
-                                        min = 46.dp,
-                                        max = if (showCastLabel) 170.dp else 52.dp
-                                    )
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = castTopStart.coerceAtLeast(0.dp),
-                                            topEnd = castTopEnd.coerceAtLeast(0.dp),
-                                            bottomStart = castBottomStart.coerceAtLeast(0.dp),
-                                            bottomEnd = castBottomEnd.coerceAtLeast(0.dp)
-                                        )
-                                    )
-                                    .background(buttonContainerColor)
+                                    .clip(castShape)
                                     .clickable { onShowCastClicked() },
-                                contentAlignment = Alignment.CenterStart
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row(
+                                Box(
                                     modifier = Modifier
-                                        .padding(start = 13.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Start
+                                        .height(42.dp)
+                                        .animateContentSize(
+                                            animationSpec = motionScheme.fastSpatialSpec()
+                                        )
+                                        .widthIn(
+                                            min = 46.dp,
+                                            max = if (showCastLabel) 170.dp else 52.dp
+                                        )
+                                        .clip(castShape)
+                                        .background(buttonContainerColor),
+                                    contentAlignment = Alignment.CenterStart
                                 ) {
-                                    Icon(
-                                        painter = castIconPainter,
-                                        contentDescription = when {
-                                            isCastConnecting || isRemotePlaybackActive -> stringResource(R.string.player_cd_cast)
-                                            isBluetoothActive -> stringResource(R.string.player_cd_bluetooth)
-                                            else -> stringResource(R.string.player_cd_local_playback)
-                                        },
-                                        tint = buttonContentColor
-                                    )
-                                    AnimatedVisibility(visible = showCastLabel) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Spacer(Modifier.width(8.dp))
-                                            AnimatedContent(
-                                                targetState = when {
-                                                    isCastConnecting -> stringResource(R.string.player_connecting)
-                                                    isRemotePlaybackActive && selectedRouteName != null -> selectedRouteName
-                                                    else -> ""
-                                                },
-                                                transitionSpec = {
-                                                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
-                                                        fadeOut(animationSpec = motionScheme.fastEffectsSpec())
-                                                },
-                                                label = "castButtonLabel"
-                                            ) { label ->
-                                                Row(
-                                                    modifier = Modifier.padding(end = 14.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                ) {
-                                                    Text(
-                                                        text = label,
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = buttonContentColor,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f, fill = false)
-                                                    )
-                                                    AnimatedVisibility(visible = isCastConnecting) {
-                                                        CircularProgressIndicator(
-                                                            modifier = Modifier
-                                                                .size(14.dp),
-                                                            strokeWidth = 2.dp,
-                                                            color = buttonContentColor
+                                    Row(
+                                        modifier = Modifier
+                                            .padding(start = 13.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Start
+                                    ) {
+                                        Icon(
+                                            painter = castIconPainter,
+                                            contentDescription = when {
+                                                isCastConnecting || isRemotePlaybackActive -> stringResource(R.string.player_cd_cast)
+                                                isBluetoothActive -> stringResource(R.string.player_cd_bluetooth)
+                                                else -> stringResource(R.string.player_cd_local_playback)
+                                            },
+                                            tint = buttonContentColor
+                                        )
+                                        AnimatedVisibility(visible = showCastLabel) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Spacer(Modifier.width(8.dp))
+                                                AnimatedContent(
+                                                    targetState = when {
+                                                        isCastConnecting -> stringResource(R.string.player_connecting)
+                                                        isRemotePlaybackActive && selectedRouteName != null -> selectedRouteName
+                                                        else -> ""
+                                                    },
+                                                    transitionSpec = {
+                                                        fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
+                                                            fadeOut(animationSpec = motionScheme.fastEffectsSpec())
+                                                    },
+                                                    label = "castButtonLabel"
+                                                ) { label ->
+                                                    Row(
+                                                        modifier = Modifier.padding(end = 14.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = label,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = buttonContentColor,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f, fill = false)
                                                         )
-                                                    }
-                                                    if (isRemotePlaybackActive && !isCastConnecting) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(8.dp)
-                                                                .clip(CircleShape)
-                                                                .background(LocalMaterialTheme.current.tertiaryFixed)
-                                                        )
+                                                        AnimatedVisibility(visible = isCastConnecting) {
+                                                            CircularProgressIndicator(
+                                                                modifier = Modifier
+                                                                    .size(14.dp),
+                                                                strokeWidth = 2.dp,
+                                                                color = buttonContentColor
+                                                            )
+                                                        }
+                                                        if (isRemotePlaybackActive && !isCastConnecting) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(8.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(LocalMaterialTheme.current.tertiaryFixed)
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1053,65 +1070,71 @@ fun FullPlayerContent(
                                 }
                             }
 
-                            // Queue Button (omitted in Side-Docked Phone Card since Queue & Lyrics live in bottom card)
-                            if (!isSideDockedCard) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(height = 42.dp, width = 46.dp)
-                                        .clip(
-                                            RoundedCornerShape(
-                                                topStart = 6.dp,
-                                                topEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp,
-                                                bottomStart = 6.dp,
-                                                bottomEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp
-                                            )
-                                        )
-                                        .background(buttonContainerColor)
-                                        .clickable {
-                                            onShowQueueClicked()
-                                        },
-                                    contentAlignment = Alignment.Center
+                            // Queue Button (omitted in Side-Docked Phone Card and exiting tablet header)
+                            if (!keepSideDockedHeaderChrome) {
+                                IconButton(
+                                    onClick = onShowQueueClicked,
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_queue_music_24),
-                                        contentDescription = stringResource(R.string.player_cd_open_queue),
-                                        tint = buttonContentColor
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(height = 42.dp, width = 46.dp)
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    topStart = 6.dp,
+                                                    topEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp,
+                                                    bottomStart = 6.dp,
+                                                    bottomEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp
+                                                )
+                                            )
+                                            .background(buttonContainerColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.rounded_queue_music_24),
+                                            contentDescription = stringResource(R.string.player_cd_open_queue),
+                                            tint = buttonContentColor
+                                        )
+                                    }
                                 }
                             }
 
                             if (layoutMetrics.supportsSideDockedMode) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(height = 42.dp, width = 46.dp)
-                                        .clip(
-                                            RoundedCornerShape(
-                                                topStart = 6.dp,
-                                                topEnd = 50.dp,
-                                                bottomStart = 6.dp,
-                                                bottomEnd = 50.dp
-                                            )
-                                        )
-                                        .background(buttonContainerColor)
-                                        .clickable(onClick = onToggleTabletDisplayMode),
-                                    contentAlignment = Alignment.Center
+                                IconButton(
+                                    onClick = onToggleTabletDisplayMode,
+                                    modifier = Modifier.size(48.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = if (isSideDockedCard) {
-                                            Icons.Rounded.OpenInFull
-                                        } else {
-                                            Icons.Rounded.CloseFullscreen
-                                        },
-                                        contentDescription = stringResource(
-                                            if (isSideDockedCard) {
-                                                R.string.player_mode_expand_fullscreen
+                                    Box(
+                                        modifier = Modifier
+                                            .size(height = 42.dp, width = 46.dp)
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    topStart = 6.dp,
+                                                    topEnd = 50.dp,
+                                                    bottomStart = 6.dp,
+                                                    bottomEnd = 50.dp
+                                                )
+                                            )
+                                            .background(buttonContainerColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isSideDockedCard) {
+                                                Icons.Rounded.OpenInFull
                                             } else {
-                                                R.string.player_mode_dock_corner
-                                            }
-                                        ),
-                                        tint = buttonContentColor,
-                                        modifier = Modifier.size(19.dp)
-                                    )
+                                                Icons.Rounded.CloseFullscreen
+                                            },
+                                            contentDescription = stringResource(
+                                                if (isSideDockedCard) {
+                                                    R.string.player_mode_expand_fullscreen
+                                                } else {
+                                                    R.string.player_mode_dock_corner
+                                                }
+                                            ),
+                                            tint = buttonContentColor,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1124,13 +1147,18 @@ fun FullPlayerContent(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Subtle M3 fade-through dip centered at the 52% deck swap threshold so the
-                    // portrait-card <-> 2-column-landscape handoff never snaps abruptly.
+                    // Tight M3 Expressive handoff dip centered at the 52% deck swap threshold so the
+                    // portrait-card <-> 2-column-landscape switch never flashes a prolonged blank slab.
                     if (boundsSpec.supportsSideDockedMode) {
                         val f = fullScreenFractionProvider().coerceIn(0f, 1f)
                         if (f > 0.005f && f < 0.995f) {
                             val distFromSwap = kotlin.math.abs(f - 0.52f)
-                            alpha = (distFromSwap / 0.16f).coerceIn(0f, 1f)
+                            val dipProgress = (1f - (distFromSwap / 0.10f)).coerceIn(0f, 1f)
+                            val smoothDip = dipProgress * dipProgress * (3f - 2f * dipProgress)
+                            alpha = 1f - (smoothDip * 0.85f)
+                            val handoffScale = 1f - (smoothDip * 0.03f)
+                            scaleX = handoffScale
+                            scaleY = handoffScale
                         }
                     }
                 }
@@ -1310,6 +1338,14 @@ fun FullPlayerContent(
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
             onFavoriteToggle = onFavoriteToggle,
+            lyricsPrefs = lyricsPrefs,
+            onKeepScreenOnChange = playerViewModel::setKeepScreenOnLyrics,
+            onLyricsAlignmentChange = playerViewModel::setLyricsAlignment,
+            onShowTranslationChange = playerViewModel::setShowLyricsTranslation,
+            onShowRomanizationChange = playerViewModel::setShowLyricsRomanization,
+            providerConfigs = lyricsProviderConfigs,
+            onSaveProviderConfigs = playerViewModel::saveLyricsProviderConfigs,
+            onResetProviderConfigs = playerViewModel::resetLyricsProviderConfigs,
             isContainedInCard = isSideDockedCardMode
         )
     }
@@ -1339,6 +1375,7 @@ fun FullPlayerContent(
                 onImport = {
                     filePickerLauncher.launch(com.theveloper.pixelplay.utils.LyricsImportSecurity.pickerMimeTypes())
                 },
+                providerConfigs = lyricsProviderConfigs,
                 onOpenProvidersClick = {
                     showProviderPrioritySheet = true
                 },
@@ -1354,6 +1391,9 @@ fun FullPlayerContent(
             shapes = MaterialTheme.shapes
         ) {
             LyricsProviderPrioritySheet(
+                providerConfigs = lyricsProviderConfigs,
+                onSaveProviderConfigs = playerViewModel::saveLyricsProviderConfigs,
+                onResetProviderConfigs = playerViewModel::resetLyricsProviderConfigs,
                 onDismissRequest = { showProviderPrioritySheet = false },
                 onSearchOnlineChain = {
                     showFetchLyricsDialog = true
@@ -1862,13 +1902,9 @@ private fun FullPlayerPortraitContent(
             }
         ) {
             albumCoverSection(
-                if (isSideDockedCard) {
-                    Modifier
-                        .weight(1f, fill = false)
-                        .heightIn(min = if (isUltraShortCardHeight) 96.dp else 140.dp)
-                } else {
-                    Modifier
-                }
+                Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(min = if (isUltraShortCardHeight) 96.dp else 140.dp)
             )
 
             Column(
@@ -2090,55 +2126,67 @@ private fun TabletFullscreenUtilityButtons(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(chipColor)
-                .clickable(onClick = onShowCastClicked),
-            contentAlignment = Alignment.Center
+        IconButton(
+            onClick = onShowCastClicked,
+            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                painter = painterResource(castIconRes),
-                contentDescription = stringResource(castContentDescriptionRes),
-                tint = chipContentColor,
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        if (supportsSideDockedMode) {
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(chipColor)
-                    .clickable(onClick = onToggleTabletDisplayMode),
+                    .background(chipColor),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CloseFullscreen,
-                    contentDescription = stringResource(R.string.player_mode_dock_corner),
+                    painter = painterResource(castIconRes),
+                    contentDescription = stringResource(castContentDescriptionRes),
                     tint = chipContentColor,
                     modifier = Modifier.size(19.dp)
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(chipColor)
-                .clickable(onClick = onCollapse),
-            contentAlignment = Alignment.Center
+        if (supportsSideDockedMode) {
+            IconButton(
+                onClick = onToggleTabletDisplayMode,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(chipColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CloseFullscreen,
+                        contentDescription = stringResource(R.string.player_mode_dock_corner),
+                        tint = chipContentColor,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+        IconButton(
+            onClick = onCollapse,
+            modifier = Modifier.size(48.dp)
         ) {
-            Icon(
-                painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                contentDescription = stringResource(R.string.player_cd_collapse),
-                tint = chipContentColor,
-                modifier = Modifier.size(21.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(chipColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                    contentDescription = stringResource(R.string.player_cd_collapse),
+                    tint = chipContentColor,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
         }
     }
 }
@@ -2248,101 +2296,120 @@ private fun SongMetadataDisplaySection(
             showQueueButton -> {
                 // Compact Phone Landscape (< 560dp height)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(height = 40.dp, width = 40.dp)
-                            .clip(
-                                RoundedCornerShape(
-                                    topStart = 50.dp,
-                                    topEnd = 6.dp,
-                                    bottomStart = 50.dp,
-                                    bottomEnd = 6.dp
+                    IconButton(
+                        onClick = onShowCastClicked,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(height = 40.dp, width = 40.dp)
+                                .clip(
+                                    RoundedCornerShape(
+                                        topStart = 50.dp,
+                                        topEnd = 6.dp,
+                                        bottomStart = 50.dp,
+                                        bottomEnd = 6.dp
+                                    )
                                 )
+                                .background(chipColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(castIconRes),
+                                contentDescription = stringResource(castContentDescriptionRes),
+                                tint = chipContentColor,
+                                modifier = Modifier.size(20.dp)
                             )
-                            .background(chipColor)
-                            .clickable { onShowCastClicked() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(castIconRes),
-                            contentDescription = stringResource(castContentDescriptionRes),
-                            tint = chipContentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        }
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(height = 40.dp, width = 42.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(chipColor)
-                            .clickable { onClickLyrics() },
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = onClickLyrics,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_lyrics_24),
-                            contentDescription = stringResource(R.string.common_lyrics),
-                            tint = chipContentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(height = 40.dp, width = 42.dp)
+                                .clip(ShapeCache.smooth6)
+                                .background(chipColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_lyrics_24),
+                                contentDescription = stringResource(R.string.common_lyrics),
+                                tint = chipContentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(height = 40.dp, width = 42.dp)
-                            .clip(
-                                RoundedCornerShape(
-                                    topStart = 6.dp,
-                                    topEnd = 50.dp,
-                                    bottomStart = 6.dp,
-                                    bottomEnd = 50.dp
+                    IconButton(
+                        onClick = onClickQueue,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(height = 40.dp, width = 42.dp)
+                                .clip(
+                                    RoundedCornerShape(
+                                        topStart = 6.dp,
+                                        topEnd = 50.dp,
+                                        bottomStart = 6.dp,
+                                        bottomEnd = 50.dp
+                                    )
                                 )
+                                .background(chipColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_queue_music_24),
+                                contentDescription = stringResource(R.string.player_cd_open_queue),
+                                tint = chipContentColor,
+                                modifier = Modifier.size(20.dp)
                             )
-                            .background(chipColor)
-                            .clickable { onClickQueue() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_queue_music_24),
-                            contentDescription = stringResource(R.string.player_cd_open_queue),
-                            tint = chipContentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(chipColor)
-                            .clickable { onCollapse() },
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = onCollapse,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                            contentDescription = stringResource(R.string.player_cd_collapse),
-                            tint = chipContentColor,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(chipColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                                contentDescription = stringResource(R.string.player_cd_collapse),
+                                tint = chipContentColor,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
             !isSideDockedCard -> {
                 // Portrait Mode: Tonal Lyrics button (in Side-Docked mode, Lyrics & Queue live in the bottom preview card)
-                FilledIconButton(
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 44.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = chipColor,
-                        contentColor = chipContentColor
-                    ),
+                IconButton(
+                    modifier = Modifier.size(48.dp),
                     onClick = onClickLyrics,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_lyrics_24),
-                        contentDescription = stringResource(R.string.common_lyrics)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(chipColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_lyrics_24),
+                            contentDescription = stringResource(R.string.common_lyrics),
+                            tint = chipContentColor
+                        )
+                    }
                 }
             }
         }
@@ -2544,7 +2611,9 @@ private fun PlayerProgressBarSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .pointerInput(Unit) {
-                        detectVerticalDragGestures(onVerticalDrag = { _, _ -> })
+                        detectVerticalDragGestures(onVerticalDrag = { change, _ ->
+                            change.consume()
+                        })
                     }
             ) {
                 EfficientSlider(
@@ -2631,7 +2700,7 @@ private fun EfficientSlider(
         semanticsLabel = stringResource(R.string.player_cd_playback_position),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 0.dp)
+            .padding(vertical = 0.dp, horizontal = 0.dp)
     )
 }
 
@@ -2657,50 +2726,48 @@ private fun EfficientTimeLabels(
         if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
     }
 
-    Box(
+    // Lay out timestamps and audio metadata badge in a single row so large font scales never overlap.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalTrackInset)
+            .padding(horizontal = horizontalTrackInset),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.Center),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Text(
+            posStr,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor,
+            maxLines = 1
+        )
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                posStr,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
-            )
-            Text(
-                durStr,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
-            )
-        }
-
-        if (!audioMetaLabel.isNullOrBlank()) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 58.dp),
-                shape = RoundedCornerShape(999.dp),
-                color = textColor.copy(alpha = 0.14f),
-                contentColor = textColor.copy(alpha = 0.96f)
-            ) {
-                Text(
-                    text = audioMetaLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                )
+            if (!audioMetaLabel.isNullOrBlank()) {
+                Surface(
+                    shape = ShapeCache.smoothPill,
+                    color = textColor.copy(alpha = 0.14f),
+                    contentColor = textColor.copy(alpha = 0.96f)
+                ) {
+                    Text(
+                        text = audioMetaLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    )
+                }
             }
         }
+        Text(
+            durStr,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor,
+            maxLines = 1
+        )
     }
 }
 
@@ -3013,7 +3080,7 @@ private fun AlbumPlaceholder(
         modifier = modifier
             .then(if (width != Dp.Unspecified) Modifier.width(width) else Modifier.fillMaxWidth())
             .height(height),
-        shape = RoundedCornerShape(18.dp),
+        shape = ShapeCache.smooth18,
         color = color,
         tonalElevation = 0.dp
     ) {
@@ -3224,16 +3291,7 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = rowCorners,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusTR = rowCorners,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBL = rowCorners,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = rowCorners,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = ShapeCache.smooth60,
                     color = color,
                     tonalElevation = 0.dp
                 ) {}
@@ -3257,7 +3315,7 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
                 .padding(bottom = 4.dp)
                 .background(
                     color = onColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(rowCorners)
+                    shape = ShapeCache.smooth60
                 ),
             contentAlignment = Alignment.Center
         ) {

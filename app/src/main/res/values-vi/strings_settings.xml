@@ -15,7 +15,7 @@
     <string name="settings_category_backup_subtitle">Xuất, khôi phục và đồng bộ cài đặt ứng dụng</string>
     <string name="settings_category_developer_title">Tùy chọn nhà phát triển</string>
     <string name="settings_category_developer_subtitle">Tính năng thử nghiệm và gỡ lỗi</string>
-    <string name="settings_category_equalizer_title">Bộ chỉnh âm (Equalizer)</string>
+    <string name="settings_category_equalizer_title">Equalizer</string>
     <string name="settings_category_equalizer_subtitle">Điều chỉnh dải tần và các cấu hình âm thanh</string>
     <string name="settings_category_device_capabilities_title">Khả năng thiết bị</string>
     <string name="settings_category_device_capabilities_subtitle">Thông số âm thanh, codec và bộ giải mã</string>
@@ -71,6 +71,16 @@
     <string name="settings_dialog_reset_imported_lyrics_body">Hành động này không thể hoàn tác.</string>
 
     <!-- Excluded Directories flow -->
+    <string name="file_explorer_excluded_folders">Thư mục bị loại trừ</string>
+    <string name="file_explorer_preparing_folders">Đang chuẩn bị thư mục…</string>
+    <string name="file_explorer_loading_folders">Đang tải thư mục…</string>
+    <string name="file_explorer_scanning_hint">Quá trình này có thể mất một lúc khi PixelPlayer quét các thư mục con khả dụng.</string>
+    <string name="file_explorer_scanning_count">Đang quét…</string>
+    <string name="file_explorer_songs_count_overflow">99+ bài hát</string>
+    <plurals name="file_explorer_song_count">
+        <item quantity="other">%1$d bài hát</item>
+    </plurals>
+    <string name="file_explorer_internal_storage">Bộ nhớ trong</string>
     <string name="file_explorer_cd_refresh">Làm mới</string>
     <string name="file_explorer_hint">Mặc định mọi thư mục đều được phép quét. Chạm vào thư mục để đánh dấu loại trừ khỏi quá trình quét.</string>
     <string name="file_explorer_empty_folders">Không có thư mục con ở đây</string>
@@ -330,6 +340,39 @@
     <string name="settings_ai_source_kimi">Nền tảng Moonshot AI (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">Nền tảng OpenAI (platform.openai.com)</string>
+    <string name="settings_ai_source_android_aicore">Android AICore (NPU)</string>
+    <string name="settings_ai_source_openrouter">OpenRouter (openrouter.ai)</string>
+    <string name="settings_ai_source_ollama">Ollama (đám mây)</string>
+    <string name="settings_ai_source_custom_provider">Nhà cung cấp tùy chỉnh</string>
+    <string name="settings_ai_source_offline_gguf">GGUF ngoại tuyến</string>
+    <string name="settings_ai_base_url_section">URL cơ sở API</string>
+    <string name="settings_ai_base_url_title">URL cơ sở</string>
+    <string name="settings_ai_base_url_subtitle">VD: https://api.example.com/v1</string>
+    <string name="settings_ai_generation_params_section">Tham số sinh nội dung</string>
+    <string name="settings_ai_temperature_label">Temperature</string>
+    <string name="settings_ai_temperature_desc">Điều chỉnh mức độ ngẫu nhiên. Thấp = ổn định hơn, cao = sáng tạo hơn.</string>
+    <string name="settings_ai_top_p_label">Top P</string>
+    <string name="settings_ai_top_p_desc">Lấy mẫu hạt nhân. Cao = xem xét nhiều lựa chọn từ đa dạng hơn.</string>
+    <string name="settings_ai_top_k_label">Top K</string>
+    <string name="settings_ai_top_k_desc">Giới hạn lựa chọn trong K phương án có xác suất cao nhất.</string>
+    <string name="settings_ai_max_tokens_label">Số token đầu ra tối đa</string>
+    <string name="settings_ai_max_tokens_desc">Độ dài tối đa của phản hồi AI. Cao = chi tiết hơn nhưng tốn token hơn.</string>
+    <string name="settings_ai_presence_penalty_label">Phạt lặp chủ đề (Presence)</string>
+    <string name="settings_ai_presence_penalty_desc">Giảm lặp lại chủ đề đã nhắc. Giá trị dương = đa dạng chủ đề hơn.</string>
+    <string name="settings_ai_frequency_penalty_label">Phạt lặp từ (Frequency)</string>
+    <string name="settings_ai_frequency_penalty_desc">Giảm lặp lại cụm từ. Giá trị dương = câu văn tự nhiên hơn.</string>
+    <string name="settings_ai_song_data_section">Cấu hình dữ liệu bài hát</string>
+    <string name="settings_ai_sample_size_label">Kích thước mẫu</string>
+    <string name="settings_ai_sample_size_desc">Số bài hát gửi cho AI để tạo playlist. Nhiều hơn = hiểu ngữ cảnh tốt hơn nhưng tốn chi phí hơn.</string>
+    <plurals name="settings_ai_sample_size_songs">
+        <item quantity="other">%1$d bài hát</item>
+    </plurals>
+    <string name="settings_ai_digest_detail_label">Mức chi tiết tóm tắt</string>
+    <string name="settings_ai_digest_detail_desc">Kiểm soát lượng dữ liệu lịch sử nghe được gửi kèm</string>
+    <string name="settings_ai_digest_concise">Ngắn gọn (nhanh hơn)</string>
+    <string name="settings_ai_digest_full">Đầy đủ (chất lượng tốt hơn)</string>
+    <string name="settings_ai_extended_fields_title">Trường thông tin mở rộng</string>
+    <string name="settings_ai_extended_fields_subtitle">Gửi kèm thông tin album, năm phát hành và thể loại cho AI</string>
     <string name="settings_model_selection_section">Chọn mô hình</string>
     <string name="settings_loading_models">Đang tải danh sách mô hình…</string>
     <string name="settings_models_fetch_failed">Tải danh sách mô hình thất bại</string>
@@ -661,6 +704,17 @@
     <string name="about_cd_open_telegram">Mở Telegram</string>
     <string name="about_cd_contributor_avatar">Ảnh đại diện của %1$s</string>
     <string name="about_cd_contributor_icon">Biểu tượng của %1$s</string>
+    <string name="about_role_creator_maintainer">Tác giả và người duy trì</string>
+    <string name="about_detail_creator_maintainer">Xây dựng PixelPlayer dựa trên phản hồi trực tiếp từ cộng đồng.</string>
+    <string name="about_role_top_contributor">Người đóng góp tích cực nhất</string>
+    <string name="about_detail_top_contributor">Đóng góp to lớn vào các tính năng cốt lõi, kiến trúc và độ ổn định.</string>
+    <string name="about_badge_top_impact">Đóng góp nổi bật</string>
+    <string name="about_role_rhythm_developer">Nhà phát triển Rhythm</string>
+    <string name="about_detail_rhythm_developer">Nhà phát triển ứng dụng nhạc Rhythm và là người ủng hộ quan trọng trong cộng đồng.</string>
+    <string name="about_badge_community_ally">Đồng hành cộng đồng</string>
+    <string name="about_role_early_contributor">Người đóng góp từ sớm</string>
+    <string name="about_detail_early_contributor">Góp phần định hình PixelPlayer từ những giai đoạn đầu tiên.</string>
+    <string name="about_badge_early_support">Hỗ trợ từ đầu</string>
     <string name="settings_volume_section">Âm lượng</string>
     <string name="settings_pause_on_volume_zero">Tạm dừng khi âm lượng về 0</string>
     <string name="settings_pause_on_volume_zero_desc">Tự động tạm dừng nhạc khi giảm âm lượng xuống mức 0</string>
@@ -834,4 +888,12 @@
     <string name="google_sync_error_drive_auth_failed">Cấp quyền Google Drive thất bại.</string>
     <string name="google_sync_error_drive_auth_cancelled">Đã hủy cấp quyền Google Drive.</string>
     <string name="google_sync_error_no_remote_backup">Chưa có bản sao lưu cài đặt nào trên Google Drive.</string>
+    <string name="settings_on_device_ai_section">AI trên thiết bị (Android AICore NPU &amp; GGUF)</string>
+    <string name="settings_on_device_ai_hub_title">Kiểm tra NPU (AICore) &amp; Mô hình Offline</string>
+    <string name="settings_on_device_ai_running_aicore_model">Đang chạy Android AICore (NPU): %1$s</string>
+    <string name="settings_on_device_ai_running_aicore">Đang dùng Android AICore (NPU) • Chạm để xem model &amp; nạp NPU</string>
+    <string name="settings_on_device_ai_check_aicore">Chạm để kiểm tra thiết bị hỗ trợ AICore &amp; thông tin model</string>
+    <string name="settings_on_device_ai_active_gguf">Đang kích hoạt GGUF: %1$s%2$s</string>
+    <string name="settings_on_device_ai_aicore_supported">Máy hỗ trợ AICore (%1$s) • Chạm để kích hoạt</string>
+    <string name="settings_on_device_ai_hub_default_subtitle">Kiểm tra hỗ trợ Android AICore (Gemini Nano NPU) hoặc quản lý file .gguf</string>
 </resources>

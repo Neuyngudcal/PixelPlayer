@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,13 +25,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,18 +41,9 @@ fun Beta05CleanInstallDisclaimerDialog(
 ) {
     var dontShowAgain by rememberSaveable { mutableStateOf(false) }
 
-    val cardShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 30.dp,
-        cornerRadiusTR = 30.dp,
-        cornerRadiusBL = 30.dp,
-        cornerRadiusBR = 30.dp,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentBR = 60,
-    )
-    val blockShape = AbsoluteSmoothCornerShape(22.dp, 60)
-    val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val cardShape = ShapeCache.smooth30
+    val blockShape = ShapeCache.smooth22
+    val actionShape = ShapeCache.smooth18
 
     BasicAlertDialog(onDismissRequest = { onDismiss(dontShowAgain) }) {
         Surface(
@@ -85,7 +78,7 @@ fun Beta05CleanInstallDisclaimerDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Surface(
-                                shape = AbsoluteSmoothCornerShape(12.dp, 60),
+                                shape = ShapeCache.smooth12,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                             ) {
                                 Text(
@@ -98,7 +91,7 @@ fun Beta05CleanInstallDisclaimerDialog(
                             }
 
                             Surface(
-                                shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                                shape = ShapeCache.smooth16,
                                 color = MaterialTheme.colorScheme.primaryContainer,
                             ) {
                                 Icon(
@@ -170,6 +163,8 @@ fun Beta05CleanInstallDisclaimerDialog(
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(ShapeCache.smooth12)
                             .clickable { dontShowAgain = !dontShowAgain }
                             .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,

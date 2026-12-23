@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.ContentScale
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.components.AutoScrollingText
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -74,7 +73,7 @@ import com.theveloper.pixelplay.presentation.components.lyrics.LyricsProviderPri
 import com.theveloper.pixelplay.presentation.components.lyrics.LyricsShareCardSheet
 import com.theveloper.pixelplay.presentation.components.lyrics.MornyeSweepingWordSpan
 import com.theveloper.pixelplay.presentation.components.lyrics.rememberInterpolatedLyricsPosition
-import com.theveloper.pixelplay.presentation.components.lyrics.rememberTrailingCascadeWaveOffset
+import com.theveloper.pixelplay.presentation.components.lyrics.rememberTrailingCascadeWaveOffsetState
 import androidx.compose.material3.*
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
@@ -84,10 +83,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderPreferences
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
+import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
+import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -112,8 +114,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -144,11 +147,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
-import com.theveloper.pixelplay.data.preferences.dataStore
 
 import kotlin.math.abs
 import kotlin.math.pow
@@ -277,6 +275,14 @@ fun LyricsSheet(
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    lyricsPrefs: LyricsUiPreferences = LyricsUiPreferences(),
+    onKeepScreenOnChange: (Boolean) -> Unit = {},
+    onLyricsAlignmentChange: (String) -> Unit = {},
+    onShowTranslationChange: (Boolean) -> Unit = {},
+    onShowRomanizationChange: (Boolean) -> Unit = {},
+    providerConfigs: ImmutableList<LyricsProviderConfig> = persistentListOf(),
+    onSaveProviderConfigs: (List<LyricsProviderConfig>) -> Unit = {},
+    onResetProviderConfigs: () -> Unit = {},
     swipeThreshold: Dp = 100.dp,
     highlightZoneFraction: Float = 0.08f, // Reduced from 0.22 for less padding
     highlightOffsetDp: Dp = 32.dp,
@@ -327,24 +333,6 @@ fun LyricsSheet(
     }
 
     val context = LocalContext.current
-
-    val lyricsPrefsFlow = remember(context) {
-        context.dataStore.data
-            .map { prefs ->
-                LyricsUiPreferences(
-                    lyricsAlignment = prefs[stringPreferencesKey("lyrics_alignment")] ?: "left",
-                    showLyricsTranslation = prefs[booleanPreferencesKey("show_lyrics_translation")] ?: true,
-                    showLyricsRomanization = prefs[booleanPreferencesKey("show_lyrics_romanization")] ?: true,
-                    useAnimatedLyrics = prefs[booleanPreferencesKey("use_animated_lyrics")] ?: false,
-                    animatedLyricsBlurEnabled = prefs[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true,
-                    disableBlurAllOver = prefs[booleanPreferencesKey("disable_blur_all_over")] ?: false,
-                    animatedLyricsBlurStrength = prefs[androidx.datastore.preferences.core.floatPreferencesKey("animated_lyrics_blur_strength")] ?: 2.5f,
-                    keepScreenOn = prefs[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false
-                )
-            }
-            .distinctUntilChanged()
-    }
-    val lyricsPrefs by lyricsPrefsFlow.collectAsStateWithLifecycle(initialValue = LyricsUiPreferences())
     val lyricsAlignment = lyricsPrefs.lyricsAlignment
     val showLyricsTranslation = lyricsPrefs.showLyricsTranslation
     val showLyricsRomanization = lyricsPrefs.showLyricsRomanization
@@ -354,6 +342,7 @@ fun LyricsSheet(
     val animatedLyricsBlurStrength = lyricsPrefs.animatedLyricsBlurStrength
     val keepScreenOn = lyricsPrefs.keepScreenOn
     val coroutineScope = rememberCoroutineScope()
+    val latestOnKeepScreenOnChange by rememberUpdatedState(onKeepScreenOnChange)
 
     // Apply FLAG_KEEP_SCREEN_ON via the window when enabled
     val view = LocalView.current
@@ -363,11 +352,7 @@ fun LyricsSheet(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && keepScreenOn) {
                 view.keepScreenOn = false
-                coroutineScope.launch {
-                    context.dataStore.edit { prefs ->
-                        prefs[booleanPreferencesKey("keep_screen_on_lyrics")] = false
-                    }
-                }
+                latestOnKeepScreenOnChange(false)
             }
         }
 
@@ -441,11 +426,7 @@ fun LyricsSheet(
             override fun onReceive(ctx: android.content.Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_SCREEN_OFF) {
                     view.keepScreenOn = false
-                    coroutineScope.launch {
-                        context.dataStore.edit { prefs ->
-                            prefs[booleanPreferencesKey("keep_screen_on_lyrics")] = false
-                        }
-                    }
+                    latestOnKeepScreenOnChange(false)
                 }
             }
         }
@@ -468,8 +449,6 @@ fun LyricsSheet(
         immersiveMode = false
     }
 
-    val providerConfigs by LyricsProviderPreferences.observeProviderConfigs(context)
-        .collectAsStateWithLifecycle(initialValue = LyricsProviderPreferences.defaultConfigs())
     val enabledProviderConfigs = remember(providerConfigs) { providerConfigs.filter { it.enabled } }
     val topProviderName = enabledProviderConfigs.firstOrNull()?.provider?.displayName
         ?: LyricsProviderType.ZARZ_LRC.displayName
@@ -521,7 +500,7 @@ fun LyricsSheet(
                     translationY = lerp(0f, size.height * 0.08f, p)
                     alpha = lerp(1f, 0.72f, p)
                 }
-                .clip(RoundedCornerShape(if (isContainedInCard) 0.dp else 32.dp))
+                .clip(if (isContainedInCard) RectangleShape else ShapeCache.smooth32)
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragStart = {
@@ -669,7 +648,7 @@ fun LyricsSheet(
                                     } else {
                                         // Inline Online Search Card directly inside the player for files without lyrics
                                         Surface(
-                                            shape = RoundedCornerShape(28.dp),
+                                            shape = ShapeCache.smooth28,
                                             color = backgroundColor.copy(alpha = 0.92f),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -713,7 +692,7 @@ fun LyricsSheet(
                                                         onSearchLyrics(true)
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    shape = RoundedCornerShape(16.dp),
+                                                    shape = ShapeCache.smooth16,
                                                     colors = ButtonDefaults.buttonColors(
                                                         containerColor = accentColor,
                                                         contentColor = onAccentColor
@@ -739,7 +718,7 @@ fun LyricsSheet(
                                                         showFetchLyricsDialog = true
                                                     },
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    shape = RoundedCornerShape(16.dp)
+                                                    shape = ShapeCache.smooth16
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.Search,
@@ -759,7 +738,7 @@ fun LyricsSheet(
                                                     OutlinedButton(
                                                         onClick = { showProviderPrioritySheet = true },
                                                         modifier = Modifier.weight(1f),
-                                                        shape = RoundedCornerShape(14.dp)
+                                                        shape = ShapeCache.smooth14
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Rounded.LowPriority,
@@ -776,7 +755,7 @@ fun LyricsSheet(
                                                     OutlinedButton(
                                                         onClick = onImportLyrics,
                                                         modifier = Modifier.weight(1f),
-                                                        shape = RoundedCornerShape(14.dp)
+                                                        shape = ShapeCache.smooth14
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Rounded.UploadFile,
@@ -1112,40 +1091,20 @@ fun LyricsSheet(
                         onSetImmersiveTemporarilyDisabled(it)
                     },
                     keepScreenOn = keepScreenOn,
-                    onKeepScreenOnChange = { enabled ->
-                        coroutineScope.launch {
-                            context.dataStore.edit { prefs ->
-                                prefs[booleanPreferencesKey("keep_screen_on_lyrics")] = enabled
-                            }
-                        }
-                    },
+                    onKeepScreenOnChange = onKeepScreenOnChange,
                     lyricsAlignment = lyricsAlignment,
-                    onLyricsAlignmentChange = { newAlignment ->
-                        coroutineScope.launch {
-                            context.dataStore.edit { preferences ->
-                                preferences[stringPreferencesKey("lyrics_alignment")] = newAlignment
-                            }
-                        }
-                    },
+                    onLyricsAlignmentChange = onLyricsAlignmentChange,
                     hasTranslatedLyrics = hasTranslatedLyrics,
                     hasRomanizedLyrics = hasRomanizedLyrics,
                     showTranslation = showLyricsTranslation,
                     showRomanization = showLyricsRomanization,
                     onShowTranslationChange = { enabled ->
                         resetImmersiveTimer()
-                        coroutineScope.launch {
-                            context.dataStore.edit { preferences ->
-                                preferences[booleanPreferencesKey("show_lyrics_translation")] = enabled
-                            }
-                        }
+                        onShowTranslationChange(enabled)
                     },
                     onShowRomanizationChange = { enabled ->
                         resetImmersiveTimer()
-                        coroutineScope.launch {
-                            context.dataStore.edit { preferences ->
-                                preferences[booleanPreferencesKey("show_lyrics_romanization")] = enabled
-                            }
-                        }
+                        onShowRomanizationChange(enabled)
                     },
                     immersiveLyricsEnabled = immersiveLyricsEnabled,
                     isShuffleEnabled = isShuffleEnabled,
@@ -1196,6 +1155,9 @@ fun LyricsSheet(
                 shapes = MaterialTheme.shapes
             ) {
                 LyricsProviderPrioritySheet(
+                    providerConfigs = providerConfigs,
+                    onSaveProviderConfigs = onSaveProviderConfigs,
+                    onResetProviderConfigs = onResetProviderConfigs,
                     onDismissRequest = { showProviderPrioritySheet = false },
                     onSearchOnlineChain = {
                         wasResetTriggered = false
@@ -1226,7 +1188,8 @@ fun LyricsSheet(
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp)
         ) {
             FilledIconButton(
                 onClick = { resetImmersiveTimer() },
@@ -1244,7 +1207,10 @@ fun LyricsSheet(
         }
        
        // Swipe Feedback Overlay
-       if (isSwipeActive || swipeProgress.value > 0f) {
+       val showSwipeOverlay by remember {
+           derivedStateOf { isSwipeActive || swipeProgress.value > 0.001f }
+       }
+       if (showSwipeOverlay) {
            val isNext = dragOffset < 0
            val overlayAlignment = if (isNext) Alignment.CenterEnd else Alignment.CenterStart
            val icon = if (isNext) Icons.Rounded.SkipNext else Icons.Rounded.SkipPrevious
@@ -1267,12 +1233,7 @@ fun LyricsSheet(
                    }
                    .background(
                         color = accentColor, // No alpha modulation
-                        shape = RoundedCornerShape(
-                            topStart = if(isNext) 360.dp else 8.dp,
-                            bottomStart = if(isNext) 360.dp else 8.dp,
-                            topEnd = if(isNext) 8.dp else 360.dp,
-                            bottomEnd = if(isNext) 8.dp else 360.dp
-                        )
+                        shape = if (isNext) ShapeCache.smoothStart50End8 else ShapeCache.smoothStart8End50
                    ),
                contentAlignment = Alignment.Center
            ) {
@@ -1306,6 +1267,7 @@ fun LyricsSheet(
                     onDismissLyricsSearch()
                 },
                 onImport = onImportLyrics,
+                providerConfigs = providerConfigs,
                 onOpenProvidersClick = { showProviderPrioritySheet = true },
                 isContainedInCard = isContainedInCard
             )
@@ -1436,6 +1398,9 @@ fun LyricsSheet(
             shapes = MaterialTheme.shapes
         ) {
             LyricsProviderPrioritySheet(
+                providerConfigs = providerConfigs,
+                onSaveProviderConfigs = onSaveProviderConfigs,
+                onResetProviderConfigs = onResetProviderConfigs,
                 onDismissRequest = { showProviderPrioritySheet = false },
                 onSearchOnlineChain = {
                     wasResetTriggered = false
@@ -1752,7 +1717,7 @@ fun LyricLineRow(
         }
     }
     // Trailing cascade wave (Mornye port) for lines below the active line when focus advances
-    val cascadeWaveOffsetPx = rememberTrailingCascadeWaveOffset(
+    val cascadeWaveOffsetState = rememberTrailingCascadeWaveOffsetState(
         isPastLine = isPastLine,
         clampedDistanceFromCurrent = clampedDistanceFromCurrent
     )
@@ -1776,7 +1741,7 @@ fun LyricLineRow(
             style
         }
     }
-    val unhighlightedAlpha = if (line.isBackground) 0.34f else 0.45f
+    val unhighlightedAlpha = if (line.isBackground) 0.48f else 0.62f
     val unhighlightedColor = LocalContentColor.current.copy(alpha = unhighlightedAlpha)
     val lineColor by animateColorAsState(
         targetValue = if (isLineTimeActive) accentColor else unhighlightedColor,
@@ -1852,7 +1817,7 @@ fun LyricLineRow(
             if (useAnimatedLyrics) {
                 this.alpha = alphaState.value
             }
-            this.translationY += cascadeWaveOffsetPx
+            this.translationY += cascadeWaveOffsetState.value
             transformOrigin = TransformOrigin(
                 pivotFractionX = when (effectiveAlignment) {
                     "center" -> 0.5f
@@ -1892,8 +1857,8 @@ fun LyricLineRow(
 
     val textAlign = when (effectiveAlignment) {
         "center" -> TextAlign.Center
-        "right" -> TextAlign.Right
-        else -> TextAlign.Left
+        "right" -> TextAlign.End
+        else -> TextAlign.Start
     }
 
     val boxAlignment = when (effectiveAlignment) {
@@ -1906,7 +1871,7 @@ fun LyricLineRow(
         Column(
             modifier = animatedModifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ShapeCache.smooth12)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick
@@ -1966,7 +1931,7 @@ fun LyricLineRow(
         Column(
             modifier = animatedModifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ShapeCache.smooth12)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick
@@ -2166,7 +2131,7 @@ fun PlainLyricsLine(
     Column(
         modifier = if (onLongClick != null) {
             modifier
-                .clip(RoundedCornerShape(10.dp))
+                .clip(ShapeCache.smooth10)
                 .combinedClickable(
                     onClick = {},
                     onLongClick = onLongClick
@@ -2491,14 +2456,3 @@ private fun LyricsTrackInfo(
         )
     }
 }
-
-private data class LyricsUiPreferences(
-    val lyricsAlignment: String = "left",
-    val showLyricsTranslation: Boolean = true,
-    val showLyricsRomanization: Boolean = true,
-    val useAnimatedLyrics: Boolean = false,
-    val animatedLyricsBlurEnabled: Boolean = true,
-    val disableBlurAllOver: Boolean = false,
-    val animatedLyricsBlurStrength: Float = 2.5f,
-    val keepScreenOn: Boolean = false
-)

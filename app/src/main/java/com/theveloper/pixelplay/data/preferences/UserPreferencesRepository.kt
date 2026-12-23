@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.data.preferences
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -24,6 +25,8 @@ import com.theveloper.pixelplay.data.model.Playlist
 import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.data.model.TransitionSettings
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
+import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -95,6 +98,18 @@ data class AdvancedPerformanceDiagnosticsSettings(
     fun isActive(nowEpochMs: Long = System.currentTimeMillis()): Boolean =
         enabled && expiresAtEpochMs?.let { nowEpochMs < it } == true
 }
+
+@Immutable
+data class LyricsUiPreferences(
+    val lyricsAlignment: String = "left",
+    val showLyricsTranslation: Boolean = true,
+    val showLyricsRomanization: Boolean = true,
+    val useAnimatedLyrics: Boolean = false,
+    val animatedLyricsBlurEnabled: Boolean = true,
+    val disableBlurAllOver: Boolean = false,
+    val animatedLyricsBlurStrength: Float = 2.5f,
+    val keepScreenOn: Boolean = false
+)
 
 @Singleton
 class UserPreferencesRepository @Inject constructor(
@@ -222,6 +237,11 @@ class UserPreferencesRepository @Inject constructor(
         val LYRICS_SYNC_OFFSETS = stringPreferencesKey("lyrics_sync_offsets_json")
         val LYRICS_SOURCE_PREFERENCE = stringPreferencesKey("lyrics_source_preference")
         val AUTO_SCAN_LRC_FILES = booleanPreferencesKey("auto_scan_lrc_files")
+        val LYRICS_ALIGNMENT = stringPreferencesKey("lyrics_alignment")
+        val SHOW_LYRICS_TRANSLATION = booleanPreferencesKey("show_lyrics_translation")
+        val SHOW_LYRICS_ROMANIZATION = booleanPreferencesKey("show_lyrics_romanization")
+        val KEEP_SCREEN_ON_LYRICS = booleanPreferencesKey("keep_screen_on_lyrics")
+        val LYRICS_PROVIDER_CHAIN = stringPreferencesKey("mornye_lyrics_provider_chain_v1")
 
         // Developer options
         val ALBUM_ART_QUALITY = stringPreferencesKey("album_art_quality")
@@ -1179,6 +1199,65 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
         dataStore.edit { it[PreferencesKeys.ANIMATED_LYRICS_BLUR_STRENGTH] = strength }
     }
 
+    val lyricsAlignmentFlow: Flow<String> =
+        pref { it[PreferencesKeys.LYRICS_ALIGNMENT] ?: "left" }
+
+    suspend fun setLyricsAlignment(alignment: String) {
+        dataStore.edit { it[PreferencesKeys.LYRICS_ALIGNMENT] = alignment }
+    }
+
+    val showLyricsTranslationFlow: Flow<Boolean> =
+        pref { it[PreferencesKeys.SHOW_LYRICS_TRANSLATION] ?: true }
+
+    suspend fun setShowLyricsTranslation(show: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SHOW_LYRICS_TRANSLATION] = show }
+    }
+
+    val showLyricsRomanizationFlow: Flow<Boolean> =
+        pref { it[PreferencesKeys.SHOW_LYRICS_ROMANIZATION] ?: true }
+
+    suspend fun setShowLyricsRomanization(show: Boolean) {
+        dataStore.edit { it[PreferencesKeys.SHOW_LYRICS_ROMANIZATION] = show }
+    }
+
+    val keepScreenOnLyricsFlow: Flow<Boolean> =
+        pref { it[PreferencesKeys.KEEP_SCREEN_ON_LYRICS] ?: false }
+
+    suspend fun setKeepScreenOnLyrics(keepScreenOn: Boolean) {
+        dataStore.edit { it[PreferencesKeys.KEEP_SCREEN_ON_LYRICS] = keepScreenOn }
+    }
+
+    val lyricsUiPreferencesFlow: Flow<LyricsUiPreferences> =
+        pref { prefs ->
+            LyricsUiPreferences(
+                lyricsAlignment = prefs[PreferencesKeys.LYRICS_ALIGNMENT] ?: "left",
+                showLyricsTranslation = prefs[PreferencesKeys.SHOW_LYRICS_TRANSLATION] ?: true,
+                showLyricsRomanization = prefs[PreferencesKeys.SHOW_LYRICS_ROMANIZATION] ?: true,
+                useAnimatedLyrics = prefs[PreferencesKeys.USE_ANIMATED_LYRICS] ?: false,
+                animatedLyricsBlurEnabled = prefs[PreferencesKeys.ANIMATED_LYRICS_BLUR_ENABLED] ?: true,
+                disableBlurAllOver = prefs[PreferencesKeys.DISABLE_BLUR_ALL_OVER] ?: false,
+                animatedLyricsBlurStrength = prefs[PreferencesKeys.ANIMATED_LYRICS_BLUR_STRENGTH] ?: 2.5f,
+                keepScreenOn = prefs[PreferencesKeys.KEEP_SCREEN_ON_LYRICS] ?: false
+            )
+        }
+
+    val lyricsProviderConfigsFlow: Flow<List<LyricsProviderConfig>> =
+        pref { prefs -> decodeLyricsProviderChain(prefs[PreferencesKeys.LYRICS_PROVIDER_CHAIN]) }
+
+    suspend fun saveLyricsProviderConfigs(configs: List<LyricsProviderConfig>) {
+        val safeConfigs = if (configs.none { it.enabled }) {
+            configs.mapIndexed { index, item -> if (index == 0) item.copy(enabled = true) else item }
+        } else {
+            configs
+        }
+        val serialized = safeConfigs.joinToString(",") { "${it.provider.id}:${if (it.enabled) "1" else "0"}" }
+        dataStore.edit { it[PreferencesKeys.LYRICS_PROVIDER_CHAIN] = serialized }
+    }
+
+    suspend fun resetLyricsProviderConfigs() {
+        saveLyricsProviderConfigs(defaultLyricsProviderConfigs())
+    }
+
     // ─── Custom genres ────────────────────────────────────────────────────────
 
     val customGenresFlow: Flow<Set<String>> =
@@ -1455,6 +1534,33 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     }
 
     // ─── Private utilities ────────────────────────────────────────────────────
+
+    private fun defaultLyricsProviderConfigs(): List<LyricsProviderConfig> =
+        LyricsProviderType.DEFAULT_ORDER.map { LyricsProviderConfig(it, enabled = true) }
+
+    private fun decodeLyricsProviderChain(raw: String?): List<LyricsProviderConfig> {
+        if (raw.isNullOrBlank()) return defaultLyricsProviderConfigs()
+        val seen = mutableSetOf<LyricsProviderType>()
+        val parsed = mutableListOf<LyricsProviderConfig>()
+        raw.split(",").forEach { token ->
+            val parts = token.split(":")
+            val id = parts.getOrNull(0)?.trim().orEmpty()
+            val enabled = parts.getOrNull(1)?.trim() != "0"
+            val type = LyricsProviderType.fromId(id) ?: return@forEach
+            if (seen.add(type)) {
+                parsed += LyricsProviderConfig(type, enabled)
+            }
+        }
+        LyricsProviderType.DEFAULT_ORDER.forEach { type ->
+            if (seen.add(type)) {
+                parsed += LyricsProviderConfig(type, enabled = true)
+            }
+        }
+        if (parsed.none { it.enabled } && parsed.isNotEmpty()) {
+            parsed[0] = parsed[0].copy(enabled = true)
+        }
+        return parsed
+    }
 
     private fun normalizeLegacyDefaultArtistDelimiters(delimiters: List<String>): List<String> =
         if (delimiters == LEGACY_DEFAULT_ARTIST_DELIMITERS) DEFAULT_ARTIST_DELIMITERS else delimiters

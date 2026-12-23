@@ -11,9 +11,11 @@ import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
@@ -37,6 +39,14 @@ class GridWidget2x2 : GlanceAppWidget() {
     override val stateDefinition = PlayerInfoStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val initialInfo = getAppWidgetState(context, PlayerInfoStateDefinition, id)
+        val density = context.resources.displayMetrics.density
+        val sizes = GlanceAppWidgetManager(context).getAppWidgetSizes(id).map { dpSize ->
+            val minSide = min(dpSize.width, dpSize.height)
+            val artPx = (minSide.value * 0.40f * density).toInt().coerceAtLeast(1)
+            artPx to artPx
+        }
+        warmWidgetAlbumArtCache(context, initialInfo, sizes)
         provideContent {
             val playerInfo = currentState<PlayerInfo>()
             GlanceTheme {

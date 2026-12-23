@@ -65,6 +65,8 @@ import com.theveloper.pixelplay.presentation.components.PlaylistContainer
 import com.theveloper.pixelplay.presentation.components.albumFastScrollLabel
 import com.theveloper.pixelplay.presentation.components.artistFastScrollLabel
 import com.theveloper.pixelplay.presentation.navigation.LocalAlbumHeroHandoff
+import com.theveloper.pixelplay.presentation.navigation.Screen
+import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -646,15 +648,24 @@ fun LibraryPlaylistsTab(
     onPlaylistSelectionToggle: (com.theveloper.pixelplay.data.model.Playlist) -> Unit = {},
     onPlaylistOptionsClick: () -> Unit = {}
 ) {
+    val hasCurrentSong by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { it.currentSong != null && it.currentSong != Song.emptySong() }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+
     PlaylistContainer(
         playlistUiState = playlistUiState,
-        filteredPlaylists = filteredPlaylists,
-        currentSortOption = playlistUiState.currentPlaylistSortOption,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         bottomBarHeight = bottomBarHeight,
-        navController = navController,
-        playerViewModel = playerViewModel,
+        hasCurrentSong = hasCurrentSong,
+        observeSongs = playerViewModel::observeSongs,
+        onPlaylistClick = { playlist ->
+            navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlist.id))
+        },
+        filteredPlaylists = filteredPlaylists,
+        currentSortOption = playlistUiState.currentPlaylistSortOption,
         isSelectionMode = isSelectionMode,
         selectedPlaylistIds = selectedPlaylistIds,
         onPlaylistLongPress = onPlaylistLongPress,

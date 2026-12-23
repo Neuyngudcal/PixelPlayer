@@ -19,10 +19,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -100,14 +100,19 @@ fun HomeGradientTopBar(
         PixelPlayStatusBarStyle(color = surfaceContainerHigh)
     }
 
-    val animatedAlpha by animateFloatAsState(
+    val animatedAlphaState = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
         animationSpec = tween(durationMillis = 300),
         label = "topbar_alpha_transition"
     )
 
     TopAppBar(
-        modifier = Modifier.background(surfaceContainerHigh.copy(alpha = animatedAlpha)),
+        modifier = Modifier.drawBehind {
+            val alpha = animatedAlphaState.value
+            if (alpha > 0f) {
+                drawRect(surfaceContainerHigh.copy(alpha = alpha))
+            }
+        },
         title = { /* nada, usamos solo acciones */ },
         navigationIcon = {},
         actions = {
