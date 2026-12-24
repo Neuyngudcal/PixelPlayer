@@ -711,25 +711,27 @@
 
 ---
 
-### TC-SET-032: `AboutScreen` & `OpenSourceLicensesScreen` — Thông tin ứng dụng, Contributors, Social links & Third-Party Notices
+### TC-SET-032: `AboutScreen` & `OpenSourceLicensesScreen` — Thông tin ứng dụng, Người duy trì & Giấy phép thư viện
 - **Màn hình / Tính năng:** Giới thiệu & Giấy phép mã nguồn mở — `app/src/main/java/com/theveloper/pixelplay/presentation/screens/AboutScreen.kt`, `app/src/main/java/com/theveloper/pixelplay/presentation/screens/OpenSourceLicensesScreen.kt` (Routes: `Screen.About` / `SettingsDetailDestination.About`, `Screen.OpenSourceLicenses` / `SettingsDetailDestination.OpenSourceLicenses`)
 - **Loại:** `FUNC`
 - **Độ ưu tiên:** `P2`
 - **Điều kiện tiên quyết:**
-  - Thiết bị có trình duyệt web / app Telegram (hoặc kiểm tra Intent chooser khi bấm link ngoài).
+  - Thiết bị có trình duyệt web (hoặc kiểm tra Intent chooser khi bấm link ngoài).
 - **Các bước thực hiện:**
   1. Vào **Settings → About** (`AboutScreen`).
-  2. Kiểm tra `AboutHeroCard` (tên app, tagline, badge `versionName`), bấm `GitHub` và `Telegram` (`SocialChip`), kiểm tra `CoreMaintainer` (`Theo Vilardo`) và 3 `PinnedCommunityMembers`.
-  3. Bấm **Open Source Licenses** (`OpenSourceLicensesCard`).
-  4. Trên `OpenSourceLicensesScreen`, cuộn danh sách thư viện (`LibrariesContainer`), bấm vào một thư viện để xem chi tiết license, sau đó bấm nút **Third-party notices** (`third_party_notices_action`) ở góc trên bên phải.
-  5. Cuộn và chọn text trong `ThirdPartyNoticesDialog`, rồi bấm đóng dialog.
+  2. Kiểm tra `AboutHeroCard` (tên app, tagline, badge `versionName`) và bấm `GitHub` (`SocialChip`).
+  3. Kiểm tra thẻ `CoreMaintainer` (`Neuyngudcal`, vai trò và mô tả), rồi bấm thẻ hoặc nút GitHub trên thẻ.
+  4. Bấm **Open Source Licenses** (`OpenSourceLicensesCard`).
+  5. Trên `OpenSourceLicensesScreen`, cuộn danh sách thư viện (`LibrariesContainer`) và bấm vào một thư viện để xem chi tiết license.
 - **Kết quả kỳ vọng:**
-  - `AboutScreen` hiển thị đúng `versionName` của gói cài đặt, mở đúng `Intent.ACTION_VIEW` cho GitHub/Telegram/trang cá nhân contributor (bắt `ActivityNotFoundException` an toàn nếu không có app xử lý).
-  - `OpenSourceLicensesScreen` load đầy đủ dữ liệu từ `R.raw.aboutlibraries` và `ThirdPartyNoticesDialog` load đúng nội dung `assets/THIRD_PARTY_NOTICES.md` trên `Dispatchers.IO` (hiển thị `SelectionContainer` cho phép bôi đen copy).
+  - `AboutScreen` hiển thị đúng `versionName` của gói cài đặt; `SocialChip` mở kho `github.com/Neuyngudcal/PixelPlayer`, thẻ người duy trì mở `github.com/Neuyngudcal` qua `Intent.ACTION_VIEW` (bắt `ActivityNotFoundException` an toàn nếu không có app xử lý).
+  - Không còn danh sách cộng tác viên, nút Telegram và nút **Third-party notices** (đã gỡ ở commit `d760bc7` và `b34385a`).
+  - `OpenSourceLicensesScreen` load đầy đủ dữ liệu từ `R.raw.aboutlibraries`.
   - Hoạt động đồng nhất cả khi mở standalone (`AppNavigation`) lẫn `embeddedInPane = true` trong `SettingsAdaptiveScreen`.
 - **Gợi ý quay video & đo hiệu năng (R2):**
-  - **Quay video:** Bật "Show taps", quay từ `AboutScreen` → `OpenSourceLicensesScreen` → `ThirdPartyNoticesDialog`; lưu `TC-SET-032.mp4`.
-  - **Đo đạc / Công cụ:** Kiểm tra Logcat không có lỗi IO khi đọc `R.raw.aboutlibraries` và `THIRD_PARTY_NOTICES.md`.
+  - **Quay video:** Bật "Show taps", quay từ `AboutScreen` → `OpenSourceLicensesScreen` → chi tiết một thư viện; lưu `TC-SET-032.mp4`.
+  - **Đo đạc / Công cụ:** Kiểm tra Logcat không có lỗi khi đọc `R.raw.aboutlibraries`.
+- **Ghi chú:** Kết quả R2 trong `R2-results.csv` được ghi trên bản trước khi gộp hai commit nói trên, nên vẫn nhắc tới cộng tác viên, Telegram và thông báo bản quyền MIT.
 
 ---
 

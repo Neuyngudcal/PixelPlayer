@@ -190,6 +190,14 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ---
 
+## 📄 License
+
+PixelPlayer is released under a proprietary license, Copyright (c) 2026 Theo Vilardo. It allows personal, non-commercial use only and does not allow redistribution without the author's written permission. See [LICENSE](LICENSE) for the full terms.
+
+Contributions made before 2026-05-12 remain under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
 <p align="center">
   Maintained by <a href="https://github.com/Neuyngudcal">Neuyngudcal</a>
 </p>

@@ -683,7 +683,7 @@
     <string name="about_licenses_title">Giấy phép và thông báo</string>
     <string name="about_licenses_subtitle">Ghi công các thư viện phụ thuộc và đóng góp trước đây.</string>
     <string name="about_open_source_licenses">Giấy phép mã nguồn mở</string>
-    <string name="about_open_source_licenses_subtitle">Giấy phép thư viện và thông báo bên thứ ba</string>
+    <string name="about_open_source_licenses_subtitle">Giấy phép của các thư viện được sử dụng</string>
     <string name="open_source_licenses_screen_title">Giấy phép mã nguồn mở</string>
     <string name="about_contributors_section_title">Người đóng góp mã nguồn mở</string>
     <string name="about_contributors_section_subtitle">Danh sách người đóng góp trực tiếp từ GitHub.</string>
