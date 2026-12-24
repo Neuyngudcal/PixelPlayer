@@ -523,7 +523,8 @@ private fun InlineQueuePanelContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = currentQueueSourceName.ifBlank { stringResource(R.string.queue_next_up_label) },
+                text = localizedQueueSourceName(currentQueueSourceName)
+                    .ifBlank { stringResource(R.string.queue_next_up_label) },
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 color = scheme.onPrimaryContainer,
                 maxLines = 1,

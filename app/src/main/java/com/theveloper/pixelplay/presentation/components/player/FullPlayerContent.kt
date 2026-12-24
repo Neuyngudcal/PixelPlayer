@@ -28,6 +28,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -915,11 +916,7 @@ internal fun FullPlayerContent(
                                 // Both tablet landscape modes show the queue name, so the title never
                                 // flashes "Now Playing" mid-morph.
                                 val headerTitle = if (keepSideDockedHeaderChrome && currentQueueSourceName.isNotBlank()) {
-                                    if (currentQueueSourceName == "All Songs") {
-                                        stringResource(R.string.library_storage_filter_all_songs)
-                                    } else {
-                                        currentQueueSourceName
-                                    }
+                                    localizedQueueSourceName(currentQueueSourceName)
                                 } else {
                                     stringResource(R.string.player_now_playing)
                                 }
@@ -1025,9 +1022,10 @@ internal fun FullPlayerContent(
                                     .widthIn(min = 48.dp)
                                     .align(Alignment.CenterVertically)
                                     .clip(castShape)
+                                    // 48 dp touch target; the visible pill inside draws the press highlight.
                                     .clickable(
                                         interactionSource = castInteractionSource,
-                                        indication = LocalIndication.current
+                                        indication = null
                                     ) { onShowCastClicked() },
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1042,7 +1040,8 @@ internal fun FullPlayerContent(
                                             max = if (showCastLabel) 170.dp else 52.dp
                                         )
                                         .clip(castShape)
-                                        .background(buttonContainerColor),
+                                        .background(buttonContainerColor)
+                                        .indication(castInteractionSource, LocalIndication.current),
                                     contentAlignment = Alignment.CenterStart
                                 ) {
                                     Row(

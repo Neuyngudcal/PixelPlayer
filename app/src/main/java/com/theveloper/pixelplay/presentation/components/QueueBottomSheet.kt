@@ -94,6 +94,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
+import com.theveloper.pixelplay.presentation.components.player.localizedQueueSourceName
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -1396,7 +1397,8 @@ private fun QueueSourceBadge(
                 tint = colors.onSurfaceVariant
             )
             Text(
-                text = queueSourceName.ifBlank { stringResource(R.string.queue_source_fallback_label) },
+                text = localizedQueueSourceName(queueSourceName)
+                    .ifBlank { stringResource(R.string.queue_source_fallback_label) },
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                 color = colors.onSurfaceVariant,
                 overflow = TextOverflow.Ellipsis,

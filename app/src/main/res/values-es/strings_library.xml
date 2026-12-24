@@ -71,6 +71,7 @@
     <string name="library_cd_import_m3u_playlist">Importar lista M3U</string>
     <string name="library_cd_locate_current_song">Localizar canción actual</string>
     <string name="library_storage_filter_all_songs">Todas</string>
+    <string name="queue_source_all_songs_shuffled">Todas (aleatorio)</string>
     <string name="library_storage_filter_online">NUBE</string>
     <string name="library_storage_filter_offline">LOCAL</string>
     <string name="library_cd_sort_options">Opciones de ordenación</string>

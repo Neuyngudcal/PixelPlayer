@@ -71,6 +71,7 @@
     <string name="library_cd_import_m3u_playlist">Importer M3U-spilleliste</string>
     <string name="library_cd_locate_current_song">Finn gjeldende sang</string>
     <string name="library_storage_filter_all_songs">Alle sanger</string>
+    <string name="queue_source_all_songs_shuffled">Alle sanger (blandet)</string>
     <string name="library_storage_filter_online">SKY</string>
     <string name="library_storage_filter_offline">LOKAL</string>
     <string name="library_cd_sort_options">Sorteringsalternativer</string>

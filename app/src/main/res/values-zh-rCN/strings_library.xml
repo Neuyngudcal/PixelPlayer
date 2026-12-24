@@ -71,6 +71,7 @@
     <string name="library_cd_import_m3u_playlist">导入 M3U 播放列表</string>
     <string name="library_cd_locate_current_song">定位当前歌曲</string>
     <string name="library_storage_filter_all_songs">所有歌曲</string>
+    <string name="queue_source_all_songs_shuffled">所有歌曲（随机播放）</string>
     <string name="library_storage_filter_online">云端</string>
     <string name="library_storage_filter_offline">本地</string>
     <string name="library_cd_sort_options">排序选项</string>
