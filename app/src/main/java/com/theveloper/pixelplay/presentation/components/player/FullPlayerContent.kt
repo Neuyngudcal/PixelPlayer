@@ -163,6 +163,13 @@ import kotlinx.coroutines.withContext
 private const val PREVIOUS_TRACK_RESTART_THRESHOLD_MS = 10_000L
 private const val SKIP_COMMAND_GUARD_MS = 96L
 
+/** Left and right edge shared by the header buttons, album art, title and controls. */
+private val PlayerHorizontalInset = 24.dp
+/** Horizontal padding that [TopAppBar] adds around its navigation icon and actions. */
+private val TopAppBarEdgePadding = 4.dp
+/** Puts the 42 dp circle of the end-aligned 48 dp collapse button on [PlayerHorizontalInset]. */
+private val HeaderNavigationSlotWidth = PlayerHorizontalInset - TopAppBarEdgePadding + 45.dp
+
 private enum class SkipDirection { PREVIOUS, NEXT }
 
 private suspend fun validateLyricsImport(
@@ -925,7 +932,7 @@ internal fun FullPlayerContent(
                         val buttonContentColor = scheme.onPrimaryContainer
                         Box(
                             modifier = handoffFade
-                                .width(59.dp)
+                                .width(HeaderNavigationSlotWidth)
                                 .height(48.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
@@ -955,10 +962,34 @@ internal fun FullPlayerContent(
                         val buttonContentColor = scheme.onPrimaryContainer
                         Row(
                             modifier = Modifier
-                                .padding(end = 14.dp),
+                                .padding(end = PlayerHorizontalInset - TopAppBarEdgePadding),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // Fullscreen landscape has its own queue toggle below the transport controls.
+                            val showQueueButton = isSideDockedCard || !keepSideDockedHeaderChrome
+                            // On tablets the queue comes first, so removing it in fullscreen landscape
+                            // does not move the cast and expand/dock buttons.
+                            val queueLeadsGroup = layoutMetrics.supportsSideDockedMode
+                            val queueButton: @Composable (ConnectedHeaderPosition) -> Unit = { position ->
+                                ConnectedHeaderButton(
+                                    onClick = onShowQueueClicked,
+                                    position = position,
+                                    containerColor = buttonContainerColor,
+                                    contentColor = buttonContentColor,
+                                    visualSize = DpSize(width = 48.dp, height = 42.dp),
+                                    modifier = handoffFade
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.rounded_queue_music_24),
+                                        contentDescription = stringResource(R.string.player_cd_open_queue)
+                                    )
+                                }
+                            }
+                            if (showQueueButton && queueLeadsGroup) {
+                                queueButton(ConnectedHeaderPosition.LEADING)
+                            }
+
                             val showCastLabel = isCastConnecting || (isRemotePlaybackActive && selectedRouteName != null)
                             val isBluetoothActive =
                                 isBluetoothEnabled && !bluetoothName.isNullOrEmpty() && !isRemotePlaybackActive && !isCastConnecting
@@ -972,22 +1003,29 @@ internal fun FullPlayerContent(
                             val castInteractionSource = remember { MutableInteractionSource() }
                             val isCastPressed by castInteractionSource.collectMorphPressedAsState()
                             val castCornersCompact = if (isCastPressed) ConnectedInnerCornerPressed else ConnectedInnerCorner
-                            val castTopStart = castCornersExpanded
+                            val castStart by animateDpAsState(
+                                targetValue = if (showQueueButton && queueLeadsGroup && !showCastLabel) {
+                                    castCornersCompact
+                                } else {
+                                    castCornersExpanded
+                                },
+                                animationSpec = motionScheme.fastSpatialSpec(),
+                                label = "castStart"
+                            )
                             val castTopEnd by animateDpAsState(
                                 targetValue = if (showCastLabel) castCornersExpanded else castCornersCompact,
                                 animationSpec = motionScheme.fastSpatialSpec(),
                                 label = "castTopEnd"
                             )
-                            val castBottomStart = castCornersExpanded
                             val castBottomEnd by animateDpAsState(
                                 targetValue = if (showCastLabel) castCornersExpanded else castCornersCompact,
                                 animationSpec = motionScheme.fastSpatialSpec(),
                                 label = "castBottomEnd"
                             )
                             val castShape = RoundedCornerShape(
-                                topStart = castTopStart.coerceAtLeast(0.dp),
+                                topStart = castStart.coerceAtLeast(0.dp),
                                 topEnd = castTopEnd.coerceAtLeast(0.dp),
-                                bottomStart = castBottomStart.coerceAtLeast(0.dp),
+                                bottomStart = castStart.coerceAtLeast(0.dp),
                                 bottomEnd = castBottomEnd.coerceAtLeast(0.dp)
                             )
                             Box(
@@ -1085,24 +1123,8 @@ internal fun FullPlayerContent(
                                 }
                             }
 
-                            // Queue Button (omitted in both tablet landscape modes)
-                            if (!keepSideDockedHeaderChrome) {
-                                ConnectedHeaderButton(
-                                    onClick = onShowQueueClicked,
-                                    position = if (layoutMetrics.supportsSideDockedMode) {
-                                        ConnectedHeaderPosition.MIDDLE
-                                    } else {
-                                        ConnectedHeaderPosition.TRAILING
-                                    },
-                                    containerColor = buttonContainerColor,
-                                    contentColor = buttonContentColor,
-                                    visualSize = DpSize(width = 48.dp, height = 42.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_queue_music_24),
-                                        contentDescription = stringResource(R.string.player_cd_open_queue)
-                                    )
-                                }
+                            if (showQueueButton && !queueLeadsGroup) {
+                                queueButton(ConnectedHeaderPosition.TRAILING)
                             }
 
                             if (layoutMetrics.supportsSideDockedMode) {
@@ -1194,29 +1216,13 @@ internal fun FullPlayerContent(
                     }
                 )
             } else {
-                val isSideDockedCard = layoutMetrics.mode == NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT
                 FullPlayerPortraitContent(
                     paddingValues = paddingValues,
                     layoutMetrics = layoutMetrics,
                     albumCoverSection = movableAlbumCover,
                     songMetadataSection = portraitSongMetadataSection,
                     playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection,
-                    bottomPreviewCard = if (isSideDockedCard) {
-                        { compact ->
-                            SideDockedLyricsPreviewCard(
-                                lyrics = lyricsProvider(),
-                                currentPositionProvider = currentPositionProvider,
-                                lyricsSyncOffset = lyricsSyncOffset,
-                                compact = compact,
-                                onLyricsCardClick = onOpenFullLyricsSheet,
-                                onQueueButtonClick = onShowQueueClicked,
-                                onExpandLyricsFullClick = onOpenFullLyricsSheet
-                            )
-                        }
-                    } else {
-                        null
-                    }
+                    controlsSection = controlsSection
                 )
             }
         }
@@ -1827,16 +1833,11 @@ private fun FullPlayerPortraitContent(
     albumCoverSection: @Composable (Modifier) -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
-    controlsSection: @Composable () -> Unit,
-    bottomPreviewCard: (@Composable (compact: Boolean) -> Unit)? = null
+    controlsSection: @Composable () -> Unit
 ) {
     val isSideDockedCard = layoutMetrics.mode == NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT
     val isTabletFullscreenPortrait = layoutMetrics.mode == NowPlayingLayoutMode.PORTRAIT_TABLET_FULLSCREEN
-    val horizontalPad = when {
-        isSideDockedCard -> 18.dp
-        isTabletFullscreenPortrait -> 32.dp
-        else -> 24.dp
-    }
+    val horizontalPad = if (isTabletFullscreenPortrait) 32.dp else PlayerHorizontalInset
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -1846,9 +1847,7 @@ private fun FullPlayerPortraitContent(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val isCompactCardHeight = isSideDockedCard && maxHeight < 640.dp
         val isUltraShortCardHeight = isSideDockedCard && maxHeight < 500.dp
-        val showBottomPreviewCard = bottomPreviewCard != null && maxHeight >= 460.dp
 
         Column(
             modifier = Modifier
@@ -1856,13 +1855,10 @@ private fun FullPlayerPortraitContent(
                 .widthIn(max = layoutMetrics.controlsMaxWidth)
                 .padding(horizontal = horizontalPad),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = when {
-                isSideDockedCard -> Arrangement.spacedBy(
-                    if (isCompactCardHeight) 6.dp else 10.dp,
-                    Alignment.CenterVertically
-                )
-                isTabletFullscreenPortrait -> Arrangement.spacedBy(layoutMetrics.deckSpacing, Alignment.CenterVertically)
-                else -> Arrangement.SpaceAround
+            verticalArrangement = if (isTabletFullscreenPortrait) {
+                Arrangement.spacedBy(layoutMetrics.deckSpacing, Alignment.CenterVertically)
+            } else {
+                Arrangement.SpaceAround
             }
         ) {
             albumCoverSection(
@@ -1873,7 +1869,7 @@ private fun FullPlayerPortraitContent(
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(if (isCompactCardHeight) 2.dp else 4.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box(Modifier.align(Alignment.Start)) {
                     songMetadataSection()
@@ -1882,10 +1878,6 @@ private fun FullPlayerPortraitContent(
             }
 
             controlsSection()
-
-            if (showBottomPreviewCard) {
-                bottomPreviewCard?.invoke(isCompactCardHeight)
-            }
         }
     }
 }
@@ -1989,7 +1981,6 @@ private fun SongMetadataDisplaySection(
 ) {
     val isTabletFullscreen = layoutMode == NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN ||
         layoutMode == NowPlayingLayoutMode.PORTRAIT_TABLET_FULLSCREEN
-    val isSideDockedCard = layoutMode == NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT
 
     Row(
         modifier
@@ -2127,15 +2118,15 @@ private fun SongMetadataDisplaySection(
                     }
                 }
             }
-            !isSideDockedCard -> {
-                // Portrait Mode: Tonal Lyrics button (in Side-Docked mode, Lyrics & Queue live in the bottom preview card)
+            else -> {
+                // Portrait layouts, docked card included: tonal Lyrics button, flush with the column edge.
                 IconButton(
                     modifier = Modifier.size(48.dp),
                     onClick = onClickLyrics,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .fillMaxSize()
                             .clip(CircleShape)
                             .background(chipColor),
                         contentAlignment = Alignment.Center

@@ -84,12 +84,12 @@
   - Thiết bị Tablet hoặc emulator màn hình lớn thỏa `windowInfo.isTabletLayout && widthDp >= 900 && heightDp >= 560` (hỗ trợ cả `supportsSideDockedMode` và `supportsInlineSidePanel`).
   - Đang có danh sách phát nhiều bài hát kèm lyrics.
 - **Các bước thực hiện:**
-  1. Mở rộng `UnifiedPlayerSheetV2`: kiểm tra mặc định ở chế độ `TabletPlayerDisplayMode.SIDE_DOCKED` (`SIDE_DOCKED_PORTRAIT`) — thẻ player nổi nằm bên phải (`356.dp`–`408.dp`) kèm `SideDockedLyricsPreviewCard` phía dưới, trong khi màn hình chính + `PixelPlayNavigationRail` bên trái vẫn hiển thị.
+  1. Mở rộng `UnifiedPlayerSheetV2`: kiểm tra mặc định ở chế độ `TabletPlayerDisplayMode.SIDE_DOCKED` (`SIDE_DOCKED_PORTRAIT`) — thẻ player nổi nằm bên phải (`356.dp`–`408.dp`) theo đúng bố cục điện thoại (nút Lyrics cạnh tên bài), trong khi màn hình chính + `PixelPlayNavigationRail` bên trái vẫn hiển thị.
   2. Chạm nút mở rộng toàn màn hình (`Icons.Rounded.OpenInFull` / `R.string.player_mode_expand_fullscreen`) trên `TopAppBar` của thẻ dock.
   3. Trong chế độ `TABLET_LANDSCAPE_FULLSCREEN`, bấm nút toggle `Lyrics` và `Up Next` trong `BottomToggleRow` (`showLyricsAndQueueToggles == true`) để mở `TabletNowPlayingSidePanel`.
   4. Trong `TabletNowPlayingSidePanel`, chuyển qua lại giữa pill tab `Lyrics` và `Up Next`, bấm nút `Icons.Rounded.OpenInFull` trên header panel để mở toàn màn hình `LyricsSheet`/`QueueBottomSheet`, rồi bấm `Icons.Rounded.Close` hoặc `CloseFullscreen` để thu về `SIDE_DOCKED`.
 - **Kết quả kỳ vọng:**
-  - Ở `SIDE_DOCKED`, nút Queue trên TopAppBar được ẩn gọn (`!keepSideDockedHeaderChrome`), card có bo góc `PaneContainerRadius` và lề an toàn `sideDockedTopMargin`/`sideDockedBottomMargin`.
+  - Ở `SIDE_DOCKED`, TopAppBar có đủ nút Queue, Cast và mở rộng toàn màn hình (nút Queue chỉ ẩn ở `TABLET_LANDSCAPE_FULLSCREEN`), card có bo góc `PaneContainerRadius` và lề an toàn `sideDockedTopMargin`/`sideDockedBottomMargin`.
   - Chuyển sang `TABLET_LANDSCAPE_FULLSCREEN`: bố cục 2 cột dùng chung một `TopAppBar` với thẻ dock (Collapse bên trái; Cast, Dock bên phải, hai nút này không đổi vị trí khi chuyển chế độ), `BottomToggleRow` có đủ 5 nút (Shuffle, Repeat, Favorite, Lyrics, Queue).
   - Mở `TabletNowPlayingSidePanel`: chuyển tab `Lyrics` ↔ `Up Next` mượt bằng `fastEffectsSpec()`, cuộn được danh sách bên trong panel; bấm `OpenInFull` mở đúng `LyricsSheet` hoặc `QueueBottomSheet` đầy đủ và tự đóng `activeSidePanel`.
 - **Gợi ý quay video & đo hiệu năng (R2):**

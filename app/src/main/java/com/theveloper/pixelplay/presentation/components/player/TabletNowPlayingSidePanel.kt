@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.ButtonDefaults
@@ -46,10 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +55,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -595,190 +591,6 @@ private fun InlineQueuePanelContent(
                         scheme.onPrimaryContainer
                     },
                     flatElevation = true
-                )
-            }
-        }
-    }
-}
-
-/**
- * Compact Lyrics & Queue preview card docked at the bottom of the Side-Docked Phone Card
- * (`SIDE_DOCKED_PORTRAIT`, matching the bottom Lyrics preview card in Spotify Tablet - Image 1).
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun SideDockedLyricsPreviewCard(
-    lyrics: Lyrics?,
-    currentPositionProvider: () -> Long,
-    lyricsSyncOffset: Int,
-    onLyricsCardClick: () -> Unit,
-    onQueueButtonClick: () -> Unit,
-    onExpandLyricsFullClick: () -> Unit = onLyricsCardClick,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false
-) {
-    val scheme = LocalMaterialTheme.current
-    val motionScheme = MaterialTheme.motionScheme
-    val latestPositionProvider by rememberUpdatedState(currentPositionProvider)
-    val previewLine by remember(lyrics, lyricsSyncOffset) {
-        derivedStateOf {
-            val synced = lyrics?.synced
-            val plain = lyrics?.plain
-            when {
-                !synced.isNullOrEmpty() -> {
-                    val posMs = (latestPositionProvider() + lyricsSyncOffset.toLong()).coerceAtLeast(0L)
-                    var low = 0
-                    var high = synced.lastIndex
-                    var rightmostIdx = -1
-                    while (low <= high) {
-                        val mid = (low + high) ushr 1
-                        if (synced[mid].time <= posMs) {
-                            rightmostIdx = mid
-                            low = mid + 1
-                        } else {
-                            high = mid - 1
-                        }
-                    }
-                    var matchedLine: String? = null
-                    var idx = rightmostIdx
-                    while (idx >= 0) {
-                        val candidate = synced[idx]
-                        if (candidate.line.isNotBlank()) {
-                            matchedLine = candidate.line
-                            break
-                        }
-                        idx--
-                    }
-                    matchedLine ?: synced.firstOrNull { it.line.isNotBlank() }?.line ?: ""
-                }
-                !plain.isNullOrEmpty() -> {
-                    plain.firstOrNull { it.isNotBlank() } ?: ""
-                }
-                else -> ""
-            }
-        }
-    }
-    val emptyLyricsLabel = stringResource(R.string.player_lyrics_empty_title)
-    val displayLine = previewLine.ifBlank { emptyLyricsLabel }
-    val buttonSize = if (compact) 30.dp else 34.dp
-    val cardShape = if (compact) ShapeCache.smooth18 else ShapeCache.smooth22
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .clickable(onClick = onLyricsCardClick),
-        shape = cardShape,
-        color = scheme.onPrimaryContainer.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, scheme.onPrimaryContainer.copy(alpha = 0.10f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lyrics,
-                        contentDescription = null,
-                        tint = scheme.onPrimaryContainer,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.player_panel_lyrics),
-                        style = MaterialTheme.typography.labelLargeEmphasized,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onPrimaryContainer
-                    )
-                }
-
-                val queueInteraction = remember { MutableInteractionSource() }
-                val expandInteraction = remember { MutableInteractionSource() }
-                val previewActionIndication = remember { ripple(bounded = false, radius = 24.dp) }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clickable(
-                                interactionSource = queueInteraction,
-                                indication = previewActionIndication,
-                                role = Role.Button,
-                                onClick = onQueueButtonClick
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(buttonSize)
-                                .clip(CircleShape)
-                                .background(scheme.onPrimaryContainer.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_queue_music_24),
-                                contentDescription = stringResource(R.string.player_panel_up_next),
-                                tint = scheme.onPrimaryContainer,
-                                modifier = Modifier.size(if (compact) 15.dp else 17.dp)
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clickable(
-                                interactionSource = expandInteraction,
-                                indication = previewActionIndication,
-                                role = Role.Button,
-                                onClick = onExpandLyricsFullClick
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(buttonSize)
-                                .clip(CircleShape)
-                                .background(scheme.onPrimaryContainer.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowUp,
-                                contentDescription = stringResource(R.string.player_panel_expand_fullscreen),
-                                tint = scheme.onPrimaryContainer,
-                                modifier = Modifier.size(if (compact) 16.dp else 18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedContent(
-                targetState = displayLine,
-                transitionSpec = {
-                    fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
-                        fadeOut(animationSpec = motionScheme.fastEffectsSpec())
-                },
-                label = "SideDockedPreviewLyricLine"
-            ) { lineText ->
-                Text(
-                    text = lineText,
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = null),
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onPrimaryContainer.copy(alpha = if (previewLine.isNotBlank()) 0.92f else 0.65f),
-                    maxLines = if (compact) 1 else 2,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
