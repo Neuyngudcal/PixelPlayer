@@ -16,19 +16,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,11 +61,11 @@ fun ToggleSegmentButton(
         inactiveColor = inactiveColor,
         activeCornerRadius = activeCornerRadius,
         onClick = onClick
-    ) {
+    ) { showActiveColors ->
         Icon(
             painter = painterResource(iconId),
             contentDescription = contentDesc,
-            tint = if (active) activeContentColor else inactiveContentColor,
+            tint = if (showActiveColors) activeContentColor else inactiveContentColor,
             modifier = Modifier.size(24.dp)
         )
     }
@@ -88,11 +93,11 @@ fun ToggleSegmentButton(
         inactiveColor = inactiveColor,
         activeCornerRadius = activeCornerRadius,
         onClick = onClick
-    ) {
+    ) { showActiveColors ->
         Icon(
             imageVector = imageVector,
             contentDescription = contentDesc,
-            tint = if (active) activeContentColor else inactiveContentColor,
+            tint = if (showActiveColors) activeContentColor else inactiveContentColor,
             modifier = Modifier.size(24.dp)
         )
     }
@@ -122,10 +127,10 @@ fun ToggleSegmentButton(
         inactiveColor = inactiveColor,
         activeCornerRadius = activeCornerRadius,
         onClick = onClick
-    ) {
+    ) { showActiveColors ->
         Text(
             text = text,
-            color = if (active) activeContentColor else inactiveContentColor,
+            color = if (showActiveColors) activeContentColor else inactiveContentColor,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             maxLines = maxLines,
@@ -160,7 +165,7 @@ fun ToggleSegmentButton(
         inactiveColor = inactiveColor,
         activeCornerRadius = activeCornerRadius,
         onClick = onClick
-    ) {
+    ) { showActiveColors ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -169,13 +174,13 @@ fun ToggleSegmentButton(
             Icon(
                 imageVector = imageVector,
                 contentDescription = null,
-                tint = if (active) activeContentColor else inactiveContentColor,
+                tint = if (showActiveColors) activeContentColor else inactiveContentColor,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = text,
-                color = if (active) activeContentColor else inactiveContentColor,
+                color = if (showActiveColors) activeContentColor else inactiveContentColor,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = maxLines,
@@ -187,6 +192,12 @@ fun ToggleSegmentButton(
 }
 
 
+/** Reveal fraction at which the active fill covers the icon, so its color can switch unseen. */
+private const val TOGGLE_CONTENT_SWITCH_FRACTION = 0.5f
+
+/** Slightly larger than the button, so the tail of the spring never shows a gap at the edge. */
+private const val TOGGLE_REVEAL_OVERSCAN = 1.02f
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ToggleSegmentButtonContainer(
@@ -197,13 +208,15 @@ private fun ToggleSegmentButtonContainer(
     inactiveColor: Color,
     activeCornerRadius: Dp,
     onClick: () -> Unit,
-    content: @Composable () -> Unit
+    content: @Composable (showActiveColors: Boolean) -> Unit
 ) {
     val motionScheme = androidx.compose.material3.MaterialTheme.motionScheme
-    val activeFractionState = animateFloatAsState(
+    // The active color grows from the center at full strength. Never lerp the two fills: the inactive
+    // one is often a near-white color at low alpha, and the blend shows up as a milky flash.
+    val activeRevealState = animateFloatAsState(
         targetValue = if (active) 1f else 0f,
-        animationSpec = motionScheme.defaultEffectsSpec(),
-        label = "segmentActiveFraction"
+        animationSpec = motionScheme.fastSpatialSpec(),
+        label = "segmentActiveReveal"
     )
     val cornerRadiusState = animateDpAsState(
         targetValue = if (active) activeCornerRadius else 14.dp,
@@ -215,9 +228,17 @@ private fun ToggleSegmentButtonContainer(
         animationSpec = motionScheme.fastSpatialSpec(),
         label = "segmentContentScale"
     )
+    // Animated so that a very short disabled period does not flicker.
+    val enabledFractionState = animateFloatAsState(
+        targetValue = if (enabled) 1f else 0f,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "segmentEnabledFraction"
+    )
+    val showActiveColors by remember {
+        derivedStateOf { activeRevealState.value >= TOGGLE_CONTENT_SWITCH_FRACTION }
+    }
     val latestActiveColor = rememberUpdatedState(activeColor)
     val latestInactiveColor = rememberUpdatedState(inactiveColor)
-    val latestEnabled = rememberUpdatedState(enabled)
     val shapeCache = remember { HashMap<Int, RoundedCornerShape>(32) }
 
     Box(
@@ -229,12 +250,26 @@ private fun ToggleSegmentButtonContainer(
                 clip = true
             }
             .drawBehind {
-                val baseColor = lerp(
-                    latestInactiveColor.value,
-                    latestActiveColor.value,
-                    activeFractionState.value
-                )
-                drawRect(color = if (latestEnabled.value) baseColor else baseColor.copy(alpha = 0.5f))
+                val fillAlpha = lerp(0.5f, 1f, enabledFractionState.value)
+                val restColor = latestInactiveColor.value
+                drawRect(color = restColor.copy(alpha = restColor.alpha * fillAlpha))
+
+                val reveal = activeRevealState.value.coerceAtLeast(0f) * TOGGLE_REVEAL_OVERSCAN
+                if (reveal > 0f) {
+                    val revealColor = latestActiveColor.value
+                    val revealSize = Size(size.width * reveal, size.height * reveal)
+                    val revealRadius = (cornerRadiusState.value.toPx() * reveal)
+                        .coerceIn(0f, revealSize.minDimension / 2f)
+                    drawRoundRect(
+                        color = revealColor.copy(alpha = revealColor.alpha * fillAlpha),
+                        topLeft = Offset(
+                            x = (size.width - revealSize.width) / 2f,
+                            y = (size.height - revealSize.height) / 2f
+                        ),
+                        size = revealSize,
+                        cornerRadius = CornerRadius(revealRadius)
+                    )
+                }
             }
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -242,14 +277,14 @@ private fun ToggleSegmentButtonContainer(
         Box(
             modifier = Modifier
                 .graphicsLayer {
-                    alpha = if (latestEnabled.value) 1f else 0.38f
+                    alpha = lerp(0.38f, 1f, enabledFractionState.value)
                     val scale = contentScaleState.value
                     scaleX = scale
                     scaleY = scale
                 }
                 .padding(horizontal = 10.dp)
         ) {
-            content()
+            content(showActiveColors)
         }
     }
 }

@@ -1192,7 +1192,7 @@ internal fun FullPlayerContent(
                     songMetadataSection = landscapeSongMetadataSection,
                     playerProgressSection = playerProgressSection,
                     controlsSection = controlsSection,
-                    sidePanelContent = { panelModifier ->
+                    sidePanelContent = { visiblePanel, panelModifier ->
                         val isLoadingLyrics by remember(playerViewModel) {
                             playerViewModel.stablePlayerState
                                 .map { it.isLoadingLyrics }
@@ -1200,7 +1200,7 @@ internal fun FullPlayerContent(
                         }.collectAsStateWithLifecycle(initialValue = false)
 
                         TabletNowPlayingSidePanel(
-                            activePanel = activeSidePanel,
+                            activePanel = visiblePanel,
                             onSelectPanel = { activeSidePanel = it },
                             onExpandFullPanel = { panel ->
                                 activeSidePanel = NowPlayingSidePanel.NONE
@@ -1942,14 +1942,12 @@ private fun FullPlayerLandscapeContent(
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit,
-    sidePanelContent: @Composable (Modifier) -> Unit
+    sidePanelContent: @Composable (NowPlayingSidePanel, Modifier) -> Unit
 ) {
     val windowInfo = LocalPixelPlayWindowInfo.current
     val spacing = LocalSpacing.current
     val motionScheme = MaterialTheme.motionScheme
     val isLargeTablet = windowInfo.widthTier.ordinal >= WindowWidthTier.LARGE.ordinal
-    val horizontalPad = if (isLargeTablet) spacing.xxxl else 24.dp
-    val columnGap = if (isLargeTablet) spacing.xxxl else 16.dp
     val isSplitPanelOpen =
         layoutMetrics.supportsInlineSidePanel && activeSidePanel != NowPlayingSidePanel.NONE
     val statusBarTopPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -1959,140 +1957,48 @@ private fun FullPlayerLandscapeContent(
     // Mirror the top bar height at the bottom so the two columns stay centered on the screen, but only
     // when that leaves enough height for full-size album art.
     val centersOnScreen = layoutMetrics.mode == NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN &&
-        !isSplitPanelOpen &&
         windowInfo.heightDp.dp - contentTopPad * 2 >= layoutMetrics.albumArtMaxSize
 
-    val latestSongMetadataSection by rememberUpdatedState(songMetadataSection)
-    val movableAlbumCover = albumCoverSection
-    val movablePlayerProgress = playerProgressSection
-    val movableControls = controlsSection
-
-    val movableSongMetadata = remember {
-        movableContentOf {
-            latestSongMetadataSection()
-        }
+    // Single owner of the open/close motion: art, controls and panel all follow this value.
+    val splitProgress = remember { Animatable(if (isSplitPanelOpen) 1f else 0f) }
+    // Keeps the last panel on screen until it has slid out.
+    var isPanelRetained by remember { mutableStateOf(isSplitPanelOpen) }
+    var lastSidePanel by remember { mutableStateOf(activeSidePanel) }
+    LaunchedEffect(activeSidePanel) {
+        if (activeSidePanel != NowPlayingSidePanel.NONE) lastSidePanel = activeSidePanel
     }
+    LaunchedEffect(isSplitPanelOpen) {
+        if (isSplitPanelOpen) isPanelRetained = true
+        splitProgress.animateTo(
+            targetValue = if (isSplitPanelOpen) 1f else 0f,
+            animationSpec = motionScheme.defaultSpatialSpec()
+        )
+        if (!isSplitPanelOpen) isPanelRetained = false
+    }
+    val visibleSidePanel = if (isSplitPanelOpen) activeSidePanel else lastSidePanel
 
-    Box(
+    NowPlayingSplitLayout(
+        isOpen = isSplitPanelOpen,
+        progressProvider = { splitProgress.value },
+        horizontalPad = if (isLargeTablet) spacing.xxxl else 24.dp,
+        columnGap = if (isLargeTablet) spacing.xxxl else 16.dp,
+        deckSpacing = layoutMetrics.deckSpacing,
+        artMaxSize = layoutMetrics.albumArtMaxSize,
+        closedBottomPad = if (centersOnScreen) maxOf(contentTopPad, contentBottomPad) else contentBottomPad,
+        openBottomPad = contentBottomPad,
+        albumCover = albumCoverSection,
+        songMetadata = songMetadataSection,
+        playerProgress = playerProgressSection,
+        controls = controlsSection,
+        sidePanel = if (isSplitPanelOpen || isPanelRetained) {
+            { panelModifier -> sidePanelContent(visibleSidePanel, panelModifier) }
+        } else {
+            null
+        },
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                top = contentTopPad,
-                bottom = if (centersOnScreen) maxOf(contentTopPad, contentBottomPad) else contentBottomPad
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        // Move existing subtrees across layouts without AnimatedContent teardown/recreation.
-        if (!isSplitPanelOpen) {
-            // Giao diện 3 (Image 2): Symmetrical 2-Column Full-Screen Showcase
-            Box(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxSize()
-                        .widthIn(max = 1320.dp)
-                        .padding(horizontal = horizontalPad),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        movableAlbumCover(
-                            Modifier
-                                .fillMaxHeight()
-                                .widthIn(max = layoutMetrics.albumArtMaxSize)
-                        )
-                    }
-                    Spacer(Modifier.width(columnGap))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = layoutMetrics.controlsMaxWidth),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(
-                                layoutMetrics.deckSpacing,
-                                Alignment.CenterVertically
-                            )
-                        ) {
-                            movableSongMetadata()
-                            movablePlayerProgress()
-                            movableControls()
-                        }
-                    }
-                }
-            }
-        } else {
-            val panelEnterProgress = remember { Animatable(0f) }
-            LaunchedEffect(Unit) {
-                panelEnterProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = motionScheme.defaultSpatialSpec()
-                )
-            }
-            // Full-Screen Split-Panel Mode (Left: Large 1:1 album art + Bottom-anchored controls, Right: Lyrics / Up Next)
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 1440.dp)
-                    .padding(horizontal = horizontalPad),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .weight(0.45f)
-                        .fillMaxHeight()
-                        .widthIn(max = 500.dp)
-                        .padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        movableAlbumCover(Modifier.fillMaxSize())
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        movableSongMetadata()
-                        movablePlayerProgress()
-                        movableControls()
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(0.55f)
-                        .fillMaxHeight()
-                        .padding(vertical = 8.dp)
-                        .graphicsLayer {
-                            val p = panelEnterProgress.value
-                            alpha = p.coerceIn(0f, 1f)
-                            translationX = (1f - p) * 28.dp.toPx()
-                        }
-                ) {
-                    sidePanelContent(Modifier.fillMaxSize())
-                }
-            }
-        }
-    }
+            .padding(top = contentTopPad)
+    )
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
