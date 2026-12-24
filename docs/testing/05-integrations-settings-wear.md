@@ -676,13 +676,13 @@
   2. Bật switch **Advanced Diagnostics** (`onAdvancedDiagnosticsChange(true)`).
   3. Quan sát dòng mô tả thời hạn hết hạn (`expiresAtEpochMs`) và sự xuất hiện của nút **Mark Lag Now**.
   4. Thực hiện một thao tác cuộn/chuyển trang nhanh rồi quay lại bấm **Mark Lag Now** (`onMarkLagNow`).
-  5. Bấm **Generate report** (`onGenerate`), chờ JSON xuất hiện trong `SelectionContainer`.
+  5. Bấm **Generate report** (`onGenerate`), chờ báo cáo (phần chữ, rồi khối `--- JSON ---`) xuất hiện trong `SelectionContainer`.
   6. Bấm **Copy** (`clipboardManager.setText`) và **Share** (`Intent.ACTION_SEND`, `text/plain`).
 - **Kết quả kỳ vọng:**
   - Khi bật `Advanced Diagnostics`, `MainThreadStallMonitor.start()` bắt đầu theo dõi khoảng trễ khung hình (`Choreographer.FrameCallback`) trên Main Thread và hiển thị nút **Mark Lag Now**.
   - Bấm **Mark Lag Now** hiển thị Toast `settings_devcaps_advanced_diagnostics_marked` và ghi sự kiện marker vào `AdvancedPerformanceDiagnostics`.
-  - Bấm **Generate report** sinh chuỗi JSON hợp lệ chứa đầy đủ mục `generatedAtIso`, `device`, `app`, `library`, `hiRes`, `artwork`, `playback`, `controllers`, `timings`, `offloadEvents`, `advancedDiagnostics`, `notes`; nút đổi thành **Regenerate**.
-  - Bấm **Copy** sao chép toàn bộ JSON vào clipboard kèm Toast; bấm **Share** mở system chooser chứa toàn văn JSON.
+  - Bấm **Generate report** sinh báo cáo gồm phần chữ dễ đọc và một khối JSON hợp lệ chứa đầy đủ mục `generatedAtIso`, `device`, `app`, `library`, `hiRes`, `artwork`, `playback`, `controllers`, `timings`, `offloadEvents`, `advancedDiagnostics`, `notes`; nút đổi thành **Regenerate**.
+  - Bấm **Copy** sao chép toàn bộ báo cáo vào clipboard kèm Toast; bấm **Share** mở system chooser chứa toàn văn báo cáo.
 - **Gợi ý quay video & đo hiệu năng (R2):**
   - **Quay video:** Bật "Show taps", quay bật Advanced Diagnostics, bấm Mark Lag Now, Generate, Copy và mở Share sheet; lưu `TC-SET-030.mp4`.
   - **Đo đạc / Công cụ:** Lưu nội dung báo cáo JSON đã copy thành `DebugPerformanceReport_TC-SET-030.json` và kiểm tra cấu trúc qua `DebugPerformanceReportTest.kt`.

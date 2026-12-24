@@ -303,7 +303,7 @@
   - Đang mở `FullPlayerContent` (kiểm tra trên Phone và trên Tablet `TABLET_LANDSCAPE_FULLSCREEN`).
 - **Các bước thực hiện:**
   1. Bấm nút **Shuffle** trên `BottomToggleRow`; khi `isShuffleTransitionInProgress == true`, thử bấm liên tiếp lần nữa.
-  2. Bấm nút **Repeat** 3 lần để xoay vòng `REPEAT_MODE_OFF` → `REPEAT_MODE_ALL` → `REPEAT_MODE_ONE` → `REPEAT_MODE_OFF`.
+  2. Bấm nút **Repeat** 3 lần để xoay vòng `REPEAT_MODE_OFF` → `REPEAT_MODE_ONE` → `REPEAT_MODE_ALL` → `REPEAT_MODE_OFF` (cùng thứ tự với `TC-AUD-030`).
   3. Bấm nút **Favorite** (trái tim), sau đó chuyển sang tab Library → `LIKED` để đối chiếu.
   4. Trên `TABLET_LANDSCAPE_FULLSCREEN` (`showLyricsAndQueueToggles == true`), bấm nút **Lyrics** và **Up Next** trên `BottomToggleRow`.
 - **Kết quả kỳ vọng:**
