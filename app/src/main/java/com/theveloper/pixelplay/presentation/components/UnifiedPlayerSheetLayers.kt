@@ -23,8 +23,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
@@ -34,6 +36,7 @@ import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.presentation.components.player.FullPlayerContent
+import com.theveloper.pixelplay.presentation.components.player.NowPlayingAmbientGlow
 import com.theveloper.pixelplay.presentation.components.player.PlayerModeHandoffBounds
 import com.theveloper.pixelplay.presentation.components.player.TabletPlayerDisplayMode
 import com.theveloper.pixelplay.presentation.components.scoped.FullPlayerVisualState
@@ -41,6 +44,7 @@ import com.theveloper.pixelplay.presentation.components.scoped.rememberFullPlaye
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerSheetState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.StablePlayerState
+import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
@@ -157,6 +161,27 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 // UnifiedPlayerSheetV2 caller are insulated from queue churn.
                 val currentPlaybackQueue by playerViewModel.queueFlow
                     .collectAsStateWithLifecycle()
+
+                // Drawn outside the scaled and faded content layer below, so its edges never show.
+                val useTwoColumnPlayer = LocalPixelPlayWindowInfo.current.useTwoColumnPlayer
+                NowPlayingAmbientGlow(
+                    colorScheme = albumColorScheme,
+                    canvasSize = IntSize(
+                        width = screenWidthPx.roundToInt(),
+                        height = with(LocalDensity.current) { containerHeight.roundToPx() }
+                    ),
+                    expandedWidthPxProvider = targetExpandedWidthPxProvider,
+                    expandedHeightPxProvider = targetExpandedHeightPxProvider,
+                    landscapeFractionProvider = {
+                        when {
+                            !useTwoColumnPlayer -> 0f
+                            modeHandoffBounds != null -> fullScreenFractionProvider()
+                            else -> 1f
+                        }
+                    },
+                    alphaProvider = { fullPlayerVisualState.contentAlpha },
+                    modifier = Modifier.zIndex(-1f)
+                )
 
                 Box(
                     modifier = Modifier

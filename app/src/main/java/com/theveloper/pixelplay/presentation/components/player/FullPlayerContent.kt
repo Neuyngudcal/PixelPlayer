@@ -118,7 +118,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.R
-import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import com.theveloper.pixelplay.ui.theme.WindowWidthTier
@@ -825,40 +824,15 @@ internal fun FullPlayerContent(
         }
     }
 
-
-    val isDarkTheme = LocalPixelPlayDarkTheme.current
-    val latestAmbientSchemeState = rememberUpdatedState(LocalMaterialTheme.current)
     val isFullscreenLayout = effectiveDisplayMode == TabletPlayerDisplayMode.FULLSCREEN
     val hasModeHandoff = modeHandoffBounds != null
-    // The glow follows the morph instead of jumping when the inner layout is swapped.
-    val landscapeGlowFractionProvider: () -> Float = {
-        when {
-            hasModeHandoff && windowInfo.useTwoColumnPlayer -> fullScreenFractionProvider().coerceIn(0f, 1f)
-            isLandscape -> 1f
-            else -> 0f
-        }
-    }
     val handoffFade = Modifier.playerModeHandoffFade(
         enabled = hasModeHandoff,
         isFullscreenLayout = isFullscreenLayout,
         fullScreenFractionProvider = fullScreenFractionProvider
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nowPlayingAmbientBackdrop(
-                colorSchemeProvider = { latestAmbientSchemeState.value },
-                isDarkTheme = isDarkTheme,
-                focalCenterXFraction = {
-                    androidx.compose.ui.util.lerp(0.50f, 0.26f, landscapeGlowFractionProvider())
-                },
-                focalCenterYFraction = {
-                    androidx.compose.ui.util.lerp(0.32f, 0.50f, landscapeGlowFractionProvider())
-                }
-            )
-    )
-
+    // The sheet surface behind this content draws the background and the ambient glow.
     Scaffold(
         containerColor = Color.Transparent,
         modifier = Modifier.playerModeHandoffBounds(

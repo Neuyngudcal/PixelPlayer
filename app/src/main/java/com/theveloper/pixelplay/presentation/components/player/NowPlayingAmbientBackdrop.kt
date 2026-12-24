@@ -1,62 +1,115 @@
 package com.theveloper.pixelplay.presentation.components.player
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.util.lerp
+import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import kotlin.math.max
 
 /**
- * Draw-phase Material 3 Expressive Ambient Tonal Radial Glow backdrop for Now Playing.
+ * Ambient glow of the player sheet. It is part of the sheet surface, not of the player content, so
+ * the sheet stays one continuous panel while the content scales and fades during a drag.
+ *
+ * The glow is measured at [canvasSize], which covers every width the sheet can have, and its geometry
+ * comes from the expanded size of the sheet. A drag therefore only changes its alpha and position:
+ * the brushes are not rebuilt and no edge of the glow can show up inside the sheet.
+ *
+ * @param landscapeFractionProvider 0 for the portrait glow, 1 for the two-column glow.
+ */
+@Composable
+internal fun NowPlayingAmbientGlow(
+    colorScheme: ColorScheme,
+    canvasSize: IntSize,
+    expandedWidthPxProvider: () -> Float,
+    expandedHeightPxProvider: () -> Float,
+    landscapeFractionProvider: () -> Float,
+    alphaProvider: () -> Float,
+    modifier: Modifier = Modifier
+) {
+    val latestColorScheme = rememberUpdatedState(colorScheme)
+    Spacer(
+        modifier = modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(
+                    Constraints.fixed(canvasSize.width.coerceAtLeast(1), canvasSize.height.coerceAtLeast(1))
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place((constraints.maxWidth - placeable.width) / 2, 0)
+                }
+            }
+            .graphicsLayer {
+                alpha = alphaProvider()
+                // The glow is three translucent fills: no offscreen buffer needed to fade it.
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            .nowPlayingAmbientGlow(
+                colorSchemeProvider = { latestColorScheme.value },
+                isDarkTheme = LocalPixelPlayDarkTheme.current,
+                expandedWidthPxProvider = expandedWidthPxProvider,
+                expandedHeightPxProvider = expandedHeightPxProvider,
+                landscapeFractionProvider = landscapeFractionProvider
+            )
+    )
+}
+
+/**
+ * Draws the Material 3 Expressive radial glow, horizontally centered and aligned to the top.
  *
  * Reads [ColorScheme] strictly inside [drawWithCache] so album palette crossfades
  * (`rememberBatchAnimatedColorScheme`) never trigger composition or layout passes,
  * while gradient [Brush] instances are cached across non-palette redraws.
  */
-fun Modifier.nowPlayingAmbientBackdrop(
+private fun Modifier.nowPlayingAmbientGlow(
     colorSchemeProvider: () -> ColorScheme,
     isDarkTheme: Boolean,
-    focalCenterXFraction: () -> Float = { 0.28f },
-    focalCenterYFraction: () -> Float = { 0.42f }
+    expandedWidthPxProvider: () -> Float,
+    expandedHeightPxProvider: () -> Float,
+    landscapeFractionProvider: () -> Float
 ): Modifier = this.drawWithCache {
-    val w = size.width
-    val h = size.height
+    val w = expandedWidthPxProvider()
+    val h = expandedHeightPxProvider()
     if (w <= 0f || h <= 0f) {
         return@drawWithCache onDrawBehind {}
     }
 
     val scheme = colorSchemeProvider()
-    val baseColor = scheme.primaryContainer
+    val left = (size.width - w) / 2f
     val maxDim = max(w, h)
+    val landscapeFraction = landscapeFractionProvider().coerceIn(0f, 1f)
 
-    val focalRadius = (maxDim * 0.72f).coerceAtLeast(1f)
-    val focalCenter = Offset(
-        x = w * focalCenterXFraction().coerceIn(0.1f, 0.9f),
-        y = h * focalCenterYFraction().coerceIn(0.1f, 0.9f)
-    )
     val focalBrush = Brush.radialGradient(
         colors = listOf(
             scheme.tertiaryContainer.copy(alpha = if (isDarkTheme) 0.34f else 0.28f),
             Color.Transparent
         ),
-        center = focalCenter,
-        radius = focalRadius
+        center = Offset(
+            x = left + w * lerp(0.50f, 0.26f, landscapeFraction),
+            y = h * lerp(0.32f, 0.50f, landscapeFraction)
+        ),
+        radius = (maxDim * 0.72f).coerceAtLeast(1f)
     )
 
-    val secondaryRadius = (maxDim * 0.65f).coerceAtLeast(1f)
-    val secondaryCenter = Offset(
-        x = w * 0.84f,
-        y = h * 0.82f
-    )
     val secondaryBrush = Brush.radialGradient(
         colors = listOf(
             scheme.secondaryContainer.copy(alpha = if (isDarkTheme) 0.28f else 0.22f),
             Color.Transparent
         ),
-        center = secondaryCenter,
-        radius = secondaryRadius
+        center = Offset(x = left + w * 0.84f, y = h * 0.82f),
+        radius = (maxDim * 0.65f).coerceAtLeast(1f)
     )
 
     val vignetteBrush = Brush.verticalGradient(
@@ -69,13 +122,11 @@ fun Modifier.nowPlayingAmbientBackdrop(
     )
 
     onDrawBehind {
-        // 1. Base tonal container canvas
-        drawRect(color = baseColor)
-        // 2. Primary hero focal glow behind album art
+        // 1. Primary hero focal glow behind album art
         drawRect(brush = focalBrush)
-        // 3. Counter-balance secondary ambient glow at bottom-end
+        // 2. Counter-balance secondary ambient glow at bottom-end
         drawRect(brush = secondaryBrush)
-        // 4. Subtle bottom depth vignette to anchor transport controls
+        // 3. Subtle bottom depth vignette to anchor transport controls
         drawRect(brush = vignetteBrush)
     }
 }
