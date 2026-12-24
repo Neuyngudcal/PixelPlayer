@@ -986,6 +986,7 @@ fun UnifiedPlayerSheetV2(
                                 tabletDisplayMode = tabletDisplayMode,
                                 onToggleTabletDisplayMode = onToggleTabletDisplayMode,
                                 fullScreenFractionProvider = fullScreenFractionProvider,
+                                modeHandoffBounds = sheetVisualState.modeHandoffBounds,
                                 onOverlayVisibilityChanged = { isFullPlayerInternalOverlayOpen = it }
                             )
                         }

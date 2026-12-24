@@ -98,7 +98,7 @@ fun resolveNowPlayingLayoutMetrics(
     if (windowInfo.useTwoColumnPlayer && windowInfo.heightDp >= 560) {
         return NowPlayingLayoutMetrics(
             mode = NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN,
-            showTopUtilityBar = false,
+            showTopUtilityBar = true,
             supportsInlineSidePanel = windowInfo.widthDp >= 900,
             supportsSideDockedMode = boundsSpec.supportsSideDockedMode,
             albumArtMaxSize = 540.dp,

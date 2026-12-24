@@ -90,7 +90,7 @@
   4. Trong `TabletNowPlayingSidePanel`, chuyển qua lại giữa pill tab `Lyrics` và `Up Next`, bấm nút `Icons.Rounded.OpenInFull` trên header panel để mở toàn màn hình `LyricsSheet`/`QueueBottomSheet`, rồi bấm `Icons.Rounded.Close` hoặc `CloseFullscreen` để thu về `SIDE_DOCKED`.
 - **Kết quả kỳ vọng:**
   - Ở `SIDE_DOCKED`, nút Queue trên TopAppBar được ẩn gọn (`!keepSideDockedHeaderChrome`), card có bo góc `PaneContainerRadius` và lề an toàn `sideDockedTopMargin`/`sideDockedBottomMargin`.
-  - Chuyển sang `TABLET_LANDSCAPE_FULLSCREEN`: bố cục 2 cột hiển thị `TabletFullscreenUtilityButtons` (Cast, Dock, Collapse), `BottomToggleRow` có đủ 5 nút (Shuffle, Repeat, Favorite, Lyrics, Queue).
+  - Chuyển sang `TABLET_LANDSCAPE_FULLSCREEN`: bố cục 2 cột dùng chung một `TopAppBar` với thẻ dock (Collapse bên trái; Cast, Dock bên phải, hai nút này không đổi vị trí khi chuyển chế độ), `BottomToggleRow` có đủ 5 nút (Shuffle, Repeat, Favorite, Lyrics, Queue).
   - Mở `TabletNowPlayingSidePanel`: chuyển tab `Lyrics` ↔ `Up Next` mượt bằng `fastEffectsSpec()`, cuộn được danh sách bên trong panel; bấm `OpenInFull` mở đúng `LyricsSheet` hoặc `QueueBottomSheet` đầy đủ và tự đóng `activeSidePanel`.
 - **Gợi ý quay video & đo hiệu năng (R2):**
   - **Quay video:** Quay ngang toàn màn hình tablet trong suốt chu trình `SIDE_DOCKED -> FULLSCREEN -> SidePanel -> SIDE_DOCKED`; lưu clip `TC-PLY-004.mp4`.

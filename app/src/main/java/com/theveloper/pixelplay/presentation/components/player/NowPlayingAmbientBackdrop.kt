@@ -18,8 +18,8 @@ import kotlin.math.max
 fun Modifier.nowPlayingAmbientBackdrop(
     colorSchemeProvider: () -> ColorScheme,
     isDarkTheme: Boolean,
-    focalCenterXFraction: Float = 0.28f,
-    focalCenterYFraction: Float = 0.42f
+    focalCenterXFraction: () -> Float = { 0.28f },
+    focalCenterYFraction: () -> Float = { 0.42f }
 ): Modifier = this.drawWithCache {
     val w = size.width
     val h = size.height
@@ -33,8 +33,8 @@ fun Modifier.nowPlayingAmbientBackdrop(
 
     val focalRadius = (maxDim * 0.72f).coerceAtLeast(1f)
     val focalCenter = Offset(
-        x = w * focalCenterXFraction.coerceIn(0.1f, 0.9f),
-        y = h * focalCenterYFraction.coerceIn(0.1f, 0.9f)
+        x = w * focalCenterXFraction().coerceIn(0.1f, 0.9f),
+        y = h * focalCenterYFraction().coerceIn(0.1f, 0.9f)
     )
     val focalBrush = Brush.radialGradient(
         colors = listOf(

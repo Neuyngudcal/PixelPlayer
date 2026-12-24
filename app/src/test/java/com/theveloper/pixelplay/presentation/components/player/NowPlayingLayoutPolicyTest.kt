@@ -76,7 +76,7 @@ class NowPlayingLayoutPolicyTest {
         assertEquals(408.dp, dockedMetrics.controlsMaxWidth)
 
         assertEquals(NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN, fullscreenMetrics.mode)
-        assertFalse(fullscreenMetrics.showTopUtilityBar)
+        assertTrue(fullscreenMetrics.showTopUtilityBar)
         assertTrue(fullscreenMetrics.supportsInlineSidePanel)
         assertTrue(fullscreenMetrics.supportsSideDockedMode)
     }

@@ -34,6 +34,7 @@ import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.presentation.components.player.FullPlayerContent
+import com.theveloper.pixelplay.presentation.components.player.PlayerModeHandoffBounds
 import com.theveloper.pixelplay.presentation.components.player.TabletPlayerDisplayMode
 import com.theveloper.pixelplay.presentation.components.scoped.FullPlayerVisualState
 import com.theveloper.pixelplay.presentation.components.scoped.rememberFullPlayerRuntimePolicy
@@ -77,6 +78,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     tabletDisplayMode: TabletPlayerDisplayMode = TabletPlayerDisplayMode.FULLSCREEN,
     onToggleTabletDisplayMode: () -> Unit = {},
     fullScreenFractionProvider: () -> Float = { 1f },
+    modeHandoffBounds: PlayerModeHandoffBounds? = null,
     onOverlayVisibilityChanged: (Boolean) -> Unit = {}
 ) {
     val shouldRenderMiniPlayer by remember {
@@ -285,6 +287,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         tabletDisplayMode = tabletDisplayMode,
                         onToggleTabletDisplayMode = onToggleTabletDisplayMode,
                         fullScreenFractionProvider = fullScreenFractionProvider,
+                        modeHandoffBounds = modeHandoffBounds,
                         onOverlayVisibilityChanged = onOverlayVisibilityChanged
                     )
                 }

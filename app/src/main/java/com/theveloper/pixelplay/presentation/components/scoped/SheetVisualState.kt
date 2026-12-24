@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
+import com.theveloper.pixelplay.presentation.components.player.PlayerModeHandoffBounds
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerSheetState
 
 private const val PREDICTIVE_BACK_SWIPE_EDGE_LEFT = 0
@@ -31,7 +32,9 @@ internal data class SheetVisualState(
     val currentHorizontalPaddingEndPxProvider: () -> Float,
     /** Target expanded dimensions for innerLayout (408dp x dockedHeight in Side-Docked, full screen in Fullscreen). */
     val targetExpandedWidthPxProvider: () -> Float,
-    val targetExpandedHeightPxProvider: () -> Float
+    val targetExpandedHeightPxProvider: () -> Float,
+    /** Resting bounds of both tablet modes; null when the window has no Side-Docked mode. */
+    val modeHandoffBounds: PlayerModeHandoffBounds?
 )
 
 @Composable
@@ -149,6 +152,33 @@ internal fun rememberSheetVisualState(
                 )
                 androidx.compose.ui.util.lerp(clampedDockedWidthPx, containerWidthPx, fullScreenFraction)
             }
+        }
+    }
+
+    val modeHandoffBounds = remember(
+        supportsSideDockedMode,
+        containerWidthPx,
+        containerHeightPx,
+        miniHeightPx,
+        sideDockedWidthPx,
+        sideDockedEndMarginPx,
+        sideDockedTopMarginPx,
+        sideDockedBottomMarginPx
+    ) {
+        if (!supportsSideDockedMode || containerWidthPx <= 0f) {
+            null
+        } else {
+            PlayerModeHandoffBounds(
+                dockedWidthPx = sideDockedWidthPx.coerceAtMost(
+                    (containerWidthPx - sideDockedEndMarginPx * 2f).coerceAtLeast(1f)
+                ),
+                dockedHeightPx = (containerHeightPx - sideDockedTopMarginPx - sideDockedBottomMarginPx)
+                    .coerceAtLeast(miniHeightPx),
+                dockedTopMarginPx = sideDockedTopMarginPx,
+                dockedEndMarginPx = sideDockedEndMarginPx,
+                fullWidthPx = containerWidthPx,
+                fullHeightPx = containerHeightPx
+            )
         }
     }
 
@@ -424,6 +454,7 @@ internal fun rememberSheetVisualState(
         currentHorizontalPaddingStartPxProvider = currentHorizontalPaddingStartPxProvider,
         currentHorizontalPaddingEndPxProvider = currentHorizontalPaddingEndPxProvider,
         targetExpandedWidthPxProvider = targetExpandedWidthPxProvider,
-        targetExpandedHeightPxProvider = targetExpandedHeightPxProvider
+        targetExpandedHeightPxProvider = targetExpandedHeightPxProvider,
+        modeHandoffBounds = modeHandoffBounds
     )
 }

@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -197,7 +198,7 @@ private suspend fun validateLyricsImport(
 @SuppressLint("StateFlowValueCalledInComposition")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun FullPlayerContent(
+internal fun FullPlayerContent(
     currentSong: Song?,
     currentPlaybackQueue: ImmutableList<Song>,
     currentQueueSourceName: String,
@@ -239,6 +240,7 @@ fun FullPlayerContent(
     tabletDisplayMode: TabletPlayerDisplayMode = TabletPlayerDisplayMode.FULLSCREEN,
     onToggleTabletDisplayMode: () -> Unit = {},
     fullScreenFractionProvider: () -> Float = { 1f },
+    modeHandoffBounds: PlayerModeHandoffBounds? = null,
     onOverlayVisibilityChanged: (Boolean) -> Unit = {}
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
@@ -352,15 +354,14 @@ fun FullPlayerContent(
     }
 
     // Window-size-aware 2-column & 3-mode layout (Mini <-> Side-Docked Phone Card <-> Fullscreen).
-    // Gate the internal layout swap at 52% of fullScreenFraction so 2-column landscape UI never
-    // crushes into 408dp on Frame 1 of expand, and portrait card UI never floats in 1280dp on Frame 1 of collapse.
+    // The inner layout is swapped mid-morph, while both layouts are faded out (see PlayerModeHandoff.kt).
     val windowInfo = LocalPixelPlayWindowInfo.current
     val boundsSpec = remember(windowInfo) { resolveNowPlayingSheetBoundsSpec(windowInfo) }
     val effectiveDisplayMode by remember(boundsSpec.supportsSideDockedMode, fullScreenFractionProvider) {
         derivedStateOf {
             if (!boundsSpec.supportsSideDockedMode) {
                 TabletPlayerDisplayMode.FULLSCREEN
-            } else if (fullScreenFractionProvider() >= 0.52f) {
+            } else if (fullScreenFractionProvider() >= PLAYER_MODE_SWAP_FRACTION) {
                 TabletPlayerDisplayMode.FULLSCREEN
             } else {
                 TabletPlayerDisplayMode.SIDE_DOCKED
@@ -391,10 +392,9 @@ fun FullPlayerContent(
         }
     }
     var activeSidePanel by rememberSaveable { mutableStateOf(NowPlayingSidePanel.NONE) }
-    LaunchedEffect(layoutMetrics.supportsInlineSidePanel, tabletDisplayMode) {
-        if ((!layoutMetrics.supportsInlineSidePanel || tabletDisplayMode != TabletPlayerDisplayMode.FULLSCREEN) &&
-            activeSidePanel != NowPlayingSidePanel.NONE
-        ) {
+    // Closes with the layout swap (not on the tap) so the split panel never re-lays out while visible.
+    LaunchedEffect(layoutMetrics.supportsInlineSidePanel) {
+        if (!layoutMetrics.supportsInlineSidePanel && activeSidePanel != NowPlayingSidePanel.NONE) {
             activeSidePanel = NowPlayingSidePanel.NONE
         }
     }
@@ -825,16 +825,44 @@ fun FullPlayerContent(
 
     val isDarkTheme = LocalPixelPlayDarkTheme.current
     val latestAmbientSchemeState = rememberUpdatedState(LocalMaterialTheme.current)
+    val isFullscreenLayout = effectiveDisplayMode == TabletPlayerDisplayMode.FULLSCREEN
+    val hasModeHandoff = modeHandoffBounds != null
+    // The glow follows the morph instead of jumping when the inner layout is swapped.
+    val landscapeGlowFractionProvider: () -> Float = {
+        when {
+            hasModeHandoff && windowInfo.useTwoColumnPlayer -> fullScreenFractionProvider().coerceIn(0f, 1f)
+            isLandscape -> 1f
+            else -> 0f
+        }
+    }
+    val handoffFade = Modifier.playerModeHandoffFade(
+        enabled = hasModeHandoff,
+        isFullscreenLayout = isFullscreenLayout,
+        fullScreenFractionProvider = fullScreenFractionProvider
+    )
 
-    Scaffold(
-        containerColor = Color.Transparent,
+    Box(
         modifier = Modifier
+            .fillMaxSize()
             .nowPlayingAmbientBackdrop(
                 colorSchemeProvider = { latestAmbientSchemeState.value },
                 isDarkTheme = isDarkTheme,
-                focalCenterXFraction = if (isLandscape) 0.26f else 0.50f,
-                focalCenterYFraction = if (isLandscape) 0.50f else 0.32f
-            ),
+                focalCenterXFraction = {
+                    androidx.compose.ui.util.lerp(0.50f, 0.26f, landscapeGlowFractionProvider())
+                },
+                focalCenterYFraction = {
+                    androidx.compose.ui.util.lerp(0.32f, 0.50f, landscapeGlowFractionProvider())
+                }
+            )
+    )
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        modifier = Modifier.playerModeHandoffBounds(
+            bounds = modeHandoffBounds,
+            isFullscreenLayout = isFullscreenLayout,
+            fullScreenFractionProvider = fullScreenFractionProvider
+        ),
         topBar = {
             val motionScheme = MaterialTheme.motionScheme
             AnimatedVisibility(
@@ -850,14 +878,31 @@ fun FullPlayerContent(
                 val keepSideDockedHeaderChrome = isSideDockedCard ||
                     (boundsSpec.supportsSideDockedMode && windowInfo.useTwoColumnPlayer &&
                         layoutMetrics.mode != NowPlayingLayoutMode.PORTRAIT_TABLET_FULLSCREEN)
+                // One bar for both tablet modes: in fullscreen it gets the docked card's margins, so the
+                // cast and expand/dock buttons stay at the same screen position during the whole morph.
+                val alignsWithDockedCard = modeHandoffBounds != null && isFullscreenLayout
+                val dockedCardPadding = if (modeHandoffBounds != null && isFullscreenLayout) {
+                    with(LocalDensity.current) {
+                        PaddingValues(
+                            start = modeHandoffBounds.dockedEndMarginPx.toDp(),
+                            top = modeHandoffBounds.dockedTopMarginPx.toDp(),
+                            end = modeHandoffBounds.dockedEndMarginPx.toDp()
+                        )
+                    }
+                } else {
+                    PaddingValues(0.dp)
+                }
                 TopAppBar(
-                    modifier = Modifier.graphicsLayer {
-                        val fraction = expansionFractionProvider()
-                        val startThreshold = 0f
-                        val endThreshold = 1f
-                        alpha = ((fraction - startThreshold) / (endThreshold - startThreshold)).coerceIn(0f, 1f)
+                    modifier = Modifier
+                        .padding(dockedCardPadding)
+                        .graphicsLayer {
+                            alpha = expansionFractionProvider().coerceIn(0f, 1f)
+                        },
+                    windowInsets = if (keepSideDockedHeaderChrome || alignsWithDockedCard) {
+                        WindowInsets(0, 0, 0, 0)
+                    } else {
+                        TopAppBarDefaults.windowInsets
                     },
-                    windowInsets = if (keepSideDockedHeaderChrome) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
@@ -865,8 +910,8 @@ fun FullPlayerContent(
                     title = {
                         if (!isCastConnecting) {
                             AnimatedVisibility(visible = (!isRemotePlaybackActive)) {
-                                // Keep the queue title stable while the tablet TopAppBar exits into
-                                // fullscreen landscape so it never flashes "Now Playing" mid-morph.
+                                // Both tablet landscape modes show the queue name, so the title never
+                                // flashes "Now Playing" mid-morph.
                                 val headerTitle = if (keepSideDockedHeaderChrome && currentQueueSourceName.isNotBlank()) {
                                     if (currentQueueSourceName == "All Songs") {
                                         stringResource(R.string.library_storage_filter_all_songs)
@@ -876,7 +921,10 @@ fun FullPlayerContent(
                                 } else {
                                     stringResource(R.string.player_now_playing)
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    modifier = handoffFade,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Text(
                                         modifier = Modifier.padding(start = if (keepSideDockedHeaderChrome) 10.dp else 18.dp),
                                         text = headerTitle,
@@ -903,7 +951,7 @@ fun FullPlayerContent(
                         val buttonContainerColor = scheme.onPrimaryContainer.copy(alpha = 0.14f)
                         val buttonContentColor = scheme.onPrimaryContainer
                         Box(
-                            modifier = Modifier
+                            modifier = handoffFade
                                 .width(59.dp)
                                 .height(48.dp),
                             contentAlignment = Alignment.CenterEnd
@@ -1057,7 +1105,7 @@ fun FullPlayerContent(
                                 }
                             }
 
-                            // Queue Button (omitted in Side-Docked Phone Card and exiting tablet header)
+                            // Queue Button (omitted in both tablet landscape modes)
                             if (!keepSideDockedHeaderChrome) {
                                 IconButton(
                                     onClick = onShowQueueClicked,
@@ -1133,42 +1181,13 @@ fun FullPlayerContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    // Tight M3 Expressive handoff dip centered at the 52% deck swap threshold so the
-                    // portrait-card <-> 2-column-landscape switch never flashes a prolonged blank slab.
-                    if (boundsSpec.supportsSideDockedMode) {
-                        val f = fullScreenFractionProvider().coerceIn(0f, 1f)
-                        if (f > 0.005f && f < 0.995f) {
-                            val distFromSwap = kotlin.math.abs(f - 0.52f)
-                            val dipProgress = (1f - (distFromSwap / 0.10f)).coerceIn(0f, 1f)
-                            val smoothDip = dipProgress * dipProgress * (3f - 2f * dipProgress)
-                            alpha = 1f - (smoothDip * 0.85f)
-                            val handoffScale = 1f - (smoothDip * 0.03f)
-                            scaleX = handoffScale
-                            scaleY = handoffScale
-                        }
-                    }
-                }
+                .then(handoffFade)
         ) {
             if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
                     layoutMetrics = layoutMetrics,
                     activeSidePanel = activeSidePanel,
-                    tabletUtilityButtons = if (layoutMetrics.mode == NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN) {
-                        {
-                            TabletFullscreenUtilityButtons(
-                                castIconRes = landscapeCastIconRes,
-                                castContentDescriptionRes = landscapeCastDescRes,
-                                supportsSideDockedMode = layoutMetrics.supportsSideDockedMode,
-                                onShowCastClicked = onShowCastClicked,
-                                onToggleTabletDisplayMode = onToggleTabletDisplayMode,
-                                onCollapse = onCollapse
-                            )
-                        }
-                    } else {
-                        null
-                    },
                     albumCoverSection = movableAlbumCover,
                     songMetadataSection = landscapeSongMetadataSection,
                     playerProgressSection = playerProgressSection,
@@ -1919,7 +1938,6 @@ private fun FullPlayerLandscapeContent(
     paddingValues: PaddingValues,
     layoutMetrics: NowPlayingLayoutMetrics,
     activeSidePanel: NowPlayingSidePanel,
-    tabletUtilityButtons: (@Composable () -> Unit)? = null,
     albumCoverSection: @Composable (Modifier) -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
@@ -1936,9 +1954,15 @@ private fun FullPlayerLandscapeContent(
         layoutMetrics.supportsInlineSidePanel && activeSidePanel != NowPlayingSidePanel.NONE
     val statusBarTopPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val contentTopPad = maxOf(paddingValues.calculateTopPadding(), statusBarTopPad + 8.dp)
+    val contentBottomPad = maxOf(paddingValues.calculateBottomPadding(), navBarBottomPad + 8.dp)
+    // Mirror the top bar height at the bottom so the two columns stay centered on the screen, but only
+    // when that leaves enough height for full-size album art.
+    val centersOnScreen = layoutMetrics.mode == NowPlayingLayoutMode.TABLET_LANDSCAPE_FULLSCREEN &&
+        !isSplitPanelOpen &&
+        windowInfo.heightDp.dp - contentTopPad * 2 >= layoutMetrics.albumArtMaxSize
 
     val latestSongMetadataSection by rememberUpdatedState(songMetadataSection)
-    val latestUtilityButtons by rememberUpdatedState(tabletUtilityButtons)
     val movableAlbumCover = albumCoverSection
     val movablePlayerProgress = playerProgressSection
     val movableControls = controlsSection
@@ -1948,18 +1972,13 @@ private fun FullPlayerLandscapeContent(
             latestSongMetadataSection()
         }
     }
-    val movableUtilityButtons = remember {
-        movableContentOf {
-            latestUtilityButtons?.invoke()
-        }
-    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(
-                top = maxOf(paddingValues.calculateTopPadding(), statusBarTopPad + 8.dp),
-                bottom = maxOf(paddingValues.calculateBottomPadding(), navBarBottomPad + 8.dp)
+                top = contentTopPad,
+                bottom = if (centersOnScreen) maxOf(contentTopPad, contentBottomPad) else contentBottomPad
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -2010,16 +2029,6 @@ private fun FullPlayerLandscapeContent(
                         }
                     }
                 }
-
-                if (tabletUtilityButtons != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(end = horizontalPad, top = 4.dp)
-                    ) {
-                        movableUtilityButtons()
-                    }
-                }
             }
         } else {
             val panelEnterProgress = remember { Animatable(0f) }
@@ -2029,7 +2038,7 @@ private fun FullPlayerLandscapeContent(
                     animationSpec = motionScheme.defaultSpatialSpec()
                 )
             }
-            // Full-Screen Split-Panel Mode (Left: Top utility bar + Large 1:1 album art + Bottom-anchored controls, Right: Lyrics / Up Next)
+            // Full-Screen Split-Panel Mode (Left: Large 1:1 album art + Bottom-anchored controls, Right: Lyrics / Up Next)
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2046,17 +2055,6 @@ private fun FullPlayerLandscapeContent(
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (tabletUtilityButtons != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            movableUtilityButtons()
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -2092,87 +2090,6 @@ private fun FullPlayerLandscapeContent(
                 ) {
                     sidePanelContent(Modifier.fillMaxSize())
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TabletFullscreenUtilityButtons(
-    castIconRes: Int,
-    castContentDescriptionRes: Int,
-    supportsSideDockedMode: Boolean,
-    onShowCastClicked: () -> Unit,
-    onToggleTabletDisplayMode: () -> Unit,
-    onCollapse: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = LocalMaterialTheme.current
-    val chipColor = scheme.onPrimaryContainer.copy(alpha = 0.14f)
-    val chipContentColor = scheme.onPrimaryContainer
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(
-            onClick = onShowCastClicked,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(chipColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(castIconRes),
-                    contentDescription = stringResource(castContentDescriptionRes),
-                    tint = chipContentColor,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
-        }
-        if (supportsSideDockedMode) {
-            IconButton(
-                onClick = onToggleTabletDisplayMode,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(chipColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloseFullscreen,
-                        contentDescription = stringResource(R.string.player_mode_dock_corner),
-                        tint = chipContentColor,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
-        }
-        IconButton(
-            onClick = onCollapse,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(chipColor),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                    contentDescription = stringResource(R.string.player_cd_collapse),
-                    tint = chipContentColor,
-                    modifier = Modifier.size(21.dp)
-                )
             }
         }
     }
