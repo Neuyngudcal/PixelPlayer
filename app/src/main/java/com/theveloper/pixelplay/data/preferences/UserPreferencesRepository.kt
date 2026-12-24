@@ -449,10 +449,10 @@ class UserPreferencesRepository @Inject constructor(
 
     val fullPlayerLoadingTweaksFlow: Flow<FullPlayerLoadingTweaks> =
         pref { preferences ->
-            val delayAlbum = preferences[PreferencesKeys.FULL_PLAYER_DELAY_ALBUM] ?: true
-            val delayMetadata = preferences[PreferencesKeys.FULL_PLAYER_DELAY_METADATA] ?: true
-            val delayProgress = preferences[PreferencesKeys.FULL_PLAYER_DELAY_PROGRESS] ?: true
-            val delayControls = preferences[PreferencesKeys.FULL_PLAYER_DELAY_CONTROLS] ?: true
+            val delayAlbum = preferences[PreferencesKeys.FULL_PLAYER_DELAY_ALBUM] ?: false
+            val delayMetadata = preferences[PreferencesKeys.FULL_PLAYER_DELAY_METADATA] ?: false
+            val delayProgress = preferences[PreferencesKeys.FULL_PLAYER_DELAY_PROGRESS] ?: false
+            val delayControls = preferences[PreferencesKeys.FULL_PLAYER_DELAY_CONTROLS] ?: false
             FullPlayerLoadingTweaks(
                 delayAll = delayAlbum && delayMetadata && delayProgress && delayControls,
                 delayAlbumCarousel = delayAlbum,

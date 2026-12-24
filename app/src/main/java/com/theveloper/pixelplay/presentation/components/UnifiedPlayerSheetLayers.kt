@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -218,7 +219,14 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                                 } else {
                                     -currentHorizontalPaddingStartPxProvider().toInt()
                                 }
-                                placeable.placeRelative(xOffset, 0)
+                                // The content keeps its expanded size, so shrink it to the current sheet
+                                // width: otherwise the narrower sheet cuts off both of its sides.
+                                val widthFit = (constraints.maxWidth.toFloat() / measureWidth).coerceAtMost(1f)
+                                placeable.placeRelativeWithLayer(xOffset, 0) {
+                                    scaleX = widthFit
+                                    scaleY = widthFit
+                                    transformOrigin = TransformOrigin(0.5f, 0f)
+                                }
                             }
                         }
                         .graphicsLayer {
