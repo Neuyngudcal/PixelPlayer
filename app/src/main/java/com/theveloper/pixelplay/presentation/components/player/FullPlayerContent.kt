@@ -25,6 +25,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -90,6 +91,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -982,7 +984,7 @@ internal fun FullPlayerContent(
                         val buttonContentColor = scheme.onPrimaryContainer
                         Row(
                             modifier = Modifier
-                                .padding(end = 11.dp),
+                                .padding(end = 14.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -996,7 +998,9 @@ internal fun FullPlayerContent(
                             }
                             val motionScheme = MaterialTheme.motionScheme
                             val castCornersExpanded = 50.dp
-                            val castCornersCompact = 6.dp
+                            val castInteractionSource = remember { MutableInteractionSource() }
+                            val isCastPressed by castInteractionSource.collectMorphPressedAsState()
+                            val castCornersCompact = if (isCastPressed) ConnectedInnerCornerPressed else ConnectedInnerCorner
                             val castTopStart = castCornersExpanded
                             val castTopEnd by animateDpAsState(
                                 targetValue = if (showCastLabel) castCornersExpanded else castCornersCompact,
@@ -1021,7 +1025,10 @@ internal fun FullPlayerContent(
                                     .widthIn(min = 48.dp)
                                     .align(Alignment.CenterVertically)
                                     .clip(castShape)
-                                    .clickable { onShowCastClicked() },
+                                    .clickable(
+                                        interactionSource = castInteractionSource,
+                                        indication = LocalIndication.current
+                                    ) { onShowCastClicked() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(
@@ -1031,7 +1038,7 @@ internal fun FullPlayerContent(
                                             animationSpec = motionScheme.fastSpatialSpec()
                                         )
                                         .widthIn(
-                                            min = 46.dp,
+                                            min = 48.dp,
                                             max = if (showCastLabel) 170.dp else 52.dp
                                         )
                                         .clip(castShape)
@@ -1040,7 +1047,7 @@ internal fun FullPlayerContent(
                                 ) {
                                     Row(
                                         modifier = Modifier
-                                            .padding(start = 13.dp),
+                                            .padding(start = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Start
                                     ) {
@@ -1107,69 +1114,47 @@ internal fun FullPlayerContent(
 
                             // Queue Button (omitted in both tablet landscape modes)
                             if (!keepSideDockedHeaderChrome) {
-                                IconButton(
+                                ConnectedHeaderButton(
                                     onClick = onShowQueueClicked,
-                                    modifier = Modifier.size(48.dp)
+                                    position = if (layoutMetrics.supportsSideDockedMode) {
+                                        ConnectedHeaderPosition.MIDDLE
+                                    } else {
+                                        ConnectedHeaderPosition.TRAILING
+                                    },
+                                    containerColor = buttonContainerColor,
+                                    contentColor = buttonContentColor,
+                                    visualSize = DpSize(width = 48.dp, height = 42.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(height = 42.dp, width = 46.dp)
-                                            .clip(
-                                                RoundedCornerShape(
-                                                    topStart = 6.dp,
-                                                    topEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp,
-                                                    bottomStart = 6.dp,
-                                                    bottomEnd = if (layoutMetrics.supportsSideDockedMode) 6.dp else 50.dp
-                                                )
-                                            )
-                                            .background(buttonContainerColor),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.rounded_queue_music_24),
-                                            contentDescription = stringResource(R.string.player_cd_open_queue),
-                                            tint = buttonContentColor
-                                        )
-                                    }
+                                    Icon(
+                                        painter = painterResource(R.drawable.rounded_queue_music_24),
+                                        contentDescription = stringResource(R.string.player_cd_open_queue)
+                                    )
                                 }
                             }
 
                             if (layoutMetrics.supportsSideDockedMode) {
-                                IconButton(
+                                ConnectedHeaderButton(
                                     onClick = onToggleTabletDisplayMode,
-                                    modifier = Modifier.size(48.dp)
+                                    position = ConnectedHeaderPosition.TRAILING,
+                                    containerColor = buttonContainerColor,
+                                    contentColor = buttonContentColor,
+                                    visualSize = DpSize(width = 48.dp, height = 42.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(height = 42.dp, width = 46.dp)
-                                            .clip(
-                                                RoundedCornerShape(
-                                                    topStart = 6.dp,
-                                                    topEnd = 50.dp,
-                                                    bottomStart = 6.dp,
-                                                    bottomEnd = 50.dp
-                                                )
-                                            )
-                                            .background(buttonContainerColor),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSideDockedCard) {
-                                                Icons.Rounded.OpenInFull
+                                    Icon(
+                                        imageVector = if (isSideDockedCard) {
+                                            Icons.Rounded.OpenInFull
+                                        } else {
+                                            Icons.Rounded.CloseFullscreen
+                                        },
+                                        contentDescription = stringResource(
+                                            if (isSideDockedCard) {
+                                                R.string.player_mode_expand_fullscreen
                                             } else {
-                                                Icons.Rounded.CloseFullscreen
-                                            },
-                                            contentDescription = stringResource(
-                                                if (isSideDockedCard) {
-                                                    R.string.player_mode_expand_fullscreen
-                                                } else {
-                                                    R.string.player_mode_dock_corner
-                                                }
-                                            ),
-                                            tint = buttonContentColor,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
+                                                R.string.player_mode_dock_corner
+                                            }
+                                        ),
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                             }
                         }
@@ -2109,76 +2094,44 @@ private fun SongMetadataDisplaySection(
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    ConnectedHeaderButton(
                         onClick = onShowCastClicked,
-                        modifier = Modifier.size(48.dp)
+                        position = ConnectedHeaderPosition.LEADING,
+                        containerColor = chipColor,
+                        contentColor = chipContentColor,
+                        visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(height = 40.dp, width = 40.dp)
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = 50.dp,
-                                        topEnd = 6.dp,
-                                        bottomStart = 50.dp,
-                                        bottomEnd = 6.dp
-                                    )
-                                )
-                                .background(chipColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(castIconRes),
-                                contentDescription = stringResource(castContentDescriptionRes),
-                                tint = chipContentColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(castIconRes),
+                            contentDescription = stringResource(castContentDescriptionRes),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    IconButton(
+                    ConnectedHeaderButton(
                         onClick = onClickLyrics,
-                        modifier = Modifier.size(48.dp)
+                        position = ConnectedHeaderPosition.MIDDLE,
+                        containerColor = chipColor,
+                        contentColor = chipContentColor,
+                        visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(height = 40.dp, width = 42.dp)
-                                .clip(ShapeCache.smooth6)
-                                .background(chipColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_lyrics_24),
-                                contentDescription = stringResource(R.string.common_lyrics),
-                                tint = chipContentColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_lyrics_24),
+                            contentDescription = stringResource(R.string.common_lyrics),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    IconButton(
+                    ConnectedHeaderButton(
                         onClick = onClickQueue,
-                        modifier = Modifier.size(48.dp)
+                        position = ConnectedHeaderPosition.TRAILING,
+                        containerColor = chipColor,
+                        contentColor = chipContentColor,
+                        visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(height = 40.dp, width = 42.dp)
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = 6.dp,
-                                        topEnd = 50.dp,
-                                        bottomStart = 6.dp,
-                                        bottomEnd = 50.dp
-                                    )
-                                )
-                                .background(chipColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_queue_music_24),
-                                contentDescription = stringResource(R.string.player_cd_open_queue),
-                                tint = chipContentColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_queue_music_24),
+                            contentDescription = stringResource(R.string.player_cd_open_queue),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                     IconButton(
                         onClick = onCollapse,
