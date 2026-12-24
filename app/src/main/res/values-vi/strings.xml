@@ -2,9 +2,6 @@
 <resources>
     <string name="app_name">PixelPlayer</string>
     <string name="app_tagline">Trình phát nhạc</string>
-    <string name="app_name_change_title">Thay đổi tên ứng dụng</string>
-    <string name="app_name_change_message">Chúng tôi đã đổi tên ứng dụng từ PixelPlay sang PixelPlayer do vấn đề nhãn hiệu. Tiếp tục tận hưởng âm nhạc nhé!</string>
-    <string name="app_name_change_do_not_show_again">Không hiển thị lại</string>
 
     <!-- Navigation Bar Labels -->
     <string name="nav_bar_home">Trang chủ</string>
@@ -29,14 +26,6 @@
     <string name="tile_last_playlist_unavailable">Không có danh sách phát để mở</string>
 
     <!-- Playstore Announcement -->
-    <string name="playstore_dialog_action_open">Mở Play Store</string>
-    <string name="playstore_dialog_action_continue_beta">Tiếp tục bản beta</string>
-    <string name="playstore_dialog_link_pending">Liên kết Play Store sẽ được bật từ cấu hình GitHub.</string>
-    <string name="playstore_dialog_title">PixelPlayer đã có mặt trên Google Play</string>
-    <string name="playstore_dialog_body">Sử dụng kênh ổn định trên Google Play để nhận các bản cập nhật chính thức trong khi bản beta vẫn được duy trì.</string>
-    <string name="playstore_dialog_app_name">PixelPlayer</string>
-    <string name="playstore_dialog_release_announcement">Thông báo phát hành</string>
-    <string name="playstore_dialog_coming_soon">Sắp ra mắt</string>
 
     <!-- Brick breaker -->
     <string name="easter_egg_thank_you">Cảm ơn bạn đã sử dụng PixelPlayer!</string>

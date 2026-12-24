@@ -6,14 +6,8 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -33,16 +27,13 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -51,11 +42,8 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,15 +56,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -94,11 +79,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp as lerpDp
-import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
@@ -116,7 +98,6 @@ import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import kotlin.math.roundToInt
 
 private data class Contributor(
@@ -133,52 +114,14 @@ private data class Contributor(
 )
 
 private val CoreMaintainer = Contributor(
-    id = "theovilardo",
-    displayName = "Theo Vilardo",
-    roleRes = R.string.about_role_creator_maintainer,
-    detailRes = R.string.about_detail_creator_maintainer,
-    avatarUrl = "https://avatars.githubusercontent.com/u/26845343?v=4",
+    id = "neuyngudcal",
+    displayName = "Neuyngudcal",
+    roleRes = R.string.about_maintainer_title,
+    detailRes = R.string.about_detail_maintainer,
+    avatarUrl = null,
     iconRes = R.drawable.round_developer_board_24,
-    githubUrl = "https://github.com/theovilardo",
+    githubUrl = "https://github.com/Neuyngudcal",
 )
-
-private val PinnedCommunityMembers = listOf(
-    Contributor(
-        id = "lostf1sh",
-        displayName = "@lostf1sh",
-        roleRes = R.string.about_role_top_contributor,
-        detailRes = R.string.about_detail_top_contributor,
-        badgeRes = R.string.about_badge_top_impact,
-        iconRes = R.drawable.rounded_celebration_24,
-        githubUrl = "https://github.com/lostf1sh",
-    ),
-    Contributor(
-        id = "cromaguy",
-        displayName = "@cromaguy",
-        roleRes = R.string.about_role_rhythm_developer,
-        detailRes = R.string.about_detail_rhythm_developer,
-        badgeRes = R.string.about_badge_community_ally,
-        iconRes = R.drawable.round_developer_board_24,
-        githubUrl = "https://github.com/cromaguy",
-    ),
-    Contributor(
-        id = "colbycabrera",
-        displayName = "@ColbyCabrera",
-        roleRes = R.string.about_role_early_contributor,
-        detailRes = R.string.about_detail_early_contributor,
-        badgeRes = R.string.about_badge_early_support,
-        iconRes = R.drawable.round_newspaper_24,
-        githubUrl = "https://github.com/ColbyCabrera",
-    ),
-)
-
-private val PinnedAliases = mapOf(
-    "cromaguy" to setOf("chroma"),
-)
-
-private fun normalizeHandle(handle: String): String {
-    return handle.trim().removePrefix("@").lowercase()
-}
 
 // AboutTopBar removed, replaced by CollapsibleCommonTopBar
 
@@ -199,8 +142,6 @@ fun AboutScreen(
     } catch (_: Exception) {
         context.getString(R.string.common_not_available)
     }
-
-    val spotlightContributors = PinnedCommunityMembers
 
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -327,30 +268,6 @@ fun AboutScreen(
                         .padding(horizontal = 16.dp),
                     showContributionCount = false,
                     onCardClick = CoreMaintainer.githubUrl?.let { url -> { openUrl(context, url) } },
-                )
-            }
-
-            item(key = "spotlight_title") {
-                AboutSectionHeader(
-                    title = stringResource(R.string.about_spotlight_title),
-                    subtitle = stringResource(R.string.about_spotlight_subtitle),
-                    modifier = Modifier.padding(top = 24.dp),
-                )
-            }
-
-            itemsIndexed(
-                items = spotlightContributors,
-                key = { _, contributor -> "spotlight_${contributor.id}" },
-            ) { index, contributor ->
-                ContributorCard(
-                    contributor = contributor,
-                    shape = expressiveListShape(index = index, count = spotlightContributors.size),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = if (index == 0) 0.dp else 3.dp),
-                    showContributionCount = true,
-                    onCardClick = contributor.githubUrl?.let { url -> { openUrl(context, url) } },
                 )
             }
 
@@ -533,27 +450,14 @@ private fun AboutHeroCard(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Row(
+                SocialChip(
+                    label = stringResource(R.string.about_github_label),
+                    subtitle = stringResource(R.string.about_github_subtitle),
+                    iconRes = R.drawable.github,
+                    contentDescription = stringResource(R.string.about_cd_open_github_repo),
+                    onClick = { openUrl(context, "https://github.com/Neuyngudcal/PixelPlayer") },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SocialChip(
-                        label = stringResource(R.string.about_github_label),
-                        subtitle = stringResource(R.string.about_github_subtitle),
-                        iconRes = R.drawable.github,
-                        contentDescription = stringResource(R.string.about_cd_open_github_repo),
-                        onClick = { openUrl(context, "https://github.com/theovilardo/PixelPlayer") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    SocialChip(
-                        label = stringResource(R.string.about_telegram_label),
-                        subtitle = stringResource(R.string.about_telegram_subtitle),
-                        iconRes = R.drawable.telegram,
-                        contentDescription = stringResource(R.string.about_cd_join_telegram),
-                        onClick = { openUrl(context, "https://t.me/thevelopersupport") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                )
             }
         }
     }
