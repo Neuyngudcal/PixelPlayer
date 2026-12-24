@@ -11,6 +11,7 @@ import com.theveloper.pixelplay.data.preferences.PlaylistPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.MusicNotificationProvider
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.shared.WearDataPaths
 import com.theveloper.pixelplay.shared.WearFavoriteSyncRequest
 import com.theveloper.pixelplay.shared.WearFavoriteSyncResponse
@@ -80,12 +81,17 @@ class WearCommandReceiverTest {
         musicRepository: MusicRepository = mockk(relaxed = true),
         transferStateStore: PhoneWatchTransferStateStore = PhoneWatchTransferStateStore(),
         audioManager: AudioManager = mockk(relaxed = true),
+        queueSourceNameHolder: QueueSourceNameHolder = QueueSourceNameHolder(),
     ): WearCommandReceiver {
         return WearCommandReceiver().apply {
             this.musicRepository = musicRepository
             this.playlistPreferencesRepository = mockk<PlaylistPreferencesRepository>(relaxed = true)
             this.dualPlayerEngine = mockk<DualPlayerEngine>(relaxed = true) {
                 coEvery { resolveMediaItem(any()) } answers { firstArg() }
+            }
+            this.queueSourceNameHolder = queueSourceNameHolder
+            this.queueSourceNameResolver = mockk {
+                coEvery { resolve("album", "7") } returns "5SOS5"
             }
             this.directTransferCoordinator = mockk(relaxed = true)
             this.transferCancellationStore = PhoneWatchTransferCancellationStore()
@@ -298,6 +304,41 @@ class WearCommandReceiverTest {
             "play-req-2" to false,
             "fav-req-1" to true,
         )
+    }
+
+    @Test
+    fun onMessageReceived_namesQueuesStartedFromTheWatch() = runTest {
+        mockkObject(MediaItemBuilder)
+        every { MediaItemBuilder.build(any()) } returns mockk<MediaItem>(relaxed = true)
+        val song = testSong(id = "song-99")
+        val holder = QueueSourceNameHolder().apply { onQueueNamed("Liked Songs") }
+        val receiver = createReceiver(
+            dispatcher = StandardTestDispatcher(testScheduler),
+            musicRepository = mockk(relaxed = true) {
+                every { getSongsForAlbum(7L) } returns flowOf(listOf(song))
+                every { getSongsByIds(listOf("song-99")) } returns flowOf(listOf(song))
+            },
+            queueSourceNameHolder = holder,
+        )
+        fun send(command: WearPlaybackCommand) {
+            receiver.onMessageReceived(
+                messageEvent(WearDataPaths.PLAYBACK_COMMAND, json.encodeToString(command).toByteArray())
+            )
+            advanceUntilIdle()
+        }
+
+        send(
+            WearPlaybackCommand(
+                action = WearPlaybackCommand.PLAY_FROM_CONTEXT,
+                songId = "song-99",
+                contextType = "album",
+                contextId = "7",
+            )
+        )
+        assertThat(holder.current).isEqualTo("5SOS5")
+
+        send(WearPlaybackCommand(action = WearPlaybackCommand.PLAY_ITEM, songId = "song-99"))
+        assertThat(holder.current).isEqualTo("Library")
     }
 
     @Test

@@ -102,7 +102,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -994,7 +993,7 @@ class PlayerViewModel @Inject constructor(
      * Bundles the ViewModel collaborators that [QueueStateHolder]'s album/artist play entry
      * points need to dispatch sequential playback and reveal the player sheet.
      */
-    /** Keeps the queue name saved with the queue, and shows the saved name after a cold start. */
+    /** Reports queues named by the UI, and shows names set by the saved queue, Android Auto or the watch. */
     private fun syncQueueSourceName() {
         viewModelScope.launch {
             _playerUiState
@@ -1004,8 +1003,8 @@ class PlayerViewModel @Inject constructor(
                 .collect { queueSourceNameHolder.onQueueNamed(it) }
         }
         viewModelScope.launch {
-            queueSourceNameHolder.restoredName.filterNotNull().collect { name ->
-                // Skip a restored name that a newer queue has replaced in the meantime.
+            queueSourceNameHolder.namesSetOutsideUi.collect { name ->
+                // Skip a name that a newer queue has replaced in the meantime.
                 if (queueSourceNameHolder.current == name) {
                     _playerUiState.update { it.copy(currentQueueSourceName = name) }
                 }

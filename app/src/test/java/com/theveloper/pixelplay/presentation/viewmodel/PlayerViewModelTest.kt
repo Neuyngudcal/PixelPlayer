@@ -334,6 +334,19 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `queues started outside the UI rename the queue in the player UI`() {
+        testDispatcher.scheduler.runCurrent()
+
+        queueSourceNameHolder.onQueueStartedOutsideUi("5SOS5")
+        testDispatcher.scheduler.runCurrent()
+        assertEquals("5SOS5", playerViewModel.playerUiState.value.currentQueueSourceName)
+
+        queueSourceNameHolder.onQueueStartedOutsideUi("Library")
+        testDispatcher.scheduler.runCurrent()
+        assertEquals("Library", playerViewModel.playerUiState.value.currentQueueSourceName)
+    }
+
+    @Test
     fun `default queue name is not reported as a started queue`() {
         testDispatcher.scheduler.runCurrent()
 

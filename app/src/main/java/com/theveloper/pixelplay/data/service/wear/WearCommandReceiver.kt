@@ -24,6 +24,8 @@ import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.MusicService
 import com.theveloper.pixelplay.data.service.MusicNotificationProvider
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameResolver
 import com.theveloper.pixelplay.shared.WearBrowseRequest
 import com.theveloper.pixelplay.shared.WearBrowseResponse
 import com.theveloper.pixelplay.shared.WearDataPaths
@@ -76,6 +78,8 @@ class WearCommandReceiver : WearableListenerService() {
     @Inject lateinit var musicRepository: MusicRepository
     @Inject lateinit var playlistPreferencesRepository: PlaylistPreferencesRepository
     @Inject lateinit var dualPlayerEngine: DualPlayerEngine
+    @Inject lateinit var queueSourceNameHolder: QueueSourceNameHolder
+    @Inject lateinit var queueSourceNameResolver: QueueSourceNameResolver
     @Inject lateinit var directTransferCoordinator: PhoneDirectWatchTransferCoordinator
     @Inject lateinit var transferCancellationStore: PhoneWatchTransferCancellationStore
     @Inject lateinit var transferStateStore: PhoneWatchTransferStateStore
@@ -297,6 +301,7 @@ class WearCommandReceiver : WearableListenerService() {
                         )
                     }
                 ) { controller ->
+                    queueSourceNameHolder.onQueueStartedOutsideUi(QueueSourceNameResolver.LIBRARY_QUEUE_NAME)
                     controller.setMediaItem(resolvedItem)
                     controller.prepare()
                     controller.play()
@@ -344,6 +349,7 @@ class WearCommandReceiver : WearableListenerService() {
                 val resolvedItem = dualPlayerEngine.resolveMediaItem(MediaItemBuilder.build(song))
                 getOrBuildMediaController { controller ->
                     if (controller.mediaItemCount == 0) {
+                        queueSourceNameHolder.onQueueStartedOutsideUi(QueueSourceNameResolver.LIBRARY_QUEUE_NAME)
                         controller.setMediaItem(resolvedItem)
                         controller.prepare()
                         controller.play()
@@ -518,8 +524,10 @@ class WearCommandReceiver : WearableListenerService() {
                 val mediaItems = songs.map { MediaItemBuilder.build(it) }.toMutableList()
                 val startIndex = songs.indexOfFirst { it.id == songId }.coerceAtLeast(0)
                 mediaItems[startIndex] = dualPlayerEngine.resolveMediaItem(mediaItems[startIndex])
+                val queueName = queueSourceNameResolver.resolve(contextType, command.contextId)
 
                 getOrBuildMediaController { controller ->
+                    queueSourceNameHolder.onQueueStartedOutsideUi(queueName)
                     controller.setMediaItems(mediaItems, startIndex, 0L)
                     controller.prepare()
                     controller.play()

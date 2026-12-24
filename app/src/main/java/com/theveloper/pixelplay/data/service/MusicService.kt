@@ -55,6 +55,7 @@ import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
 import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameResolver
 import com.theveloper.pixelplay.data.service.player.TransitionController
 import com.theveloper.pixelplay.ui.glancewidget.PlayerActions
 import com.theveloper.pixelplay.utils.AlbumArtUtils
@@ -212,6 +213,8 @@ class MusicService : MediaLibraryService() {
     lateinit var engine: DualPlayerEngine
     @Inject
     lateinit var queueSourceNameHolder: QueueSourceNameHolder
+    @Inject
+    lateinit var queueSourceNameResolver: QueueSourceNameResolver
     @Inject
     lateinit var controller: TransitionController
     @Inject
@@ -931,6 +934,10 @@ class MusicService : MediaLibraryService() {
                         if (mediaItems.size == 1 && !controller.packageName.startsWith(APP_PACKAGE_PREFIX)) {
                             resolveContextQueueForRequestedItem(mediaItems.first(), controller)?.let { queue ->
                                 grantArtworkUriPermissions(controller.packageName, queue.mediaItems)
+                                // Adding to a queue that is already playing keeps that queue's name.
+                                if (mediaSession.player.mediaItemCount == 0) {
+                                    queueSourceNameHolder.onQueueStartedOutsideUi(queue.queueName)
+                                }
                                 return@future queue.mediaItems
                             }
                         }
@@ -959,10 +966,16 @@ class MusicService : MediaLibraryService() {
                         val requestedIndex = startIndex.coerceIn(0, (mediaItems.size - 1).coerceAtLeast(0))
                         val requestedItem = mediaItems.getOrNull(requestedIndex)
 
-                        val contextQueue = if (requestedItem != null && !controller.packageName.startsWith(APP_PACKAGE_PREFIX)) {
+                        val isExternalController = !controller.packageName.startsWith(APP_PACKAGE_PREFIX)
+                        val contextQueue = if (requestedItem != null && isExternalController) {
                             resolveContextQueueForRequestedItem(requestedItem, controller)
                         } else {
                             null
+                        }
+                        if (isExternalController && requestedItem != null) {
+                            queueSourceNameHolder.onQueueStartedOutsideUi(
+                                contextQueue?.queueName ?: QueueSourceNameResolver.LIBRARY_QUEUE_NAME
+                            )
                         }
                         if (contextQueue != null) {
                             grantArtworkUriPermissions(controller.packageName, contextQueue.mediaItems)
@@ -2900,7 +2913,8 @@ class MusicService : MediaLibraryService() {
 
     private data class ContextQueueResolution(
         val mediaItems: MutableList<MediaItem>,
-        val startIndex: Int
+        val startIndex: Int,
+        val queueName: String
     )
 
     private fun controllerKey(controller: MediaSession.ControllerInfo): String {
@@ -2963,7 +2977,8 @@ class MusicService : MediaLibraryService() {
 
         return ContextQueueResolution(
             mediaItems = queueMediaItems,
-            startIndex = startIndex
+            startIndex = startIndex,
+            queueName = queueSourceNameResolver.resolve(contextType, contextId)
         )
     }
 

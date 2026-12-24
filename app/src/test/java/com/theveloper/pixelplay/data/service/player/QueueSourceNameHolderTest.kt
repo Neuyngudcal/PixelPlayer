@@ -1,7 +1,12 @@
 package com.theveloper.pixelplay.data.service.player
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class QueueSourceNameHolderTest {
@@ -13,7 +18,7 @@ class QueueSourceNameHolderTest {
         holder.restore("Liked Songs")
 
         assertEquals("Liked Songs", holder.current)
-        assertEquals("Liked Songs", holder.restoredName.value)
+        assertEquals(listOf("Liked Songs"), holder.namesSetOutsideUi.replayCache)
     }
 
     @Test
@@ -23,7 +28,7 @@ class QueueSourceNameHolderTest {
         holder.restore("Liked Songs")
 
         assertEquals("New Album", holder.current)
-        assertNull(holder.restoredName.value)
+        assertTrue(holder.namesSetOutsideUi.replayCache.isEmpty())
     }
 
     @Test
@@ -32,7 +37,23 @@ class QueueSourceNameHolderTest {
         holder.restore("")
 
         assertNull(holder.current)
-        assertNull(holder.restoredName.value)
+        assertTrue(holder.namesSetOutsideUi.replayCache.isEmpty())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `the same queue started twice outside the UI is announced both times`() = runTest {
+        val announced = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            holder.namesSetOutsideUi.collect { announced += it }
+        }
+
+        holder.onQueueStartedOutsideUi("5SOS5")
+        holder.onQueueNamed("Liked Songs")
+        holder.onQueueStartedOutsideUi("5SOS5")
+
+        assertEquals(listOf("5SOS5", "5SOS5"), announced)
+        assertEquals("5SOS5", holder.current)
     }
 
     @Test

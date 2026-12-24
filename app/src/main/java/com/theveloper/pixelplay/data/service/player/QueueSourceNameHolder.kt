@@ -2,15 +2,16 @@ package com.theveloper.pixelplay.data.service.player
 
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Name of the source the current queue was started from (album, playlist, "Liked Songs", ...).
  *
- * The UI knows this name, but the queue itself is saved and restored by the playback service. This
- * holder lets the service store the name with the queue and hand it back after a cold start.
+ * The queue can be named by the UI, by the saved queue after a cold start, or by a controller outside
+ * the UI (Android Auto, the watch). This holder keeps all of them in step.
  */
 @Singleton
 class QueueSourceNameHolder @Inject constructor() {
@@ -20,19 +21,28 @@ class QueueSourceNameHolder @Inject constructor() {
     var current: String? = null
         private set
 
-    private val _restoredName = MutableStateFlow<String?>(null)
+    // Not a StateFlow: starting the same album twice from the car must reach the UI both times.
+    private val _namesSetOutsideUi = MutableSharedFlow<String>(
+        replay = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
-    /** Name read back from the saved queue. Only the service's restore changes it. */
-    val restoredName: StateFlow<String?> = _restoredName.asStateFlow()
+    /** Names the UI has to take over because it did not start the queue itself. */
+    val namesSetOutsideUi: SharedFlow<String> = _namesSetOutsideUi.asSharedFlow()
 
     fun onQueueNamed(name: String) {
         current = name.takeIf { it.isNotBlank() }
     }
 
+    /** Call when Android Auto, the watch or another controller replaces the queue. */
+    fun onQueueStartedOutsideUi(name: String) {
+        current = name
+        _namesSetOutsideUi.tryEmit(name)
+    }
+
     /** Ignored if a new queue was already started, because that queue replaces the saved one. */
     fun restore(name: String?) {
         if (current != null || name.isNullOrBlank()) return
-        current = name
-        _restoredName.value = name
+        onQueueStartedOutsideUi(name)
     }
 }
