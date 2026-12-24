@@ -72,6 +72,8 @@
     <string name="library_cd_locate_current_song">Mevcut şarkıyı bul</string>
     <string name="library_storage_filter_all_songs">Tüm şarkılar</string>
     <string name="queue_source_all_songs_shuffled">Tüm şarkılar (karışık)</string>
+    <string name="queue_source_liked_songs">Beğenilenler</string>
+    <string name="queue_source_liked_songs_shuffled">Beğenilenler (karışık)</string>
     <string name="library_storage_filter_online">BULUT</string>
     <string name="library_storage_filter_offline">YEREL</string>
     <string name="library_cd_sort_options">Sıralama seçenekleri</string>

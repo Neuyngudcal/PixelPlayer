@@ -3,11 +3,14 @@ package com.theveloper.pixelplay.data.preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.theveloper.pixelplay.data.model.PlaybackQueueItemSnapshot
+import com.theveloper.pixelplay.data.model.PlaybackQueueSnapshot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -40,6 +43,41 @@ class UserPreferencesRepositoryTest {
         } finally {
             tempDir.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    fun `playback queue snapshot keeps the queue name`() = runTest {
+        val tempDir = Files.createTempDirectory("user-preferences-repository-test")
+        try {
+            val repository = UserPreferencesRepository(
+                dataStore = PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
+                ),
+                json = Json
+            )
+
+            repository.setPlaybackQueueSnapshot(
+                PlaybackQueueSnapshot(
+                    items = listOf(PlaybackQueueItemSnapshot(mediaId = "1", uri = "content://song/1")),
+                    queueName = "Liked Songs"
+                )
+            )
+
+            assertEquals("Liked Songs", repository.getPlaybackQueueSnapshotOnce()?.queueName)
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `playback queue snapshot saved by an older version still loads`() {
+        val snapshot = Json.decodeFromString<PlaybackQueueSnapshot>(
+            """{"items":[{"mediaId":"1","uri":"content://song/1"}],"currentIndex":0}"""
+        )
+
+        assertEquals(1, snapshot.items.size)
+        assertNull(snapshot.queueName)
     }
 
     @Test

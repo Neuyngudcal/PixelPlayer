@@ -54,6 +54,7 @@ import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.service.player.TransitionController
 import com.theveloper.pixelplay.ui.glancewidget.PlayerActions
 import com.theveloper.pixelplay.utils.AlbumArtUtils
@@ -209,6 +210,8 @@ class MusicService : MediaLibraryService() {
 
     @Inject
     lateinit var engine: DualPlayerEngine
+    @Inject
+    lateinit var queueSourceNameHolder: QueueSourceNameHolder
     @Inject
     lateinit var controller: TransitionController
     @Inject
@@ -1835,6 +1838,7 @@ class MusicService : MediaLibraryService() {
             playWhenReady = playWhenReadyOverride ?: player.playWhenReady,
             repeatMode = safeRepeatMode,
             shuffleEnabled = isManualShuffleEnabled,
+            queueName = queueSourceNameHolder.current,
         )
     }
 
@@ -1914,6 +1918,7 @@ class MusicService : MediaLibraryService() {
 
             isRestoringPlaybackSnapshot = true
             try {
+                queueSourceNameHolder.restore(snapshot.queueName)
                 player.setMediaItems(
                     preparedItems,
                     resolvedIndex,

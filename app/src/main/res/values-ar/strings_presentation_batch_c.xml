@@ -18,6 +18,8 @@
     <string name="cd_locate_current_song">تحديد موقع الأغنية الحالية</string>
     <string name="library_storage_filter_all_songs">جميع الأغاني</string>
     <string name="queue_source_all_songs_shuffled">جميع الأغاني (تشغيل عشوائي)</string>
+    <string name="queue_source_liked_songs">الأغاني المفضلة</string>
+    <string name="queue_source_liked_songs_shuffled">الأغاني المفضلة (تشغيل عشوائي)</string>
     <string name="library_storage_filter_online">سحابي</string>
     <string name="library_storage_filter_offline">محلي</string>
     <string name="cd_sort_options">خيارات الفرز</string>

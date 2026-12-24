@@ -48,6 +48,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import com.theveloper.pixelplay.MainCoroutineExtension
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.worker.SyncManager
 import com.theveloper.pixelplay.utils.AppShortcutManager
 import com.theveloper.pixelplay.utils.MediaItemBuilder
@@ -71,6 +72,7 @@ class PlayerViewModelTest {
     // New Mocks
     private val mockSyncManager: SyncManager = mockk(relaxed = true)
     private val mockDualPlayerEngine: DualPlayerEngine = mockk(relaxed = true)
+    private val queueSourceNameHolder = QueueSourceNameHolder()
     private val mockAppShortcutManager: AppShortcutManager = mockk(relaxed = true)
     private val mockListeningStatsTracker: ListeningStatsTracker = mockk(relaxed = true)
     private val mockDailyMixStateHolder: DailyMixStateHolder = mockk(relaxed = true)
@@ -284,6 +286,7 @@ class PlayerViewModelTest {
             mockThemePreferencesRepository,
             mockSyncManager,
             mockDualPlayerEngine,
+            queueSourceNameHolder,
             mockListeningStatsTracker,
             mockDailyMixStateHolder,
             mockLyricsStateHolder,
@@ -317,6 +320,24 @@ class PlayerViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun `queue name restored by the service reaches the player UI`() {
+        testDispatcher.scheduler.runCurrent()
+
+        queueSourceNameHolder.restore("Liked Songs")
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals("Liked Songs", playerViewModel.playerUiState.value.currentQueueSourceName)
+        assertEquals("Liked Songs", queueSourceNameHolder.current)
+    }
+
+    @Test
+    fun `default queue name is not reported as a started queue`() {
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(null, queueSourceNameHolder.current)
     }
 
     @Nested

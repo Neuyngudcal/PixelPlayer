@@ -72,6 +72,8 @@
     <string name="library_cd_locate_current_song">Aktuellen Song anzeigen</string>
     <string name="library_storage_filter_all_songs">Alle Songs</string>
     <string name="queue_source_all_songs_shuffled">Alle Songs (gemischt)</string>
+    <string name="queue_source_liked_songs">Lieblingssongs</string>
+    <string name="queue_source_liked_songs_shuffled">Lieblingssongs (gemischt)</string>
     <string name="library_storage_filter_online">CLOUD</string>
     <string name="library_storage_filter_offline">LOCAL</string>
     <string name="library_cd_sort_options">Sortieroptionen</string>

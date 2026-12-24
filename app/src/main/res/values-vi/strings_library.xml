@@ -73,6 +73,8 @@
     <string name="library_cd_locate_current_song">Tìm bài hát đang phát</string>
     <string name="library_storage_filter_all_songs">Tất cả bài hát</string>
     <string name="queue_source_all_songs_shuffled">Tất cả bài hát (trộn bài)</string>
+    <string name="queue_source_liked_songs">Bài hát yêu thích</string>
+    <string name="queue_source_liked_songs_shuffled">Bài hát yêu thích (trộn bài)</string>
     <string name="library_storage_filter_online">ĐÁM MÂY</string>
     <string name="library_storage_filter_offline">CỤC BỘ</string>
     <string name="library_cd_sort_options">Tùy chọn sắp xếp</string>

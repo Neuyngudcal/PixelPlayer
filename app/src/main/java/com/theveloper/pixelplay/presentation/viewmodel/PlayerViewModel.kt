@@ -70,6 +70,7 @@ import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
 import com.theveloper.pixelplay.data.service.player.CastPlayer
 import com.theveloper.pixelplay.data.service.http.MediaFileHttpServerService
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.worker.SyncManager
 import com.theveloper.pixelplay.utils.ValidatedLyricsImport
 import com.theveloper.pixelplay.utils.LocalArtworkUri
@@ -99,7 +100,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -195,6 +198,7 @@ class PlayerViewModel @Inject constructor(
     val syncManager: SyncManager, // Inyectar SyncManager
 
     private val dualPlayerEngine: DualPlayerEngine,
+    private val queueSourceNameHolder: QueueSourceNameHolder,
     private val listeningStatsTracker: ListeningStatsTracker,
     private val dailyMixStateHolder: DailyMixStateHolder,
     private val lyricsStateHolder: LyricsStateHolder,
@@ -223,7 +227,12 @@ class PlayerViewModel @Inject constructor(
     private val mediaControllerFactory: com.theveloper.pixelplay.data.media.MediaControllerFactory
 ) : ViewModel() {
 
-    private val _playerUiState = MutableStateFlow(PlayerUiState())
+    private val _playerUiState = MutableStateFlow(
+        // The service can outlive this ViewModel, so the queue may already have a name.
+        PlayerUiState().let { initial ->
+            queueSourceNameHolder.current?.let { initial.copy(currentQueueSourceName = it) } ?: initial
+        }
+    )
     val playerUiState: StateFlow<PlayerUiState> = _playerUiState.asStateFlow()
 
     // Dedicated queue flow so the player sheet's MiniPlayer branch does not
@@ -765,6 +774,7 @@ class PlayerViewModel @Inject constructor(
         themeStateHolder.initialize(viewModelScope)
         playbackDispatchStateHolder.initialize(playbackDispatchCallbacks())
         mediaControllerSyncStateHolder.initialize(controllerSyncCallbacks())
+        syncQueueSourceName()
 
         // On cold start, the MediaController connects asynchronously, leaving stablePlayerState.currentSong
         // null until that happens. Pre-load the palette from the persisted snapshot so the mini player
@@ -984,6 +994,25 @@ class PlayerViewModel @Inject constructor(
      * Bundles the ViewModel collaborators that [QueueStateHolder]'s album/artist play entry
      * points need to dispatch sequential playback and reveal the player sheet.
      */
+    /** Keeps the queue name saved with the queue, and shows the saved name after a cold start. */
+    private fun syncQueueSourceName() {
+        viewModelScope.launch {
+            _playerUiState
+                .map { it.currentQueueSourceName }
+                .distinctUntilChanged()
+                .drop(1) // The initial value is a default, not a queue the user started.
+                .collect { queueSourceNameHolder.onQueueNamed(it) }
+        }
+        viewModelScope.launch {
+            queueSourceNameHolder.restoredName.filterNotNull().collect { name ->
+                // Skip a restored name that a newer queue has replaced in the meantime.
+                if (queueSourceNameHolder.current == name) {
+                    _playerUiState.update { it.copy(currentQueueSourceName = name) }
+                }
+            }
+        }
+    }
+
     private fun playbackSourceCallbacks() = PlaybackSourceCallbacks(
         scope = viewModelScope,
         playSongs = { songs, startSong, queueName, playlistId ->

@@ -73,6 +73,8 @@
     <string name="library_cd_locate_current_song">Locate current song</string>
     <string name="library_storage_filter_all_songs">All songs</string>
     <string name="queue_source_all_songs_shuffled">All songs (shuffled)</string>
+    <string name="queue_source_liked_songs">Liked songs</string>
+    <string name="queue_source_liked_songs_shuffled">Liked songs (shuffled)</string>
     <string name="library_storage_filter_online">CLOUD</string>
     <string name="library_storage_filter_offline">LOCAL</string>
     <string name="library_cd_sort_options">Sort options</string>

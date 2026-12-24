@@ -72,6 +72,8 @@
     <string name="library_cd_locate_current_song">Localiser le titre en cours</string>
     <string name="library_storage_filter_all_songs">Tous les titres</string>
     <string name="queue_source_all_songs_shuffled">Tous les titres (aléatoire)</string>
+    <string name="queue_source_liked_songs">Favoris</string>
+    <string name="queue_source_liked_songs_shuffled">Favoris (aléatoire)</string>
     <string name="library_storage_filter_online">En ligne</string>
     <string name="library_storage_filter_offline">Hors ligne</string>
     <string name="library_cd_sort_options">Options de tri</string>
