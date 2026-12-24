@@ -473,7 +473,11 @@ fun UnifiedPlayerSheetV2(
         scope = scope,
         queueSheetController = queueSheetController,
         animationDurationMs = ANIMATION_DURATION_MS,
-        onCollapsePlayerSheet = { playerViewModel.collapsePlayerSheet() }
+        onCollapsePlayerSheet = {
+            // In side-docked mode the save-queue sheet is drawn inside the player card:
+            // collapsing the card would remove the sheet's host.
+            if (!sheetBoundsSpec.supportsSideDockedMode) playerViewModel.collapsePlayerSheet()
+        }
     )
     val pendingSaveQueueOverlay = sheetModalOverlayController.pendingSaveQueueOverlay
     val selectedSongForInfo = sheetModalOverlayController.selectedSongForInfo

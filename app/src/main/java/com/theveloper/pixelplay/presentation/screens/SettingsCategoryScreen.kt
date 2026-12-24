@@ -270,9 +270,13 @@ fun SettingsCategoryScreen(
     }
 
     val importFilePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
+            // Keep read access, otherwise the "recent backups" entry stops working after a restart.
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
             importFileUri = uri
             settingsViewModel.inspectBackupFile(uri)
         }
@@ -2002,7 +2006,7 @@ fun SettingsCategoryScreen(
                     importFileUri = null
                     settingsViewModel.clearRestorePlan()
                 },
-                onBrowseFile = { importFilePicker.launch("*/*") },
+                onBrowseFile = { importFilePicker.launch(arrayOf("*/*")) },
                 onHistoryItemSelected = { entry ->
                     val uri = entry.uri.toUri()
                     importFileUri = uri

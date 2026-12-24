@@ -3,6 +3,7 @@ package com.theveloper.pixelplay.utils
 import java.io.StringReader
 import java.util.Base64
 import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilder
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.roundToInt
 import org.w3c.dom.Element
@@ -12,6 +13,7 @@ import org.xml.sax.InputSource
 
 internal object TtmlLyricsParser {
     private const val MAX_TTML_PARAGRAPHS = 5_000
+    private const val DOCTYPE_MARKER = "<!DOCTYPE"
 
     private data class SpanPiece(
         val text: String,
@@ -27,20 +29,13 @@ internal object TtmlLyricsParser {
                 return null
             }
 
-            val builder = DocumentBuilderFactory.newInstance().apply {
-                isNamespaceAware = true
-                isXIncludeAware = false
-                setExpandEntityReferences(false)
-                setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
-                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-                setFeature("http://xml.org/sax/features/external-general-entities", false)
-                setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-                setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-                runCatching { setAttribute("http://javax.xml.XMLConstants/property/accessExternalDTD", "") }
-                runCatching { setAttribute("http://javax.xml.XMLConstants/property/accessExternalSchema", "") }
-            }.newDocumentBuilder().apply {
-                setEntityResolver(EntityResolver { _, _ -> InputSource(StringReader("")) })
+            // Android's XML parser has no "disallow-doctype-decl" feature, so reject DTDs here:
+            // lyrics never need one, and it is the only way to declare entities.
+            if (normalizedTtml.contains(DOCTYPE_MARKER, ignoreCase = true)) {
+                return null
             }
+
+            val builder = newHardenedDocumentBuilder(DocumentBuilderFactory.newInstance())
 
             val document = builder.parse(InputSource(StringReader(normalizedTtml)))
             val paragraphNodes = document.getElementsByTagNameNS("*", "p")
@@ -164,6 +159,34 @@ internal object TtmlLyricsParser {
                 headers.joinToString("\n") + "\n" + bodyText
             }
         }.getOrNull()
+    }
+
+    /**
+     * Every hardening switch is optional: Android's [DocumentBuilderFactory] throws for the ones it
+     * does not know, while the JVM used by unit tests supports them all.
+     */
+    internal fun newHardenedDocumentBuilder(factory: DocumentBuilderFactory): DocumentBuilder {
+        factory.isNamespaceAware = true
+        factory.setExpandEntityReferences(false)
+        runCatching { factory.isXIncludeAware = false }
+        listOf(
+            XMLConstants.FEATURE_SECURE_PROCESSING to true,
+            "http://apache.org/xml/features/disallow-doctype-decl" to true,
+            "http://xml.org/sax/features/external-general-entities" to false,
+            "http://xml.org/sax/features/external-parameter-entities" to false,
+            "http://apache.org/xml/features/nonvalidating/load-external-dtd" to false
+        ).forEach { (feature, enabled) ->
+            runCatching { factory.setFeature(feature, enabled) }
+        }
+        listOf(
+            "http://javax.xml.XMLConstants/property/accessExternalDTD",
+            "http://javax.xml.XMLConstants/property/accessExternalSchema"
+        ).forEach { attribute ->
+            runCatching { factory.setAttribute(attribute, "") }
+        }
+        return factory.newDocumentBuilder().apply {
+            setEntityResolver(EntityResolver { _, _ -> InputSource(StringReader("")) })
+        }
     }
 
     private fun collectParagraphPieces(

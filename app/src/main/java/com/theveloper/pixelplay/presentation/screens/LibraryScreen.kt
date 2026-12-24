@@ -700,27 +700,19 @@ fun LibraryScreen(
         }
     }
 
-    // P1-1: derivedStateOf ensures BackHandler only recomposes when the boolean RESULT changes,
-    // not every time any individual selection state emits.
-    val hasSelectionInCurrentTab by remember {
-        derivedStateOf {
-            when (currentTabId) {
-                LibraryTabId.PLAYLISTS -> isPlaylistSelectionMode
-                LibraryTabId.ALBUMS -> isAlbumSelectionMode
-                LibraryTabId.SONGS,
-                LibraryTabId.LIKED,
-                LibraryTabId.FOLDERS -> isSelectionMode
-                LibraryTabId.ARTISTS -> false
-            }
-        }
+    // Plain values on purpose: currentTabId and isAlbumSelectionMode are not State objects, so a
+    // remembered derivedStateOf would keep the tab that was open when the screen first appeared.
+    val hasSelectionInCurrentTab = when (currentTabId) {
+        LibraryTabId.PLAYLISTS -> isPlaylistSelectionMode
+        LibraryTabId.ALBUMS -> isAlbumSelectionMode
+        LibraryTabId.SONGS,
+        LibraryTabId.LIKED,
+        LibraryTabId.FOLDERS -> isSelectionMode
+        LibraryTabId.ARTISTS -> false
     }
-    val canHandleFolderBack by remember {
-        derivedStateOf {
-            currentTabId == LibraryTabId.FOLDERS &&
-                    canNavigateBackInFolders &&
-                    !isSortSheetVisible
-        }
-    }
+    val canHandleFolderBack = currentTabId == LibraryTabId.FOLDERS &&
+        canNavigateBackInFolders &&
+        !isSortSheetVisible
 
     BackHandler(enabled = hasSelectionInCurrentTab || canHandleFolderBack) {
         when {
@@ -1000,7 +992,9 @@ fun LibraryScreen(
             playerViewModel.playerUiState
                 .map { uiState -> uiState.toLibraryScreenProjection() }
                 .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = LibraryScreenPlayerProjection())
+        }.collectAsStateWithLifecycle(
+            initialValue = playerViewModel.playerUiState.value.toLibraryScreenProjection()
+        )
         val isLibraryContentEmpty by remember(playerViewModel) {
             combine(
                 playerViewModel.songCountFlow,

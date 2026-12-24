@@ -93,9 +93,11 @@ fun WavySliderExpressive(
         Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
     }
 
+    // The caller may pass a new lambda (for example one that reads a state re-created per song).
+    val latestValue by rememberUpdatedState(value)
     val normalizedValueState = remember(valueRange) {
         derivedStateOf {
-            val v = value()
+            val v = latestValue()
             if (valueRange.endInclusive == valueRange.start) 0f
             else ((v - valueRange.start) / (valueRange.endInclusive - valueRange.start)).coerceIn(0f, 1f)
         }
@@ -159,9 +161,13 @@ fun WavySliderExpressive(
     }
     var lastProgressUpdateNanos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(isInteracting, enabled, isVisible, isPlaying) {
-        if (!enabled || !isVisible || !isPlaying) {
+        if (!isVisible) {
             renderedNormalizedProgress.floatValue = normalizedValueState.value
             return@LaunchedEffect
+        }
+        if (!enabled || !isPlaying) {
+            // The position can still change while paused: restored session, seek, sheet just opened.
+            snapshotFlow { normalizedValueState.value }.collect { renderedNormalizedProgress.floatValue = it }
         }
         snapshotFlow { normalizedValueState.value }.collect { target ->
             if (!enabled || isInteracting || !isVisible || !isPlaying) {

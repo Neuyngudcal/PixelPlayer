@@ -70,9 +70,32 @@ fun NavController.navigateSafelyReplacing(
     return true
 }
 
+private val topLevelRoutes = listOf(
+    Screen.Search.route,
+    Screen.Library.route,
+    Screen.Equalizer.route,
+    Screen.Settings.route,
+    Screen.Home.route
+)
+
+/**
+ * The section the user is in. The back stack is always `start [section] [details...]`, so the start
+ * destination (Home) is checked last: it is present in every section.
+ */
+private fun NavController.activeTopLevelRoute(): String? = topLevelRoutes.firstOrNull { route ->
+    runCatching { getBackStackEntry(route) }.isSuccess
+}
+
 fun NavController.navigateToTopLevelSafely(route: String): Boolean {
     if (!isReadyForTopLevelNavigation()) return false
     val startDestinationId = runCatching { graph.startDestinationId }.getOrNull() ?: return false
+
+    // Already inside this section, below a detail screen: go back to its root. Navigating with
+    // restoreState would save the detail screen and immediately restore it again.
+    if (activeTopLevelRoute() == route && currentBackStackEntry?.destination?.route != route) {
+        return popBackStack(route, inclusive = false, saveState = false)
+    }
+
     return runCatching {
         navigate(route) {
             popUpTo(startDestinationId) {

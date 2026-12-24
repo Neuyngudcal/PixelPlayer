@@ -401,6 +401,11 @@ fun AlbumDetailScreen(
                                 model = album.albumArtUriString,
                                 contentDescription = album.title,
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                onState = { state ->
+                                    if (state is AsyncImagePainter.State.Success) {
+                                        headerArtworkLoaded = true
+                                    }
+                                },
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius))

@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.data.service
 
 import android.content.Intent
+import android.view.KeyEvent
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
@@ -50,6 +51,22 @@ class MusicServiceColdStartAndSecurityTest {
         assertThat(buffer.enqueueIfPending(ColdStartPendingAction.MediaButton(mediaIntent), hasQueueItems = false))
             .isFalse()
         assertThat(buffer.drain()).isEmpty()
+    }
+
+    @Test
+    fun coldStartActionForMediaKey_mapsTransportKeysAndNeverPauses() {
+        listOf(
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK
+        ).forEach { keyCode ->
+            assertThat(coldStartActionForMediaKey(keyCode)).isEqualTo(ColdStartPendingAction.Play)
+        }
+        assertThat(coldStartActionForMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)).isEqualTo(ColdStartPendingAction.Next)
+        assertThat(coldStartActionForMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS))
+            .isEqualTo(ColdStartPendingAction.Previous)
+        assertThat(coldStartActionForMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)).isNull()
+        assertThat(coldStartActionForMediaKey(KeyEvent.KEYCODE_MEDIA_STOP)).isNull()
     }
 
     @Test

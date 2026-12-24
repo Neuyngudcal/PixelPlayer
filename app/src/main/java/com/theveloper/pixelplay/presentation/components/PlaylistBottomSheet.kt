@@ -104,10 +104,17 @@ fun PlaylistBottomSheet(
         }
     }
 
-    val isAnyPlaylistSelected = selectedPlaylists.values.any { it }
+    // One song: saving is allowed as soon as the selection differs from the current state, so the song
+    // can also be removed from its last playlist. Several songs: additive only.
+    val canSave = if (songs.size == 1) {
+        val songId = songs.first().id
+        playlistUiState.playlists.any { (selectedPlaylists[it.id] == true) != (songId in it.songIds) }
+    } else {
+        selectedPlaylists.values.any { it }
+    }
 
     val alpha by animateFloatAsState(
-        targetValue = if (isAnyPlaylistSelected) 1f else 0.4f,
+        targetValue = if (canSave) 1f else 0.4f,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "fab_alpha"
     )
@@ -238,7 +245,7 @@ fun PlaylistBottomSheet(
                     },
                 shape = CircleShape,
                 onClick = {
-                    if (!isAnyPlaylistSelected) return@MediumExtendedFloatingActionButton
+                    if (!canSave) return@MediumExtendedFloatingActionButton
 
                     if (songs.size == 1) {
                         onAddOrRemoveSongFromPlaylists(

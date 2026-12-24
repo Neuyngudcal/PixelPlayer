@@ -1278,6 +1278,7 @@ class DualPlayerEngine @Inject constructor(
 
         val targetIndex = when (repeatMode) {
             Player.REPEAT_MODE_ONE -> currentAbsoluteIndex
+            Player.REPEAT_MODE_ALL -> (currentAbsoluteIndex + 1) % snapshot.size
             else -> currentAbsoluteIndex + 1
         }
 
@@ -1370,11 +1371,11 @@ class DualPlayerEngine @Inject constructor(
                 auxiliaryPlayer.clearMediaItems()
             } catch (e: Exception) { /* Ignore */ }
         }
-        if (::playerA.isInitialized) {
+        // Only a fade that was cut short leaves the volume half-way. In every other case keep it:
+        // this also runs after each track change with crossfade off, and the volume may hold ReplayGain.
+        if (::playerA.isInitialized && shouldPublishMasterPlayer) {
             playerA.volume = 1f
-            if (shouldPublishMasterPlayer) {
-                onPlayerSwappedListeners.forEach { it(playerA) }
-            }
+            onPlayerSwappedListeners.forEach { it(playerA) }
         }
         incomingTrackReplayGainVolume = null
         setPauseAtEndOfMediaItems(false)
@@ -1456,10 +1457,35 @@ class DualPlayerEngine @Inject constructor(
 
         val duration = settings.durationMs.toLong().coerceAtLeast(500L)
         val stepMs = 32L
-        val startedAtMs = SystemClock.elapsedRealtime()
+        val incomingStartIndex = incomingPlayer.currentMediaItemIndex
+        var elapsed = 0L
+        var lastTickMs = SystemClock.elapsedRealtime()
+        var outgoingPausedWithIncoming = false
 
         while (true) {
-            val elapsed = (SystemClock.elapsedRealtime() - startedAtMs).coerceAtMost(duration)
+            val nowMs = SystemClock.elapsedRealtime()
+
+            // Pausing (user or audio focus) reaches the incoming player, which is the one published
+            // to the session. Freeze the fade and hold the outgoing player too.
+            if (!incomingPlayer.playWhenReady) {
+                if (outgoingPlayer.playWhenReady) {
+                    outgoingPlayer.playWhenReady = false
+                    outgoingPausedWithIncoming = true
+                }
+                lastTickMs = nowMs
+                delay(stepMs)
+                continue
+            }
+            if (outgoingPausedWithIncoming) {
+                outgoingPausedWithIncoming = false
+                outgoingPlayer.playWhenReady = true
+            }
+
+            // Next/previous/queue jump during the fade: the outgoing track must stop right away.
+            if (incomingPlayer.currentMediaItemIndex != incomingStartIndex) break
+
+            elapsed = (elapsed + nowMs - lastTickMs).coerceAtMost(duration)
+            lastTickMs = nowMs
             val progress = (elapsed.toFloat() / duration).coerceIn(0f, 1f)
             val volIn = envelope(progress, settings.curveIn)
             val volOut = 1f - envelope(progress, settings.curveOut)

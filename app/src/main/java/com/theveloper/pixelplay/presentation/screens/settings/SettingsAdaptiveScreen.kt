@@ -71,6 +71,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -772,8 +776,21 @@ private fun FloatingSettingsSearchBar(
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalSpacing.current
+    // ThreePaneScaffold requests focus for the pane it shows. In touch mode this field is the only
+    // focusable element, so it would open the keyboard. Refuse focus until the user touches the bar;
+    // the timeout keeps the field reachable for TalkBack and hardware keyboards.
+    var acceptsFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(1_000L)
+        acceptsFocus = true
+    }
     Surface(
-        modifier = modifier,
+        modifier = modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                awaitPointerEvent(PointerEventPass.Initial)
+                acceptsFocus = true
+            }
+        },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 3.dp,
@@ -816,7 +833,9 @@ private fun FloatingSettingsSearchBar(
                         color = MaterialTheme.colorScheme.onSurface
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusProperties { canFocus = acceptsFocus }
                 )
             }
             if (query.isNotEmpty()) {

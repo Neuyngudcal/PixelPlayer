@@ -51,6 +51,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,12 +105,15 @@ import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.components.SmartImageListTargetSize
 import com.theveloper.pixelplay.presentation.components.SongInfoBottomSheet
+import com.theveloper.pixelplay.presentation.components.EditMultipleSongsSheet
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import android.util.Log
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.WindowInsets
@@ -150,7 +154,12 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -203,6 +212,7 @@ fun SearchScreen(
     val isSongSelectionMode by multiSelectionState.isSelectionMode.collectAsStateWithLifecycle()
     val selectedSongIds by multiSelectionState.selectedSongIds.collectAsStateWithLifecycle()
     var showMultiSelectionSheet by remember { mutableStateOf(false) }
+    var showBatchEditSheet by remember { mutableStateOf(false) }
 
     // Multi-selection state for albums
     var selectedAlbums by remember { mutableStateOf<List<Album>>(emptyList()) }
@@ -216,6 +226,7 @@ fun SearchScreen(
     val isPlaylistSelectionMode by playlistSelectionState.isSelectionMode.collectAsStateWithLifecycle()
     val selectedPlaylistIds by playlistSelectionState.selectedPlaylistIds.collectAsStateWithLifecycle()
     var showPlaylistMultiSelectionSheet by remember { mutableStateOf(false) }
+    var pendingMergePlaylistIds by remember { mutableStateOf(emptyList<String>()) }
 
     // Multi-selection state for genres
     var selectedGenres by remember { mutableStateOf<List<Genre>>(emptyList()) }
@@ -633,6 +644,7 @@ fun SearchScreen(
                                 } else {
                                     SearchResultsList(
                                         results = searchResults,
+                                        resultsFilter = currentFilter,
                                         searchQuery = searchQuery,
                                         playerViewModel = playerViewModel,
                                         onItemSelected = {
@@ -922,6 +934,33 @@ fun SearchScreen(
             },
             onBatchEdit = {
                 showMultiSelectionSheet = false
+                showBatchEditSheet = true
+            }
+        )
+    }
+
+    // Batch Edit Sheet
+    if (showBatchEditSheet && selectedSongs.isNotEmpty()) {
+        EditMultipleSongsSheet(
+            visible = showBatchEditSheet,
+            songs = selectedSongs,
+            onDismiss = { showBatchEditSheet = false },
+            onSave = { songs, title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
+                playerViewModel.saveBatchMetadata(
+                    songs = songs,
+                    title = title,
+                    artist = artist,
+                    album = album,
+                    albumArtist = albumArtist,
+                    composer = composer,
+                    genre = genre,
+                    lyrics = lyrics,
+                    trackNumber = trackNumber,
+                    discNumber = discNumber,
+                    replayGainTrackGainDb = replayGainTrackGainDb,
+                    replayGainAlbumGainDb = replayGainAlbumGainDb,
+                    coverArtUpdate = coverArtUpdate
+                )
             }
         )
     }
@@ -979,8 +1018,8 @@ fun SearchScreen(
                 playlistSelectionState.clearSelection()
             },
             onMergeAll = {
+                pendingMergePlaylistIds = selectedPlaylistIds.toList()
                 showPlaylistMultiSelectionSheet = false
-                playlistSelectionState.clearSelection()
             },
             onShareAll = {
                 activity?.let {
@@ -988,6 +1027,58 @@ fun SearchScreen(
                 }
                 showPlaylistMultiSelectionSheet = false
                 playlistSelectionState.clearSelection()
+            }
+        )
+    }
+
+    // Merge Playlists Dialog
+    if (pendingMergePlaylistIds.isNotEmpty()) {
+        var mergePlaylistName by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { pendingMergePlaylistIds = emptyList() },
+            title = { Text(stringResource(R.string.merge_playlists_dialog_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.merge_playlists_dialog_prompt))
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = mergePlaylistName,
+                        onValueChange = { mergePlaylistName = it },
+                        placeholder = { Text(stringResource(R.string.merge_playlists_dialog_placeholder)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.merge_playlists_dialog_body,
+                            pendingMergePlaylistIds.size
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = mergePlaylistName.isNotBlank(),
+                    onClick = {
+                        playlistViewModel.mergePlaylistsIntoOne(
+                            pendingMergePlaylistIds,
+                            mergePlaylistName.trim()
+                        )
+                        playlistSelectionState.clearSelection()
+                        pendingMergePlaylistIds = emptyList()
+                    }
+                ) {
+                    Text(stringResource(R.string.common_merge))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingMergePlaylistIds = emptyList() }) {
+                    Text(stringResource(R.string.common_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         )
     }
@@ -1199,6 +1290,7 @@ fun EmptySearchResults(searchQuery: String, colorScheme: ColorScheme) {
 @Composable
 fun SearchResultsList(
     results: List<SearchResultItem>,
+    resultsFilter: SearchFilterType,
     searchQuery: String,
     playerViewModel: PlayerViewModel,
     onItemSelected: () -> Unit,
@@ -1288,7 +1380,20 @@ fun SearchResultsList(
         WindowInsets.systemBars.asPaddingValues().calculateBottomPadding() + 94.dp
     }
 
+    val listState = rememberLazyListState()
+    val latestResults by rememberUpdatedState(results)
+    LaunchedEffect(resultsFilter) {
+        listState.scrollToItem(0)
+        // The results for the new filter arrive later. LazyColumn would keep the old first item in
+        // place by its key, so go back to the top once they are here.
+        withTimeoutOrNull(2_000L) {
+            snapshotFlow { latestResults }.drop(1).first()
+        } ?: return@LaunchedEffect
+        listState.scrollToItem(0)
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .clip(
@@ -1433,9 +1538,9 @@ fun SearchResultsList(
                                             playerViewModel.playSongs(
                                                 songs,
                                                 songs.first(),
-                                                item.playlist.name
+                                                item.playlist.name,
+                                                forceSequential = true
                                             )
-                                            if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
                                         } else {
                                             playerViewModel.sendToast(emptyPlaylistMessage)
                                         }

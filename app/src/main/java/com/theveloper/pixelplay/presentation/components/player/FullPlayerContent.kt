@@ -407,10 +407,13 @@ fun FullPlayerContent(
     val latestSupportsInlineSidePanel by rememberUpdatedState(layoutMetrics.supportsInlineSidePanel)
     val latestIsSideDockedCard by rememberUpdatedState(isSideDockedCardMode)
 
-    val onOpenFullLyricsSheet = remember {
+    val onOpenFullLyricsSheet = remember(playerViewModel) {
         {
             val lyrics = latestLyricsProvider()
-            if (!latestIsSideDockedCard && lyrics?.synced.isNullOrEmpty() && lyrics?.plain.isNullOrEmpty()) {
+            val isLoadingLyrics = playerViewModel.stablePlayerState.value.isLoadingLyrics
+            if (!latestIsSideDockedCard && !isLoadingLyrics &&
+                lyrics?.synced.isNullOrEmpty() && lyrics?.plain.isNullOrEmpty()
+            ) {
                 showFetchLyricsDialog = true
             } else {
                 showLyricsSheet = true
@@ -812,29 +815,13 @@ fun FullPlayerContent(
     // so AlbumCarouselSection's HorizontalPager and active controls survive SIDE_DOCKED <-> FULLSCREEN
     // handoffs without tearing down and resetting carousel page state.
     val latestAlbumCoverSection by rememberUpdatedState(albumCoverSection)
-    val latestPlayerProgressSection by rememberUpdatedState(playerProgressSection)
-    val latestControlsSection by rememberUpdatedState(controlsSection)
-    val latestPortraitSongMetadataSection by rememberUpdatedState(portraitSongMetadataSection)
+
     val movableAlbumCover = remember {
         movableContentOf<Modifier> { mod ->
             latestAlbumCoverSection(mod)
         }
     }
-    val movablePlayerProgress = remember {
-        movableContentOf {
-            latestPlayerProgressSection()
-        }
-    }
-    val movableControls = remember {
-        movableContentOf {
-            latestControlsSection()
-        }
-    }
-    val movablePortraitSongMetadata = remember {
-        movableContentOf {
-            latestPortraitSongMetadataSection()
-        }
-    }
+
 
     val isDarkTheme = LocalPixelPlayDarkTheme.current
     val latestAmbientSchemeState = rememberUpdatedState(LocalMaterialTheme.current)
@@ -1184,8 +1171,8 @@ fun FullPlayerContent(
                     },
                     albumCoverSection = movableAlbumCover,
                     songMetadataSection = landscapeSongMetadataSection,
-                    playerProgressSection = movablePlayerProgress,
-                    controlsSection = movableControls,
+                    playerProgressSection = playerProgressSection,
+                    controlsSection = controlsSection,
                     sidePanelContent = { panelModifier ->
                         val isLoadingLyrics by remember(playerViewModel) {
                             playerViewModel.stablePlayerState
@@ -1235,9 +1222,9 @@ fun FullPlayerContent(
                     paddingValues = paddingValues,
                     layoutMetrics = layoutMetrics,
                     albumCoverSection = movableAlbumCover,
-                    songMetadataSection = movablePortraitSongMetadata,
-                    playerProgressSection = movablePlayerProgress,
-                    controlsSection = movableControls,
+                    songMetadataSection = portraitSongMetadataSection,
+                    playerProgressSection = playerProgressSection,
+                    controlsSection = controlsSection,
                     bottomPreviewCard = if (isSideDockedCard) {
                         { compact ->
                             SideDockedLyricsPreviewCard(

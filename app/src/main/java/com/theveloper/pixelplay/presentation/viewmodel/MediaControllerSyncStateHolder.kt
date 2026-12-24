@@ -114,6 +114,7 @@ class MediaControllerSyncStateHolder @Inject constructor(
     private var pendingRepeatMode: Int? = null
     private var bufferingDebounceJob: Job? = null
     private var transitionSchedulerJob: Job? = null
+    private var lyricsLoadJob: Job? = null
 
     private var metadataProbeJob: Job? = null
     private var metadataProbeMediaId: String? = null
@@ -413,6 +414,7 @@ class MediaControllerSyncStateHolder @Inject constructor(
         playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem.mediaId)
         preparePlaybackAudioMetadataForMedia(mediaItem.mediaId)
         transitionSchedulerJob?.cancel()
+        lyricsLoadJob?.cancel()
         lyricsStateHolder.cancelLoading()
         cb.resetLyricsSearchState()
 
@@ -649,6 +651,7 @@ class MediaControllerSyncStateHolder @Inject constructor(
                 playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem?.mediaId)
                 preparePlaybackAudioMetadataForMedia(mediaItem?.mediaId)
                 transitionSchedulerJob?.cancel()
+                lyricsLoadJob?.cancel()
                 lyricsStateHolder.cancelLoading()
                 transitionSchedulerJob = cb.scope.launch {
                     if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -703,11 +706,15 @@ class MediaControllerSyncStateHolder @Inject constructor(
                             playerCtrl.currentPosition.coerceAtLeast(0L)
                         )
 
-                        song?.let {
+                        if (song != null) {
                             // Defer lyrics loading slightly so rapid skip bursts cancel obsolete
                             // DB/LRC parsing and Frame 1-10 of carousel/theme motion stay uncontested.
-                            delay(180L)
-                            cb.loadLyricsForCurrentSong()
+                            // Kept out of transitionSchedulerJob: onTimelineChanged cancels that job, and a
+                            // timeline update always follows within 180 ms when a new queue is prepared.
+                            lyricsLoadJob = cb.scope.launch {
+                                delay(180L)
+                                cb.loadLyricsForCurrentSong()
+                            }
                         }
                     } ?: run {
                         if (!castStateHolder.isCastConnecting.value && !castStateHolder.isRemotePlaybackActive.value) {

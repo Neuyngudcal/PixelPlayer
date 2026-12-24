@@ -145,6 +145,7 @@ import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.screens.SetupScreen
 import com.theveloper.pixelplay.presentation.viewmodel.MainViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.sharedPlayerViewModel
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.PixelPlayTheme
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
@@ -186,7 +187,7 @@ private data class DismissUndoBarSlice(
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val playerViewModel: PlayerViewModel by viewModels()
+    private val playerViewModel: PlayerViewModel by sharedPlayerViewModel()
     private val mainViewModel: MainViewModel by viewModels()
     private var isUIVisiblyReady = false
     @Inject
@@ -365,7 +366,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        handleIntent(intent)
+        // A restored activity gets its original launch intent again (shortcut, tile, shared file).
+        // That request was already handled before the process was killed.
+        if (savedInstanceState == null) handleIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -206,7 +206,13 @@ class PlaylistsModuleHandler @Inject constructor(
         gson.toJson(payload)
     }
 
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
+    override suspend fun restore(payload: String): Unit =
+        restoreInternal(payload, keepSmartPlaylistsMissingFromPayload = true)
+
+    private suspend fun restoreInternal(
+        payload: String,
+        keepSmartPlaylistsMissingFromPayload: Boolean
+    ): Unit = withContext(Dispatchers.IO) {
         pendingResolutionMutex.withLock {
             val element = JsonParser.parseString(payload)
             if (element.isJsonArray) {
@@ -262,7 +268,18 @@ class PlaylistsModuleHandler @Inject constructor(
                 resolvedPlaylists
             }
 
-            playlistPreferencesRepository.replaceAllPlaylists(finalPlaylists)
+            // Backups made before smart playlists were exported do not contain them:
+            // keep the ones on this device instead of deleting them.
+            val keptSmartPlaylists = if (
+                keepSmartPlaylistsMissingFromPayload && finalPlaylists.none { it.source == SMART_SOURCE }
+            ) {
+                val restoredIds = finalPlaylists.mapTo(HashSet()) { it.id }
+                playlistPreferencesRepository.getPlaylistsOnce()
+                    .filter { it.source == SMART_SOURCE && it.id !in restoredIds }
+            } else {
+                emptyList()
+            }
+            playlistPreferencesRepository.replaceAllPlaylists(finalPlaylists + keptSmartPlaylists)
             playlistPreferencesRepository.setPlaylistSongOrderModes(parsed.playlistSongOrderModes.orEmpty())
             playlistPreferencesRepository.setPlaylistsSortOption(
                 parsed.playlistsSortOption ?: SortOption.PlaylistNameAZ.storageKey
@@ -271,7 +288,8 @@ class PlaylistsModuleHandler @Inject constructor(
         }
     }
 
-    override suspend fun rollback(snapshot: String) = restore(snapshot)
+    override suspend fun rollback(snapshot: String): Unit =
+        restoreInternal(snapshot, keepSmartPlaylistsMissingFromPayload = false)
 
     // ---- Cover image helpers ----
 
@@ -524,7 +542,8 @@ class PlaylistsModuleHandler @Inject constructor(
         private const val DURATION_TOLERANCE_MS = 2000L
 
         /** Playlist sources that are backed up. Cloud-sourced playlists are excluded. */
-        private val LOCAL_SOURCES = setOf("LOCAL", "AI")
+        private val LOCAL_SOURCES = setOf("LOCAL", "AI", SMART_SOURCE)
+        private const val SMART_SOURCE = "SMART"
 
         const val LEGACY_USER_PLAYLISTS_KEY = "user_playlists_json_v1"
         const val LEGACY_PLAYLIST_ORDER_MODES_KEY = "playlist_song_order_modes"

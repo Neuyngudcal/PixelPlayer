@@ -2,6 +2,9 @@ package com.theveloper.pixelplay.utils
 
 import com.google.common.truth.Truth.assertThat
 import java.io.File
+import javax.xml.parsers.DocumentBuilder
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.parsers.ParserConfigurationException
 import org.junit.Test
 
 class LyricsImportSecurityTest {
@@ -217,6 +220,30 @@ class LyricsImportSecurityTest {
         assertThat(valid.value.sanitizedContent).isEqualTo("[00:07.53]<00:07.53>Yeah, <00:09.20>I <00:09.44>bet")
         assertThat(valid.value.parsedLyrics.synced).hasSize(1)
         assertThat(valid.value.parsedLyrics.synced!!.first().line).isEqualTo("Yeah, I bet")
+    }
+
+    @Test
+    fun ttmlDocumentBuilder_worksWhenThePlatformRejectsHardeningFeatures() {
+        // Same behaviour as Android's DocumentBuilderFactory, which the JVM one does not reproduce.
+        val androidLikeFactory = object : DocumentBuilderFactory() {
+            private val delegate = DocumentBuilderFactory.newInstance()
+
+            override fun newDocumentBuilder(): DocumentBuilder {
+                delegate.isNamespaceAware = isNamespaceAware
+                return delegate.newDocumentBuilder()
+            }
+
+            override fun setXIncludeAware(state: Boolean) = throw UnsupportedOperationException()
+            override fun setFeature(name: String, value: Boolean) = throw ParserConfigurationException(name)
+            override fun getFeature(name: String): Boolean = throw ParserConfigurationException(name)
+            override fun setAttribute(name: String, value: Any?) = throw IllegalArgumentException(name)
+            override fun getAttribute(name: String): Any = throw IllegalArgumentException(name)
+        }
+
+        val document = TtmlLyricsParser.newHardenedDocumentBuilder(androidLikeFactory)
+            .parse("<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><p>Hi</p></body></tt>".byteInputStream())
+
+        assertThat(document.getElementsByTagNameNS("*", "p").length).isEqualTo(1)
     }
 
     @Test

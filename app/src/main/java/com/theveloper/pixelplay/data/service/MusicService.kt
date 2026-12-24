@@ -20,8 +20,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.IntentCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -141,11 +143,26 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 
 
 internal sealed interface ColdStartPendingAction {
+    data object Play : ColdStartPendingAction
     data object PlayOrToggle : ColdStartPendingAction
     data object Next : ColdStartPendingAction
     data object Previous : ColdStartPendingAction
     data class PlayFromQueue(val songId: Long) : ColdStartPendingAction
     data class MediaButton(val intent: Intent) : ColdStartPendingAction
+}
+
+/**
+ * Transport keys received while the app was closed. Media3 handles media buttons asynchronously, so
+ * the service would stop itself before playback starts; these run directly once the queue is back.
+ * Nothing is playing at that point, so play/pause and the headset hook can only mean "play".
+ */
+internal fun coldStartActionForMediaKey(keyCode: Int): ColdStartPendingAction? = when (keyCode) {
+    KeyEvent.KEYCODE_MEDIA_PLAY,
+    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+    KeyEvent.KEYCODE_HEADSETHOOK -> ColdStartPendingAction.Play
+    KeyEvent.KEYCODE_MEDIA_NEXT -> ColdStartPendingAction.Next
+    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> ColdStartPendingAction.Previous
+    else -> null
 }
 
 internal class ColdStartActionBuffer {
@@ -682,9 +699,20 @@ class MusicService : MediaLibraryService() {
                     )
                 }
 
+                // Media3 mirrors the whole queue to the platform session (over binder, on the main
+                // thread) whenever the timeline changes, unless the media notification controller
+                // lacks COMMAND_GET_TIMELINE. With thousands of songs that costs 100-280 ms per track.
+                val playerCommands = if (session.isMediaNotificationController(controller)) {
+                    defaultResult.availablePlayerCommands.buildUpon()
+                        .remove(Player.COMMAND_GET_TIMELINE)
+                        .build()
+                } else {
+                    defaultResult.availablePlayerCommands
+                }
+
                 return MediaSession.ConnectionResult.accept(
                     sessionCommandsBuilder.build(),
-                    defaultResult.availablePlayerCommands
+                    playerCommands
                 )
             }
 
@@ -1333,8 +1361,16 @@ class MusicService : MediaLibraryService() {
                 Intent.ACTION_MEDIA_BUTTON -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
+                    val keyEvent = IntentCompat.getParcelableExtra(
+                        intent,
+                        Intent.EXTRA_KEY_EVENT,
+                        KeyEvent::class.java
+                    )
+                    val transportAction = keyEvent
+                        ?.takeIf { it.action == KeyEvent.ACTION_DOWN && it.repeatCount == 0 }
+                        ?.let { coldStartActionForMediaKey(it.keyCode) }
                     deferMediaButtonDispatch = coldStartActionBuffer.enqueueIfPending(
-                        ColdStartPendingAction.MediaButton(Intent(intent)),
+                        transportAction ?: ColdStartPendingAction.MediaButton(Intent(intent)),
                         hasQueueItems
                     )
                 }
@@ -1762,6 +1798,9 @@ class MusicService : MediaLibraryService() {
                     albumTitle = metadata.albumTitle?.toString(),
                     artworkUri = resolveStoredArtworkUriString(metadata),
                     durationMs = durationMs,
+                    filePath = metadata.extras
+                        ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH)
+                        ?.takeIf { it.isNotBlank() },
                 )
             )
         }
@@ -1913,6 +1952,17 @@ class MusicService : MediaLibraryService() {
 
         pendingActions.forEach { action ->
             when (action) {
+                ColdStartPendingAction.Play -> {
+                    isPlaybackUnloadInProgress = false
+                    unloadFlushJob?.cancel()
+                    if (player.mediaItemCount > 0) {
+                        if (player.playbackState == Player.STATE_IDLE) {
+                            player.prepare()
+                        }
+                        player.play()
+                    }
+                    widgetUpdateManager.requestFullUpdate(true)
+                }
                 ColdStartPendingAction.PlayOrToggle -> {
                     isPlaybackUnloadInProgress = false
                     unloadFlushJob?.cancel()
@@ -1932,6 +1982,7 @@ class MusicService : MediaLibraryService() {
                             player.prepare()
                         }
                         player.seekToNext()
+                        player.play()
                     }
                     widgetUpdateManager.requestFullUpdate(true)
                 }
@@ -1943,6 +1994,7 @@ class MusicService : MediaLibraryService() {
                             player.prepare()
                         }
                         player.seekToPrevious()
+                        player.play()
                     }
                     widgetUpdateManager.requestFullUpdate(true)
                 }
@@ -1998,6 +2050,10 @@ class MusicService : MediaLibraryService() {
             }
             snapshotItem.durationMs?.takeIf { it > 0L }?.let {
                 putLong(MediaItemBuilder.EXTERNAL_EXTRA_DURATION, it)
+            }
+            // ReplayGain reads its tags from the file, so a restored queue needs the path too.
+            snapshotItem.filePath?.takeIf { it.isNotBlank() }?.let {
+                putString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH, it)
             }
         }
         metadataBuilder.setExtras(extras)

@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -274,6 +275,7 @@ private fun GenreCard(
                 .background(backgroundColor)
         ) {
             val textMeasurer = rememberTextMeasurer()
+            val context = LocalContext.current
             val density = LocalDensity.current
             val titleStartPadding = 14.dp
             val titleEndPadding = if (isGridView) 14.dp else 96.dp
@@ -288,6 +290,7 @@ private fun GenreCard(
                 val startPaddingPx = with(density) { titleStartPadding.roundToPx() }
                 val endPaddingPx = with(density) { titleEndPadding.roundToPx() }
                 GenreTypography.resolveTitlePresentation(
+                    context = context,
                     genreId = genre.id,
                     genreName = genre.name,
                     isGridView = isGridView,

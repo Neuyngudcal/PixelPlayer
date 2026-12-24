@@ -105,6 +105,9 @@ class TransitionController @Inject constructor(
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // While two players overlap, the engine owns pause/resume of both of them.
+                // Rescheduling here would cancel the crossfade and jump back to the old track.
+                if (engine.isTransitionRunning()) return
                 if (!isPlaying) {
                     // Cancel transition job while paused to prevent spinning coroutine loops on Main
                     swapScheduleJob?.cancel()

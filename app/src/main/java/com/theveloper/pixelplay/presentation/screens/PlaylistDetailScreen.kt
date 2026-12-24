@@ -397,9 +397,10 @@ fun PlaylistDetailScreen(
                                     playerViewModel.playSongs(
                                         localReorderableSongs,
                                         localReorderableSongs.first(),
-                                        currentPlaylist.name
+                                        currentPlaylist.name,
+                                        currentPlaylist.id,
+                                        forceSequential = true
                                     )
-                                    if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
                                 }
                             },
                             modifier = Modifier
@@ -835,9 +836,10 @@ fun PlaylistDetailScreen(
                             playerViewModel.playSongs(
                                 localReorderableSongs,
                                 localReorderableSongs.first(),
-                                currentPlaylist.name
+                                currentPlaylist.name,
+                                currentPlaylist.id,
+                                forceSequential = true
                             )
-                            if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
                         }
                     },
                     onShuffleClick = {

@@ -927,14 +927,8 @@ class PlayerViewModel @Inject constructor(
 
     fun setLocalDeviceVolume(volume: Float) {
         val clampedVolume = volume.coerceIn(0f, 1f)
+        // Leave the player gain alone: ReplayGain and crossfade own it.
         connectivityStateHolder.setLocalDeviceVolume(clampedVolume)
-        // Ensure ExoPlayer internal gain is at 1.0f so it never attenuates system volume
-        mediaController?.let { controller ->
-            if (controller.volume < 1f) {
-                controller.volume = 1f
-                _trackVolume.value = 1f
-            }
-        }
     }
 
     fun connectToBluetoothDevice(address: String?): Boolean {
@@ -2168,8 +2162,13 @@ class PlayerViewModel @Inject constructor(
     }
 
     // rebuildPlayerQueue functionality moved to PlaybackStateHolder (simplified)
-    fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) =
-        playbackDispatchStateHolder.playSongs(songsToPlay, startSong, queueName, playlistId)
+    fun playSongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null,
+        forceSequential: Boolean = false
+    ) = playbackDispatchStateHolder.playSongs(songsToPlay, startSong, queueName, playlistId, forceSequential)
 
     fun playSongsShuffled(
         songsToPlay: List<Song>,

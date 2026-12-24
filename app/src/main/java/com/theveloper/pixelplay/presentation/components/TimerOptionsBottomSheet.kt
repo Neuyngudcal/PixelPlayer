@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -428,7 +429,11 @@ fun TimerOptionsBottomSheet(
                             .verticalScroll(rememberScrollState()),
                         contentAlignment = Alignment.Center
                     ) {
-                        TimePicker(state = timePickerState)
+                        // The default layout follows the screen orientation, not the narrow card.
+                        TimePicker(
+                            state = timePickerState,
+                            layoutType = TimePickerLayoutType.Vertical
+                        )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(

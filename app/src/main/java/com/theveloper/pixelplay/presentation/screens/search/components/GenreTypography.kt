@@ -1,13 +1,15 @@
 package com.theveloper.pixelplay.presentation.screens.search.components
 
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -27,6 +29,7 @@ object GenreTypography {
 
     @OptIn(ExperimentalTextApi::class)
     fun resolveTitlePresentation(
+        context: Context,
         genreId: String,
         genreName: String,
         isGridView: Boolean,
@@ -41,9 +44,10 @@ object GenreTypography {
         val secondLineWidthFraction = secondLineWidthFraction(profile, isGridView)
         val secondLineWidthPx = (fullLineWidthPx * secondLineWidthFraction).roundToInt().coerceAtLeast(0)
         val words = normalizedName.split(" ").filter { it.isNotBlank() }
-        val styleCandidates = buildStyleCandidates(hash = hash, profile = profile, isGridView = isGridView)
+        val styleCandidates = buildStyleCandidates(context, hash = hash, profile = profile, isGridView = isGridView)
 
-        styleCandidates.forEach { style ->
+        styleCandidates.forEach { candidate ->
+            val style = candidate.value
             if (fitsSingleLine(normalizedName, style, fullLineWidthPx, textMeasurer)) {
                 return TitlePresentation(
                     firstLine = normalizedName,
@@ -74,7 +78,7 @@ object GenreTypography {
             }
         }
 
-        val fallbackStyle = styleCandidates.last()
+        val fallbackStyle = styleCandidates.last().value
         val fallbackBreak = if (words.size > 1) {
             findBestBreak(
                 words = words,
@@ -97,11 +101,11 @@ object GenreTypography {
     }
 
     @OptIn(ExperimentalTextApi::class)
-    fun getGenreStyle(genreId: String, genreName: String): TextStyle {
+    fun getGenreStyle(context: Context, genreId: String, genreName: String): TextStyle {
         val normalizedName = genreName.trim().replace(Regex("\\s+"), " ")
         val profile = GenreTitleProfile.from(normalizedName)
         val hash = genreId.hashCode().toLong().absoluteValue
-        return buildStyleCandidates(hash = hash, profile = profile, isGridView = true).first()
+        return buildStyleCandidates(context, hash = hash, profile = profile, isGridView = true).first().value
     }
 
     @OptIn(ExperimentalTextApi::class)
@@ -220,23 +224,30 @@ object GenreTypography {
     )
 
     private val styleCandidatesCache =
-        java.util.concurrent.ConcurrentHashMap<StyleCacheKey, List<TextStyle>>()
+        java.util.concurrent.ConcurrentHashMap<StyleCacheKey, List<Lazy<TextStyle>>>()
 
     @OptIn(ExperimentalTextApi::class)
     private fun buildStyleCandidates(
+        context: Context,
         hash: Long,
         profile: GenreTitleProfile,
         isGridView: Boolean
-    ): List<TextStyle> = styleCandidatesCache.getOrPut(StyleCacheKey(hash, profile, isGridView)) {
-        buildStyleCandidatesUncached(hash = hash, profile = profile, isGridView = isGridView)
+    ): List<Lazy<TextStyle>> = styleCandidatesCache.getOrPut(StyleCacheKey(hash, profile, isGridView)) {
+        buildStyleCandidatesUncached(
+            context = context.applicationContext,
+            hash = hash,
+            profile = profile,
+            isGridView = isGridView
+        )
     }
 
     @OptIn(ExperimentalTextApi::class)
     private fun buildStyleCandidatesUncached(
+        context: Context,
         hash: Long,
         profile: GenreTitleProfile,
         isGridView: Boolean
-    ): List<TextStyle> {
+    ): List<Lazy<TextStyle>> {
         val baseFontSize = when {
             isGridView && profile.isVeryDense -> 24f
             isGridView && profile.isDense -> 26f
@@ -287,6 +298,7 @@ object GenreTypography {
 
         return listOf(
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize + if (profile.isCompact) 1.5f else 0.5f,
                 weight = heavyWeight.coerceIn(560, 820),
                 width = expressiveWidth.coerceIn(102f, 166f),
@@ -298,6 +310,7 @@ object GenreTypography {
                 ytlc = (ytlcBase + 8f).coerceIn(474f, 528f)
             ),
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize,
                 weight = mediumWeight.coerceIn(540, 780),
                 width = (balancedWidth + 10f).coerceIn(96f, 152f),
@@ -309,6 +322,7 @@ object GenreTypography {
                 ytlc = ytlcBase.coerceIn(474f, 528f)
             ),
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize - 0.5f,
                 weight = heavyWeight.coerceIn(560, 820),
                 width = balancedWidth.coerceIn(92f, 144f),
@@ -320,6 +334,7 @@ object GenreTypography {
                 ytlc = ytlcBase.coerceIn(474f, 528f)
             ),
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize - 1.5f,
                 weight = mediumWeight.coerceIn(540, 780),
                 width = (balancedWidth - 10f).coerceIn(88f, 136f),
@@ -331,6 +346,7 @@ object GenreTypography {
                 ytlc = (ytlcBase - 4f).coerceIn(474f, 528f)
             ),
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize - 2.5f,
                 weight = compactWeight.coerceIn(520, 740),
                 width = compactWidth.coerceIn(78f, 120f),
@@ -342,6 +358,7 @@ object GenreTypography {
                 ytlc = (ytlcBase - 8f).coerceIn(474f, 528f)
             ),
             expressiveStyle(
+                context = context,
                 fontSize = baseFontSize - 4f,
                 weight = (compactWeight - 30).coerceIn(500, 700),
                 width = (compactWidth - 12f).coerceIn(72f, 108f),
@@ -357,6 +374,7 @@ object GenreTypography {
 
     @OptIn(ExperimentalTextApi::class)
     private fun expressiveStyle(
+        context: Context,
         fontSize: Float,
         weight: Int,
         width: Float,
@@ -366,21 +384,16 @@ object GenreTypography {
         xtra: Float,
         yopq: Float,
         ytlc: Float
-    ): TextStyle {
-        return TextStyle(
+    ): Lazy<TextStyle> = lazy {
+        TextStyle(
+            // Hold the resolved typeface. Compose keeps only 16 resolved variable fonts, so with more
+            // genre styles than that every visit to Search created new native font instances (about
+            // 7 MB each time) that were not released.
             fontFamily = FontFamily(
-                Font(
-                    resId = R.font.gflex_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(weight),
-                        FontVariation.width(width),
-                        FontVariation.slant(slant),
-                        FontVariation.grade(grade),
-                        FontVariation.Setting("ROND", rond),
-                        FontVariation.Setting("XTRA", xtra),
-                        FontVariation.Setting("YOPQ", yopq),
-                        FontVariation.Setting("YTLC", ytlc)
-                    )
+                variationTypeface(
+                    context = context,
+                    settings = "'wght' $weight, 'wdth' $width, 'slnt' $slant, 'GRAD' $grade, " +
+                        "'ROND' $rond, 'XTRA' $xtra, 'YOPQ' $yopq, 'YTLC' $ytlc"
                 )
             ),
             fontWeight = FontWeight(weight),
@@ -392,6 +405,14 @@ object GenreTypography {
                 else -> (-0.18).sp
             }
         )
+    }
+
+    private fun variationTypeface(context: Context, settings: String): Typeface {
+        val paint = Paint().apply {
+            typeface = ResourcesCompat.getFont(context, R.font.gflex_variable)
+            fontVariationSettings = settings
+        }
+        return paint.typeface ?: Typeface.DEFAULT
     }
 
     private fun slantVariant(hash: Long, divisor: Long, options: FloatArray): Float {

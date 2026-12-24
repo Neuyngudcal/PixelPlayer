@@ -499,7 +499,18 @@ class PlaybackDispatchStateHolder @Inject constructor(
         }
     }
 
-    fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) {
+    /**
+     * @param forceSequential turns shuffle off and plays the list in order, even when persistent
+     * shuffle is on. Do not call `toggleShuffle()` after `playSongs()` instead: it cancels the
+     * playback request that was just started.
+     */
+    fun playSongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null,
+        forceSequential: Boolean = false
+    ) {
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = cb.scope.launch {
@@ -522,7 +533,8 @@ class PlaybackDispatchStateHolder @Inject constructor(
             queueStateHolder.saveOriginalQueueState(validSongs, queueName)
 
             // Check if the user wants shuffle to be persistent across different albums
-            val isPersistent = userPreferencesRepository.persistentShuffleEnabledFlow.first()
+            val isPersistent = !forceSequential &&
+                userPreferencesRepository.persistentShuffleEnabledFlow.first()
             throwIfDirectPlaybackRequestIsStale(requestToken)
             // Check if shuffle is currently active in the player
             val isShuffleOn = playbackStateHolder.stablePlayerState.value.isShuffleEnabled
