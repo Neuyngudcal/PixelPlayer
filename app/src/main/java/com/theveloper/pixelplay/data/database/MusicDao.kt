@@ -56,7 +56,7 @@ private const val SONG_DETAIL_PROJECTION = """
     songs.file_path AS file_path,
     songs.parent_directory_path AS parent_directory_path,
     songs.is_favorite AS is_favorite,
-    COALESCE(song_lyrics.content, songs.lyrics) AS lyrics,
+    COALESCE(CASE WHEN song_lyrics.source = '$LYRICS_SOURCE_REMOTE_UNVERIFIED' THEN NULL ELSE song_lyrics.content END, songs.lyrics) AS lyrics,
     songs.track_number AS track_number,
     songs.disc_number AS disc_number,
     songs.year AS year,

@@ -711,6 +711,16 @@ object LyricsUtils {
     private val LRC_WORD_SPLIT_REGEX = Regex("(?=<\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?>)")
     private val LRC_TIMESTAMP_TAG_REGEX = Regex("\\[\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?]")
     private val TRANSLATION_CREDIT_REGEX = Regex("^\\s*by\\s*[:：].+", RegexOption.IGNORE_CASE)
+    // NetEase and QQ Music answer "this is instrumental music without lyrics, please enjoy".
+    private val NO_LYRICS_NOTICE_REGEX = Regex("纯音乐|純音樂|没有填词|沒有填詞|暂无歌词")
+    private const val NO_LYRICS_NOTICE_MAX_LINES = 8
+
+    /** True when [lyrics] only say that the song has none. */
+    internal fun isNoLyricsNotice(lyrics: Lyrics): Boolean {
+        val lines = lyrics.synced?.map { it.line } ?: lyrics.plain.orEmpty()
+        return lines.size <= NO_LYRICS_NOTICE_MAX_LINES && lines.any { NO_LYRICS_NOTICE_REGEX.containsMatchIn(it) }
+    }
+
     private val LRC_METADATA_PATTERN = Pattern.compile("^\\[[a-zA-Z\\-]+:.*]$")
     private val LRC_VOICE_PREFIX_REGEX = Regex("^(v\\d+):\\s*", RegexOption.IGNORE_CASE)
     private val LRC_BG_INLINE_REGEX = Regex("^\\[bg:(.*)]$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
@@ -918,7 +928,7 @@ object LyricsUtils {
                     romanization = romanized
                 )
             }
-            val withInferredEnds = inferMissingWordAndLineEndTimes(pairedLines)
+            val withInferredEnds = inferMissingWordAndLineEndTimes(dropLineLevelWordTimings(pairedLines))
             val plainVersion = withInferredEnds.map { line ->
                 buildString {
                     append(line.line)
@@ -1118,6 +1128,20 @@ object LyricsUtils {
             }
         }
         return bestKey?.let { map[it] }
+    }
+
+    /**
+     * Some sources only time whole lines but still close them with an end tag
+     * (`[01:12.00]But we got this connection<01:15.10>`), which parses as one long "word".
+     * Keeps those lines line-synced, so they are not swept and lit like a held note.
+     */
+    internal fun dropLineLevelWordTimings(lines: List<SyncedLine>): List<SyncedLine> {
+        val hasWordTimings = lines.any { (it.words?.size ?: 0) > 1 }
+        return lines.map { line ->
+            val onlyWord = line.words?.singleOrNull() ?: return@map line
+            if (hasWordTimings && onlyWord.word.none { it.isWhitespace() }) return@map line
+            line.copy(words = null, endTime = line.endTime ?: onlyWord.endTime)
+        }
     }
 
     /**

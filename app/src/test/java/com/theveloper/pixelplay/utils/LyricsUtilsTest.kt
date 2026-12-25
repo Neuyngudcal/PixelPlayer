@@ -466,4 +466,32 @@ class LyricsUtilsTest {
         assertEquals("Xin chào thế giới", synced[0].translation)
         assertEquals(listOf("Hello", "world"), requireNotNull(synced[0].words).map { it.word })
     }
+
+    @Test
+    fun isNoLyricsNotice_recognisesInstrumentalPlaceholders() {
+        assertTrue(LyricsUtils.isNoLyricsNotice(LyricsUtils.parseLyrics("[00:00:00]此歌曲为没有填词的纯音乐，请您欣赏")))
+        assertTrue(LyricsUtils.isNoLyricsNotice(LyricsUtils.parseLyrics("[00:00.00]作曲 : A\n[00:05.00]纯音乐，请欣赏")))
+        assertTrue(!LyricsUtils.isNoLyricsNotice(LyricsUtils.parseLyrics("[00:05.00]Hello\n[00:09.00]World")))
+    }
+
+    @Test
+    fun parseLyrics_lineLevelEndTags_areNotWordTimings() {
+        val lrc = "[01:12.00]But we got this connection<01:15.10>\n[01:15.20]Superstar<01:18.30>"
+
+        val synced = requireNotNull(LyricsUtils.parseLyrics(lrc).synced)
+
+        assertEquals(listOf("But we got this connection", "Superstar"), synced.map { it.line })
+        assertTrue(synced.all { it.words == null })
+        assertEquals(listOf(75_100, 78_300), synced.map { it.endTime })
+    }
+
+    @Test
+    fun parseLyrics_oneWordLineAmongWordTimedLines_keepsItsTiming() {
+        val lrc = "[00:10.00]<00:10.00>Hello <00:10.50>world<00:11.00>\n[00:12.00]<00:12.00>Hey<00:13.50>"
+
+        val synced = requireNotNull(LyricsUtils.parseLyrics(lrc).synced)
+
+        assertEquals(2, synced[0].words?.size)
+        assertEquals(listOf("Hey"), synced[1].words?.map { it.word })
+    }
 }

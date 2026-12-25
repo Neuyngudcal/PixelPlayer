@@ -223,9 +223,40 @@ class MornyeLyricsProviderChain(
         private const val UNAVAILABLE_COOLDOWN_MS = 10 * 60 * 1000L // 10 minutes
         private const val PRIORITY_GRACE_MS = 5_000L // 5 seconds
         private const val APPLE_TOKEN_TTL_MS = 30 * 60 * 1000L // 30 minutes
+        private const val MAX_DURATION_DIFF_SEC = 5.0
+        private const val STRICT_DURATION_DIFF_SEC = 3.0
+        private const val MAX_LYRICS_OVERHANG_MS = 3_000L
+
+        private const val SAME_TITLE_SCORE = 70
+        private const val SAME_BASE_TITLE_SCORE = 60
+        private const val SIMILAR_TITLE_SCORE = 50
+        private const val MIN_TITLE_COVERAGE = 0.75
+        private const val SAME_ARTIST_SCORE = 30
+        private const val SHARED_ARTIST_SCORE = 22
+        private const val PARTIAL_ARTIST_SCORE = 15
+        private const val UNKNOWN_ARTIST_SCORE = 10
+        private val UNKNOWN_ARTIST_NAMES = setOf("", "unknown", "unknown artist", "various", "various artists")
+
+        private val BRACKETED_TEXT_REGEX = Regex("""[\(\[\{][^\)\]\}]*[\)\]\}]""")
+        private val COMBINING_MARK_REGEX = Regex("""\p{Mn}+""")
+        private val APOSTROPHE_REGEX = Regex("""[\u2018\u2019'`]""")
+        private val NON_WORD_REGEX = Regex("""[^\p{L}\p{N}]+""")
+        private val ARTIST_SEPARATOR_REGEX = Regex(
+            """[,;/&+、，]|\s(?:feat|ft|featuring|with|vs|x|and)\b\.?""",
+            RegexOption.IGNORE_CASE
+        )
+
+        // " - Remastered 2011", " - Radio Edit", " feat. Someone": the same song under a longer name.
+        private val TITLE_SUFFIX_REGEX = Regex(
+            """\s(?:feat|ft|featuring)\b.*$|""" +
+                """\s[\-–—]\s(?:\d{4}\s+)?(?:remaster(?:ed)?|live|acoustic|mono|stereo|single|radio|bonus)\b[^\-]*$|""" +
+                """\s[\-–—]\s[^\-]*\b(?:remaster(?:ed)?|version|edit|mix|remix)(?:\s+\d{4})?\s*$""",
+            RegexOption.IGNORE_CASE
+        )
 
         private val APPLE_INDEX_SCRIPT_REGEX = Regex("""/assets/index[~.-][^"' <]+\.js""")
         private val APPLE_JWT_TOKEN_REGEX = Regex("""eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+""")
+        private val TTML_BODY_DURATION_REGEX = Regex("""<body[^>]*\bdur="([^"]+)"""")
         private val ISRC_REGEX = Regex("""^[A-Z0-9]{12}$""")
         private val JSONP_WRAPPER_REGEX = Regex("""^\s*[a-zA-Z0-9_$.]+\s*\((.*)\)\s*;?\s*$""", RegexOption.DOT_MATCHES_ALL)
     }
@@ -286,6 +317,11 @@ class MornyeLyricsProviderChain(
             .ifEmpty { listOf(LyricsProviderType.ZARZ_LRC, LyricsProviderType.LRCLIB) }
 
         val durationSec = if (durationMs > 0L) durationMs / 1000.0 else 0.0
+        // A title alone fits many songs. Without an artist the user has to pick the lyrics.
+        val searchablePairs = (listOf(title to artist) + candidatePairs)
+            .filterNot { (_, candArtist) -> isUnknownArtist(candArtist) }
+            .distinct()
+        val (primaryTitle, primaryArtist) = searchablePairs.firstOrNull() ?: return@withContext null
         val semaphore = Semaphore(3)
 
         coroutineScope {
@@ -296,10 +332,10 @@ class MornyeLyricsProviderChain(
                         runCatching {
                             fetchFromSingleProvider(
                                 provider = provider,
-                                title = title,
-                                artist = artist,
+                                title = primaryTitle,
+                                artist = primaryArtist,
                                 durationSec = durationSec,
-                                candidatePairs = candidatePairs,
+                                candidatePairs = searchablePairs,
                                 lrclibFetcher = lrclibFetcher
                             )
                         }.getOrNull()?.let { index to it }
@@ -403,6 +439,11 @@ class MornyeLyricsProviderChain(
                     provider = provider.displayName
                 )
                 if (parsed.synced.isNullOrEmpty() && parsed.plain.isNullOrEmpty()) {
+                    continue
+                }
+                if (LyricsUtils.isNoLyricsNotice(parsed)) continue
+                if (!endsWithinSong(parsed, durationSec)) {
+                    Log.d(TAG, "Provider ${provider.displayName} answered with a longer song, ignoring it")
                     continue
                 }
                 Log.d(TAG, "Successfully fetched lyrics from ${provider.displayName} for $candArtist - $candTitle")
@@ -1027,6 +1068,12 @@ class MornyeLyricsProviderChain(
             JsonParser.parseString(resp.body.string()).asJsonObjectOrNull()
         } ?: return null
 
+        // The server searches loosely and may answer with another song of the same name.
+        if (!isLyricsPlusMatch(json.get("metadata").asJsonObjectOrNull(), title, artist, durationSec)) {
+            Log.d(TAG, "LyricsPlus answered with a different song, ignoring it")
+            return null
+        }
+
         val kind = json.getStringOrNull("type")?.lowercase(Locale.ROOT).orEmpty()
         val isWordTimed = kind == "word" || kind == "syllable"
         val lyricsArr = json.getAsJsonArray("lyrics") ?: return null
@@ -1072,6 +1119,37 @@ class MornyeLyricsProviderChain(
         }
         return outLines.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
+
+    /** True only when the answer names its song, and title, artist and length fit the request. */
+    internal fun isLyricsPlusMatch(
+        metadata: JsonObject?,
+        title: String,
+        artist: String,
+        durationSec: Double
+    ): Boolean {
+        val foundTitle = metadata?.getStringOrNull("title")?.takeIf { it.isNotBlank() } ?: return false
+        return scoreTrackCandidate(
+            candTitle = foundTitle,
+            candArtist = metadata.getStringOrNull("artist").orEmpty(),
+            candDurationSec = parseClockSeconds(metadata.getStringOrNull("totalDuration")),
+            reqTitle = title,
+            reqArtist = artist,
+            reqDurationSec = durationSec
+        ) != null
+    }
+
+    /** This source does not name its song, so the length in `<body dur>` is the only proof it fits. */
+    internal fun isTtmlLengthCompatible(ttml: String, durationSec: Double): Boolean {
+        val ttmlSec = parseClockSeconds(TTML_BODY_DURATION_REGEX.find(ttml)?.groupValues?.get(1))
+        if (durationSec <= 0.0) return true
+        return abs(ttmlSec - durationSec) <= MAX_DURATION_DIFF_SEC
+    }
+
+    /** Parses `3:58.467`, `1:03:58` or `238.467s`; 0 when the length is missing or unreadable. */
+    private fun parseClockSeconds(value: String?): Double =
+        value?.trim()?.removeSuffix("s")?.split(":")
+            ?.fold(0.0) { total, part -> total * 60 + (part.toDoubleOrNull() ?: return 0.0) }
+            ?: 0.0
 
     private fun formatKpoeSyllables(syllables: List<JsonObject>): String {
         val sb = StringBuilder()
@@ -1125,7 +1203,7 @@ class MornyeLyricsProviderChain(
         } ?: return null
 
         val ttml = json.getStringOrNull("ttml")?.trim().orEmpty()
-        if (ttml.isEmpty()) return null
+        if (ttml.isEmpty() || !isTtmlLengthCompatible(ttml, durationSec)) return null
         return TtmlLyricsParser.parseToEnhancedLrc(ttml)
     }
 
@@ -1352,7 +1430,7 @@ class MornyeLyricsProviderChain(
                 candDurationSec = candDurSec,
                 reqTitle = title,
                 reqArtist = artist,
-                reqDurationSec = resolvedDurationSec
+                reqDurationSec = if (durationSec > 0.0) durationSec else resolvedDurationSec
             ) ?: continue
 
             if (score > bestScore) {
@@ -1576,7 +1654,12 @@ class MornyeLyricsProviderChain(
 
     // ─── Helpers & Matching ────────────────────────────────────────────────────
 
-    private fun scoreTrackCandidate(
+    /**
+     * Rates how well a search result fits the requested song, or null when it may be another song.
+     * Showing no lyrics is better than showing those of a different song, so anything that is not
+     * clearly the same title, artist and length is refused.
+     */
+    internal fun scoreTrackCandidate(
         candTitle: String,
         candArtist: String,
         candDurationSec: Double,
@@ -1584,54 +1667,98 @@ class MornyeLyricsProviderChain(
         reqArtist: String,
         reqDurationSec: Double
     ): Int? {
-        val normCandTitle = normalizeMatchText(candTitle)
-        val normReqTitle = normalizeMatchText(reqTitle)
-        if (normCandTitle.isEmpty() || normReqTitle.isEmpty()) return null
-
-        val titleScore = when {
-            normCandTitle == normReqTitle -> 70
-            normCandTitle.contains(normReqTitle) || normReqTitle.contains(normCandTitle) -> 55
-            else -> {
-                val candTokens = normCandTitle.split(" ").filter { it.isNotBlank() }.toSet()
-                val reqTokens = normReqTitle.split(" ").filter { it.isNotBlank() }.toSet()
-                val overlap = candTokens.intersect(reqTokens).size
-                if (reqTokens.isNotEmpty() && overlap.toDouble() / reqTokens.size >= 0.75) 45 else return null
-            }
-        }
-
-        val normReqArtist = normalizeMatchText(reqArtist)
-        val normCandArtist = normalizeMatchText(candArtist)
-        val artistScore = if (normReqArtist.isEmpty() || normReqArtist == "unknown" || normReqArtist == "unknown artist" || normReqArtist == "various artists" || normReqArtist == "various") {
-            10
-        } else if (normCandArtist == normReqArtist) {
-            30
-        } else if (normCandArtist.contains(normReqArtist) || normReqArtist.contains(normCandArtist)) {
-            22
+        val titleScore = scoreTitle(candTitle, reqTitle) ?: return null
+        val artistScore = if (isUnknownArtist(reqArtist)) {
+            UNKNOWN_ARTIST_SCORE
         } else {
-            val candArtTokens = normCandArtist.split(" ").filter { it.length > 1 }.toSet()
-            val reqArtTokens = normReqArtist.split(" ").filter { it.length > 1 }.toSet()
-            if (candArtTokens.intersect(reqArtTokens).isNotEmpty()) 15 else return null
+            scoreArtist(candArtist, reqArtist) ?: return null
         }
+        val isSameTitle = titleScore == SAME_TITLE_SCORE
+        val isSureOfArtist = artistScore >= SHARED_ARTIST_SCORE
+        if (!isSameTitle && !isSureOfArtist) return null
 
-        if (reqDurationSec > 0.0 && candDurationSec > 0.0) {
-            val diff = abs(candDurationSec - reqDurationSec)
-            if (diff > 8.0) return null
-            val durBonus = (8.0 - diff).toInt().coerceAtLeast(0)
-            return titleScore + artistScore + durBonus
+        if (reqDurationSec <= 0.0 || candDurationSec <= 0.0) {
+            return (titleScore + artistScore).takeIf { isSameTitle && artistScore != PARTIAL_ARTIST_SCORE }
         }
+        val maxDiff = if (isSameTitle && isSureOfArtist) MAX_DURATION_DIFF_SEC else STRICT_DURATION_DIFF_SEC
+        val diff = abs(candDurationSec - reqDurationSec)
+        if (diff > maxDiff) return null
+        return titleScore + artistScore + (MAX_DURATION_DIFF_SEC - diff).toInt().coerceAtLeast(0)
+    }
 
-        return titleScore + artistScore
+    private fun scoreTitle(candTitle: String, reqTitle: String): Int? {
+        val fullCand = simplify(candTitle).withoutSpaces()
+        if (fullCand.isNotEmpty() && fullCand == simplify(reqTitle).withoutSpaces()) return SAME_TITLE_SCORE
+
+        // Equal except for a note such as "(feat. X)": usually the same song, but it can also be a
+        // remix with other words, so the length has to be closer.
+        val cand = normalizeMatchText(candTitle.replace(TITLE_SUFFIX_REGEX, ""))
+        val req = normalizeMatchText(reqTitle.replace(TITLE_SUFFIX_REGEX, ""))
+        if (cand.isEmpty() || req.isEmpty()) return null
+        if (cand.withoutSpaces() == req.withoutSpaces()) return SAME_BASE_TITLE_SCORE
+        if (isMostlyContainedUnspaced(cand, req)) return SIMILAR_TITLE_SCORE
+
+        val candTokens = cand.split(" ").toSet()
+        val reqTokens = req.split(" ").toSet()
+        val coverage = candTokens.intersect(reqTokens).size.toDouble() / maxOf(candTokens.size, reqTokens.size)
+        return SIMILAR_TITLE_SCORE.takeIf { coverage >= MIN_TITLE_COVERAGE }
+    }
+
+    private fun scoreArtist(candArtist: String, reqArtist: String): Int? {
+        val cand = normalizeMatchText(candArtist)
+        val req = normalizeMatchText(reqArtist)
+        if (cand.isEmpty() || req.isEmpty()) return null
+        if (cand.withoutSpaces() == req.withoutSpaces()) return SAME_ARTIST_SCORE
+
+        val candNames = splitArtistNames(candArtist)
+        val reqNames = splitArtistNames(reqArtist)
+        if (candNames.intersect(reqNames).isNotEmpty()) return SHARED_ARTIST_SCORE
+
+        val isPartOfName = " $cand ".contains(" $req ") || " $req ".contains(" $cand ") ||
+            isMostlyContainedUnspaced(cand, req)
+        return PARTIAL_ARTIST_SCORE.takeIf { isPartOfName }
+    }
+
+    private fun splitArtistNames(value: String): Set<String> =
+        value.split(ARTIST_SEPARATOR_REGEX)
+            .map { normalizeMatchText(it).withoutSpaces() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+    /** Containment for scripts that do not put spaces between words, such as Chinese or Japanese. */
+    private fun isMostlyContainedUnspaced(a: String, b: String): Boolean {
+        val (shorter, longer) = listOf(a.withoutSpaces(), b.withoutSpaces()).sortedBy { it.length }
+        return shorter.length >= 2 &&
+            shorter.length * 2 >= longer.length &&
+            shorter.all { Character.isIdeographic(it.code) || it in '\u3040'..'\u30FF' || it in '\uAC00'..'\uD7A3' } &&
+            longer.contains(shorter)
+    }
+
+    private fun String.withoutSpaces(): String = replace(" ", "")
+
+    private fun isUnknownArtist(value: String): Boolean = normalizeMatchText(value) in UNKNOWN_ARTIST_NAMES
+
+    /** Lyrics that go on after the song has ended belong to another recording. */
+    internal fun endsWithinSong(lyrics: Lyrics, durationSec: Double): Boolean {
+        val lastLineMs = lyrics.synced?.maxOfOrNull { it.time } ?: return true
+        return durationSec <= 0.0 || lastLineMs <= durationSec * 1000 + MAX_LYRICS_OVERHANG_MS
     }
 
     private fun normalizeMatchText(value: String): String {
-        val strippedBrackets = value.replace(Regex("""[\(\[\{][^)\]\}]*[\)\]\}]"""), " ")
-        val deaccented = Normalizer.normalize(strippedBrackets.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-            .replace(Regex("""\p{Mn}+"""), "")
-        return deaccented
+        val withoutBrackets = value.replace(BRACKETED_TEXT_REGEX, " ")
+        return simplify(withoutBrackets.takeIf { kept -> kept.any { it.isLetterOrDigit() } } ?: value)
+    }
+
+    /** Drops case, accents and punctuation. */
+    private fun simplify(text: String): String {
+        return Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFKD)
+            .replace(COMBINING_MARK_REGEX, "")
+            .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
+            .replace('đ', 'd')
             .replace("&", " and ")
-            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .replace(APOSTROPHE_REGEX, "")
+            .replace(NON_WORD_REGEX, " ")
             .trim()
-            .replace(Regex("""\s+"""), " ")
     }
 
     private fun decodeBase64Lyrics(raw: String): String? {

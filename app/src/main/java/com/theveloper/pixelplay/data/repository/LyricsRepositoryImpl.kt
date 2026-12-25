@@ -1,6 +1,8 @@
 package com.theveloper.pixelplay.data.repository
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
@@ -11,6 +13,8 @@ import androidx.core.net.toUri
 import com.google.gson.Gson
 import com.kyant.taglib.TagLib
 import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.database.LYRICS_SOURCE_REMOTE
+import com.theveloper.pixelplay.data.database.LYRICS_SOURCE_REMOTE_UNVERIFIED
 import com.theveloper.pixelplay.data.database.MusicDao
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.data.model.SyncedLine
@@ -21,6 +25,7 @@ import com.theveloper.pixelplay.data.network.lyrics.LrcLibResponse
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderPreferences
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import com.theveloper.pixelplay.data.network.lyrics.MornyeLyricsProviderChain
+import com.theveloper.pixelplay.data.network.lyrics.ProviderChainLyricsHit
 import com.theveloper.pixelplay.utils.LyricsImportSecurity
 import com.theveloper.pixelplay.utils.LyricsImportValidationResult
 import com.theveloper.pixelplay.utils.LogUtils
@@ -28,13 +33,17 @@ import com.theveloper.pixelplay.utils.LyricsUtils
 import com.theveloper.pixelplay.utils.MultiLangRomanizer
 import com.theveloper.pixelplay.utils.NetworkRetryUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
 import java.io.File
 import java.io.FileOutputStream
@@ -86,7 +95,9 @@ internal fun parseBestEmbeddedLyricsField(propertyMap: Map<String, Array<String>
 private data class LyricsData(
     val plainLyrics: String?,
     val syncedLyrics: String?,
-    val wordByWordLyrics: String? = null
+    val wordByWordLyrics: String? = null,
+    // Absent in files written before lyrics were matched strictly.
+    val matchVersion: Int = 0
 ) {
     fun hasLyrics(): Boolean =
         !plainLyrics.isNullOrBlank() ||
@@ -207,6 +218,17 @@ class LyricsRepositoryImpl @Inject constructor(
             "high-res",
             "mqa"
         )
+        private const val LYRICS_MATCH_VERSION = 2
+
+        private const val INSTRUMENTAL_CHECK_TIMEOUT_MS = 5_000L
+        private const val INSTRUMENTAL_CHECK_DURATION_DIFF_SEC = 5.0
+        private val PROVIDERS_WITHOUT_FAN_LYRICS = setOf(
+            LyricsProviderType.ZARZ_LRC,
+            LyricsProviderType.APPLE_MUSIC,
+            LyricsProviderType.LRCRED,
+            LyricsProviderType.LRCLIB
+        )
+
         private val UNKNOWN_ARTISTS = setOf(
             "",
             "<unknown>",
@@ -439,7 +461,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
         if (!forceRefresh) {
             // Always honor explicit song.lyrics or manually assigned lyrics immediately.
-            // For auto-cached sources ("remote", "local_file"), only short-circuit when they match
+            // For auto-cached sources (LYRICS_SOURCE_REMOTE, "local_file"), only short-circuit when they match
             // the primary source in sourcePreference so switching sourcePreference takes effect.
             val manualOrMatchingStored = loadStoredLyrics(
                 song = song,
@@ -501,11 +523,6 @@ class LyricsRepositoryImpl @Inject constructor(
                     // Cache the result
                     lyricsCache.put(cacheKey, lyrics)
                     
-                    // Save to JSON disk cache if from API
-                    if (sourceName == "API") {
-                        saveLocalLyricsJson(song, lyrics)
-                    }
-                    
                     return@withContext lyrics
                 }
             } catch (e: Exception) {
@@ -532,22 +549,31 @@ class LyricsRepositoryImpl @Inject constructor(
      */
     private suspend fun fetchLyricsFromAPI(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         // Check stored remote DB entry or JSON disk cache first
+        var unverifiedLyrics: Lyrics? = null
         song.id.toLongOrNull()?.let { numericSongId ->
             val entity = lyricsDao.getLyrics(numericSongId)
             val rawLyrics = entity?.content?.trim()?.takeIf { it.isNotBlank() }
-            if (rawLyrics != null && entity.source == "remote") {
+            if (rawLyrics != null && (entity.source == LYRICS_SOURCE_REMOTE || entity.source == LYRICS_SOURCE_REMOTE_UNVERIFIED)) {
                 val parsed = parseStoredLyrics(rawLyrics, isRemote = true)
                 if (parsed != null && isStoredRemoteLyricsValidForSong(song, parsed, rawLyrics)) {
-                    Log.d(TAG, "===== LOADED REMOTE LYRICS FROM DB CACHE =====")
-                    return@withContext parsed
+                    if (entity.source == LYRICS_SOURCE_REMOTE) {
+                        Log.d(TAG, "===== LOADED REMOTE LYRICS FROM DB CACHE =====")
+                        return@withContext parsed
+                    }
+                    unverifiedLyrics = parsed
                 }
             }
         }
 
-        val cachedJson = loadLocalLyricsJson(song)
-        if (cachedJson != null) {
-            Log.d(TAG, "===== LOADED LYRICS FROM JSON DISK CACHE =====")
-            return@withContext cachedJson
+        if (unverifiedLyrics == null) {
+            val cachedJson = loadLocalLyricsJson(song)
+            if (cachedJson != null) {
+                if (readLyricsJsonCache(song).isVerified()) {
+                    Log.d(TAG, "===== LOADED LYRICS FROM JSON DISK CACHE =====")
+                    return@withContext cachedJson
+                }
+                unverifiedLyrics = cachedJson
+            }
         }
 
         val candidatePairs = buildChainCandidatePairs(song)
@@ -566,7 +592,7 @@ class LyricsRepositoryImpl @Inject constructor(
                     fetchFromLrcLibPair(song)
                 }
             )
-        }.getOrNull()
+        }.getOrNull().takeUnlessInstrumental(song)
 
         if (chainHit != null && chainHit.parsedLyrics.isValid()) {
             try {
@@ -575,23 +601,82 @@ class LyricsRepositoryImpl @Inject constructor(
                         songId = song.id.toLong(),
                         content = chainHit.rawLrc,
                         isSynced = !chainHit.parsedLyrics.synced.isNullOrEmpty(),
-                        source = "remote"
+                        source = LYRICS_SOURCE_REMOTE
                     )
                 )
             } catch (e: NumberFormatException) {
                 Log.w(TAG, "Skipping database save for non-numeric song ID: ${song.id}")
             }
+            saveLocalLyricsJson(song, chainHit.parsedLyrics)
             return@withContext chainHit.parsedLyrics
         }
 
         val lrclibEnabled = LyricsProviderPreferences.getProviderConfigs(context)
             .any { it.enabled && it.provider == LyricsProviderType.LRCLIB }
-        return@withContext if (!lrclibInvoked && lrclibEnabled) {
-            fetchFromLrcLibPair(song)?.first
-        } else {
+        val lrclibLyrics = if (!lrclibInvoked && lrclibEnabled) fetchFromLrcLibPair(song)?.first else null
+        if (lrclibLyrics != null) {
+            deleteUnverifiedLyrics(song)
+            saveLocalLyricsJson(song, lrclibLyrics)
+            return@withContext lrclibLyrics
+        }
+
+        // Skipping to another song cancels the search, which says nothing about the lyrics.
+        currentCoroutineContext().ensureActive()
+
+        // Old lyrics that no source confirms are most likely those of another song. Offline there
+        // is no way to tell, so they stay until the next time the song plays with a connection.
+        if (unverifiedLyrics != null && isOnline()) {
+            Log.i(TAG, "Dropping stored lyrics that no source confirms for song: ${song.title}")
+            deleteUnverifiedLyrics(song)
+            unverifiedLyrics = null
+        }
+        return@withContext unverifiedLyrics
+    }
+
+    /**
+     * Some sources hold fan-written lyrics for instrumental music. The title, artist and length all
+     * fit then, so LRCLIB is asked too: it marks instrumental recordings.
+     */
+    private suspend fun ProviderChainLyricsHit?.takeUnlessInstrumental(song: Song): ProviderChainLyricsHit? {
+        if (this == null || provider in PROVIDERS_WITHOUT_FAN_LYRICS) return this
+        return takeUnless { isMarkedInstrumental(song) }
+    }
+
+    internal suspend fun isMarkedInstrumental(song: Song): Boolean {
+        val recordings = try {
+            withTimeoutOrNull(INSTRUMENTAL_CHECK_TIMEOUT_MS) {
+                lrcLibApiService.searchLyrics(trackName = song.title, artistName = song.displayArtist)
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not check whether the song is instrumental: ${e.message}")
             null
         }
+        val sameSong = recordings.orEmpty().filter { recording ->
+            abs(recording.duration - song.duration / 1000.0) <= INSTRUMENTAL_CHECK_DURATION_DIFF_SEC &&
+                normalizeForMatch(recording.name) == normalizeForMatch(song.title) &&
+                artistMatchScore(song.displayArtist, recording.artistName) != null
+        }
+        return sameSong.isNotEmpty() && sameSong.all { it.instrumental && !hasLyrics(it) }
     }
+
+    private suspend fun deleteUnverifiedLyrics(song: Song) {
+        song.id.toLongOrNull()?.let { songId ->
+            if (lyricsDao.getLyrics(songId)?.source == LYRICS_SOURCE_REMOTE_UNVERIFIED) {
+                lyricsDao.deleteLyrics(songId)
+            }
+        }
+        if (!readLyricsJsonCache(song).isVerified()) deleteLyricsJsonCache(song)
+    }
+
+    private fun LyricsData?.isVerified(): Boolean = this != null && matchVersion >= LYRICS_MATCH_VERSION
+
+    private fun isOnline(): Boolean = runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        manager.getNetworkCapabilities(manager.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }.getOrDefault(false)
 
     private fun buildChainCandidatePairs(song: Song): List<Pair<String, String>> {
         val rawTitle = song.title.trim()
@@ -780,14 +865,24 @@ class LyricsRepositoryImpl @Inject constructor(
     private fun hasSyncedLyrics(response: LrcLibResponse): Boolean =
         !response.syncedLyrics.isNullOrBlank()
 
-    private fun extractTitleArtistCandidates(song: Song): List<Pair<String, String>> {
+    internal fun extractTitleArtistCandidates(song: Song): List<Pair<String, String>> {
         val candidates = mutableListOf<Pair<String, String>>()
         val primaryTitle = song.title.trim()
         val primaryArtist = song.displayArtist.trim()
         candidates.add(primaryTitle to primaryArtist)
 
-        val rawSources = listOf(primaryTitle, songFileName(song))
-        for (source in rawSources) {
+        val fileName = songFileName(song)
+        for (source in listOf(primaryTitle, fileName)) {
+            // "superstar - jjean.flac" must not be searched as a song called "jjean": the tags already
+            // say that is the artist, and such a search finds other songs of theirs. In the same way
+            // "Album - Song.flac" must not be searched as the album's title track.
+            fun addGuess(title: String, artist: String) {
+                val isPossibleTitle = isUnknownArtist(primaryArtist) ||
+                    (normalizeForMatch(title) != normalizeForMatch(primaryArtist) &&
+                        (source != fileName || normalizeForMatch(title) == normalizeForMatch(primaryTitle)))
+                if (isPossibleTitle) candidates.add(title to artist)
+            }
+
             if (source.isBlank()) continue
             val withoutTrackNum = source.replace(Regex("""^\s*\d{1,3}\s*[\._-]\s+"""), "").trim()
             val parts = SPACED_HYPHEN_SPLIT_REGEX.split(withoutTrackNum)
@@ -798,11 +893,11 @@ class LyricsRepositoryImpl @Inject constructor(
                 val partA = parts[0]
                 val partB = parts[1]
                 // Both "Artist - Title" and "Title - Artist" are common in downloaded MP3s
-                candidates.add(partB to partA)
-                candidates.add(partA to partB)
+                addGuess(title = partB, artist = partA)
+                addGuess(title = partA, artist = partB)
                 if (!isUnknownArtist(primaryArtist)) {
-                    candidates.add(partB to primaryArtist)
-                    candidates.add(partA to primaryArtist)
+                    addGuess(title = partB, artist = primaryArtist)
+                    addGuess(title = partA, artist = primaryArtist)
                 }
             }
         }
@@ -861,11 +956,8 @@ class LyricsRepositoryImpl @Inject constructor(
             val artistScore = artistMatchScore(candidateArtist, response.artistName, mode)
             if (!unknownArtist && artistScore == null) continue
 
-            // When artist is unknown in AUTOMATIC mode, require a high-confidence title match
-            // and tight duration match so we don't pick a random song with a vaguely similar title.
-            if (unknownArtist && mode == RemoteLyricsMatchMode.AUTOMATIC) {
-                if (titleScore < 65 || durationDiff > 4.5) continue
-            }
+            // A title alone fits many songs. Without an artist the user has to pick the lyrics.
+            if (unknownArtist && mode == RemoteLyricsMatchMode.AUTOMATIC) continue
 
             val pairScore = titleScore + (artistScore ?: 0)
             if (bestCombinedPairScore == null || pairScore > bestCombinedPairScore) {
@@ -1380,7 +1472,8 @@ class LyricsRepositoryImpl @Inject constructor(
             val lyricsData = LyricsData(
                 plainLyrics = lyrics.plain?.joinToString("\n"),
                 syncedLyrics = syncedLyricsText,
-                wordByWordLyrics = wordByWordLyrics
+                wordByWordLyrics = wordByWordLyrics,
+                matchVersion = LYRICS_MATCH_VERSION
             )
 
             val file = File(lyricsDir, fileName)
@@ -1583,18 +1676,21 @@ class LyricsRepositoryImpl @Inject constructor(
         includeMemoryCache: Boolean,
         onlyManualOrMatchingPreference: LyricsSourcePreference? = null
     ): Pair<Lyrics, String>? = withContext(Dispatchers.IO) {
+        val entity = song.id.toLongOrNull()?.let { lyricsDao.getLyrics(it) }
+        // The song query fills song.lyrics from the same table, so it can hold unverified lyrics too.
+        val unverifiedContent = entity?.takeIf { it.source == LYRICS_SOURCE_REMOTE_UNVERIFIED }?.content?.trim()
+
         song.lyrics
             ?.trim()
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() && it != unverifiedContent }
             ?.let { rawLyrics ->
                 parseStoredLyrics(rawLyrics, isRemote = false)?.let { return@withContext it to rawLyrics }
             }
 
         song.id.toLongOrNull()?.let { numericSongId ->
-            val entity = lyricsDao.getLyrics(numericSongId)
             val rawLyrics = entity?.content?.trim()?.takeIf { it.isNotBlank() }
-            if (rawLyrics != null) {
-                val isRemoteSource = entity.source == "remote"
+            if (rawLyrics != null && unverifiedContent == null) {
+                val isRemoteSource = entity.source == LYRICS_SOURCE_REMOTE
                 val isLocalFileSource = entity.source == "local_file"
                 val isAutoCachedSource = isRemoteSource || isLocalFileSource
                 val shouldReturnForPreference = when (onlyManualOrMatchingPreference) {
@@ -1623,7 +1719,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
         if (onlyManualOrMatchingPreference == null || onlyManualOrMatchingPreference == LyricsSourcePreference.API_FIRST) {
             readLyricsJsonCache(song)
-                ?.takeIf { it.hasLyrics() }
+                ?.takeIf { it.hasLyrics() && it.isVerified() }
                 ?.let { data ->
                     val rawLyrics = data.wordByWordLyrics ?: data.syncedLyrics ?: data.plainLyrics
                     if (!rawLyrics.isNullOrBlank()) {
@@ -1664,7 +1760,7 @@ class LyricsRepositoryImpl @Inject constructor(
         parsedLyrics: Lyrics,
         rawLyrics: String
     ): Boolean {
-        if (!isLrcMetadataHeaderCompatible(song, rawLyrics)) {
+        if (!isLrcMetadataHeaderCompatible(song, rawLyrics) || LyricsUtils.isNoLyricsNotice(parsedLyrics)) {
             return false
         }
         val synced = parsedLyrics.synced
@@ -1753,7 +1849,7 @@ class LyricsRepositoryImpl @Inject constructor(
                     lrclibInvoked = true
                     fetchFromLrcLibPair(song)
                 }
-            )
+            ).takeUnlessInstrumental(song)
             if (chainHit != null) {
                 val parsedLyrics = chainHit.parsedLyrics
                 val rawLyricsToSave = chainHit.rawLrc
@@ -1764,7 +1860,7 @@ class LyricsRepositoryImpl @Inject constructor(
                                 songId = song.id.toLong(),
                                 content = rawLyricsToSave,
                                 isSynced = !parsedLyrics.synced.isNullOrEmpty(),
-                                source = "remote"
+                                source = LYRICS_SOURCE_REMOTE
                             )
                         )
                     } catch (e: NumberFormatException) {
@@ -1798,7 +1894,7 @@ class LyricsRepositoryImpl @Inject constructor(
                                  songId = song.id.toLong(),
                                  content = rawLyricsToSave,
                                  isSynced = !best.lyrics.synced.isNullOrEmpty(),
-                                 source = "remote"
+                                 source = LYRICS_SOURCE_REMOTE
                              )
                         )
                     } catch (e: NumberFormatException) {
@@ -1841,7 +1937,7 @@ class LyricsRepositoryImpl @Inject constructor(
                             songId = song.id.toLong(),
                             content = rawLyricsToSave,
                             isSynced = !parsedLyrics.synced.isNullOrEmpty(),
-                            source = "remote"
+                            source = LYRICS_SOURCE_REMOTE
                         )
                     )
                 } catch (e: NumberFormatException) {

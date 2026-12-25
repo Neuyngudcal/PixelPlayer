@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.data.repository
 
 import android.content.Context
+import android.net.ConnectivityManager
 import com.google.common.truth.Truth.assertThat
 import com.theveloper.pixelplay.data.database.LyricsEntity
 import com.theveloper.pixelplay.data.database.LyricsDao
@@ -324,4 +325,123 @@ class LyricsRepositoryImplTest {
             syncedLyrics = "[00:01.00]First line\n[00:05.00]Second line"
         )
     }
+
+    @Test
+    fun extractTitleArtistCandidates_neverSearchesTheTaggedArtistAsATitle() {
+        val candidates = candidatesFor(title = "superstar", artist = "jjean", fileName = "superstar - jjean.flac")
+
+        assertThat(candidates).containsExactly("superstar" to "jjean")
+    }
+
+    @Test
+    fun extractTitleArtistCandidates_guessesBothOrdersWhenTheArtistIsUnknown() {
+        val candidates = candidatesFor(title = "track", artist = "<unknown>", fileName = "superstar - jjean.flac")
+
+        assertThat(candidates).containsAtLeast("superstar" to "jjean", "jjean" to "superstar")
+    }
+
+    @Test
+    fun extractTitleArtistCandidates_keepsSelfTitledSongs() {
+        val candidates = candidatesFor(title = "Metallica", artist = "Metallica", fileName = "01.flac")
+
+        assertThat(candidates).containsExactly("Metallica" to "Metallica")
+    }
+
+    @Test
+    fun extractTitleArtistCandidates_neverSearchesTheAlbumInTheFileNameAsATitle() {
+        val candidates = candidatesFor(title = "Beat It", artist = "Michael Jackson", fileName = "Thriller - Beat It.flac")
+
+        assertThat(candidates.map { it.first }.distinct()).containsExactly("Beat It")
+    }
+
+    @Test
+    fun getLyrics_dropsOldLyricsThatNoSourceConfirms() = runTest {
+        val lyricsDao = daoWithOldRemoteLyrics()
+        val song = oldLyricsSong()
+
+        val lyrics = oldLyricsRepository(lyricsDao, online = true).getLyrics(song, LyricsSourcePreference.API_FIRST)
+
+        assertThat(lyrics).isNull()
+        coVerify(exactly = 1) { lyricsDao.deleteLyrics(105L) }
+    }
+
+    @Test
+    fun getLyrics_keepsOldLyricsWhileOffline() = runTest {
+        val lyricsDao = daoWithOldRemoteLyrics()
+        val song = oldLyricsSong()
+
+        val lyrics = oldLyricsRepository(lyricsDao, online = false).getLyrics(song, LyricsSourcePreference.API_FIRST)
+
+        assertThat(lyrics?.synced?.first()?.line).isEqualTo("Words of another song")
+        coVerify(exactly = 0) { lyricsDao.deleteLyrics(any()) }
+    }
+
+    @Test
+    fun getLyrics_keepsLyricsThatWereMatchedStrictly() = runTest {
+        val lyricsDao = daoWithOldRemoteLyrics(source = "remote_v2")
+
+        val lyrics = oldLyricsRepository(lyricsDao, online = true)
+            .getLyrics(oldLyricsSong().copy(lyrics = null), LyricsSourcePreference.API_FIRST)
+
+        assertThat(lyrics).isNotNull()
+        coVerify(exactly = 0) { lyricsDao.deleteLyrics(any()) }
+    }
+
+    @Test
+    fun isMarkedInstrumental_onlyWhenEveryRecordingOfTheSongIs() = runTest {
+        val song = testSong(id = "106", title = "Safe Haven", artist = "Garoad", duration = 159_957L)
+        val instrumental = lrcResponse("Safe Haven", "Garoad", 160.0).copy(syncedLyrics = null, instrumental = true)
+
+        assertThat(isMarkedInstrumental(song, instrumental)).isTrue()
+        assertThat(isMarkedInstrumental(song, instrumental, lrcResponse("Safe Haven", "Garoad", 160.0))).isFalse()
+        assertThat(isMarkedInstrumental(song, instrumental.copy(artistName = "Somebody Else"))).isFalse()
+        assertThat(isMarkedInstrumental(song, instrumental.copy(duration = 220.0))).isFalse()
+        assertThat(isMarkedInstrumental(song)).isFalse()
+    }
+
+    private suspend fun isMarkedInstrumental(song: Song, vararg recordings: LrcLibResponse): Boolean {
+        val apiService = mockk<LrcLibApiService>(relaxed = true)
+        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(*recordings)
+        return LyricsRepositoryImpl(
+            context = testContext(),
+            lrcLibApiService = apiService,
+            lyricsDao = mockk<LyricsDao>(relaxed = true),
+            okHttpClient = mockk<OkHttpClient>(relaxed = true)
+        ).isMarkedInstrumental(song)
+    }
+
+    private val oldLyrics = "[00:10.00]Words of another song"
+
+    private fun daoWithOldRemoteLyrics(source: String = "remote") = mockk<LyricsDao>(relaxed = true).also { dao ->
+        coEvery { dao.getLyrics(105L) } returns LyricsEntity(105L, oldLyrics, isSynced = true, source = source)
+    }
+
+    // The song query fills Song.lyrics from the lyrics table.
+    private fun oldLyricsSong() =
+        testSong(id = "105", title = "Quiet Song", artist = "Nobody Known", duration = 200_000L).copy(lyrics = oldLyrics)
+
+    private fun oldLyricsRepository(lyricsDao: LyricsDao, online: Boolean): LyricsRepositoryImpl {
+        val apiService = mockk<LrcLibApiService>(relaxed = true)
+        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns emptyArray()
+        coEvery { apiService.getLyrics(any(), any(), any(), any()) } returns null
+        val connectivity = mockk<ConnectivityManager>(relaxed = true)
+        every { connectivity.getNetworkCapabilities(any())?.hasCapability(any()) } returns online
+        val context = testContext()
+        every { context.getSystemService(Context.CONNECTIVITY_SERVICE) } returns connectivity
+        return LyricsRepositoryImpl(
+            context = context,
+            lrcLibApiService = apiService,
+            lyricsDao = lyricsDao,
+            okHttpClient = mockk<OkHttpClient>(relaxed = true)
+        )
+    }
+
+    private fun candidatesFor(title: String, artist: String, fileName: String) = LyricsRepositoryImpl(
+        context = mockk<Context>(relaxed = true),
+        lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
+        lyricsDao = mockk<LyricsDao>(relaxed = true),
+        okHttpClient = mockk<OkHttpClient>(relaxed = true)
+    ).extractTitleArtistCandidates(
+        Song.emptySong().copy(title = title, artist = artist, path = "/music/$fileName")
+    )
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -446,7 +447,8 @@ fun MornyeSweepingWordSpan(
     }
 
     // Only allocate glow tracking on held notes (> 900ms); quantize to 0..6 to protect TextBlobCache.
-    val canGlow = (effectiveEndMs - startMs) > 900
+    // Dark lyrics never glow: a dark halo on a light surface reads as a smudge behind the word.
+    val canGlow = (effectiveEndMs - startMs) > 900 && activeColor.luminance() > 0.5f
     val glowStep by if (canGlow) {
         remember(isCurrentLine, startMs, effectiveEndMs, currentPositionProvider) {
             derivedStateOf {
@@ -543,10 +545,11 @@ fun MornyeSweepingWordSpan(
                 )
             }
             else -> {
-                // Unsung dim base word
+                // Unsung dim base word. It carries the glow: the sweep overlay below is an offscreen
+                // layer, which would cut the halo into a box.
                 Text(
                     text = wordText,
-                    style = style,
+                    style = activeTextStyle,
                     color = baseTextColor,
                     fontSize = fontSize,
                     fontWeight = fontWeight
@@ -554,7 +557,7 @@ fun MornyeSweepingWordSpan(
                 // Soft-feathered horizontal gradient sweep overlay driven purely in draw phase
                 Text(
                     text = wordText,
-                    style = activeTextStyle,
+                    style = style,
                     color = activeColor,
                     fontSize = fontSize,
                     fontWeight = fontWeight,
