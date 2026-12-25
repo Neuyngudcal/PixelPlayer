@@ -80,6 +80,8 @@ import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.LyricsSheetColors
 import com.theveloper.pixelplay.presentation.components.LyricsSyncControls
 import com.theveloper.pixelplay.presentation.components.QueuePlaylistSongItem
+import com.theveloper.pixelplay.presentation.components.QueueUndoBar
+import com.theveloper.pixelplay.presentation.components.QueueUndoBarState
 import com.theveloper.pixelplay.presentation.components.SyncedLyricsList
 import com.theveloper.pixelplay.presentation.components.hasRomanization
 import com.theveloper.pixelplay.presentation.components.hasTranslation
@@ -133,6 +135,8 @@ internal fun TabletNowPlayingSidePanel(
     onFetchLyricsClick: () -> Unit,
     onPlayQueueSong: (Song, Int) -> Unit,
     onRemoveQueueSong: (String, Int) -> Unit,
+    queueUndoBarState: QueueUndoBarState,
+    onUndoRemoveQueueSong: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = LocalMaterialTheme.current
@@ -315,16 +319,25 @@ internal fun TabletNowPlayingSidePanel(
                             )
                         }
                         NowPlayingSidePanel.QUEUE, NowPlayingSidePanel.NONE -> {
-                            InlineQueuePanelContent(
-                                currentSong = currentSong,
-                                queue = queue,
-                                currentQueueSourceName = currentQueueSourceName,
-                                currentMediaItemIndex = currentMediaItemIndex,
-                                isPlaying = isPlaying,
-                                onPlayQueueSong = onPlayQueueSong,
-                                onRemoveQueueSong = onRemoveQueueSong,
-                                onExpandQueueSheet = { onExpandFullPanel(NowPlayingSidePanel.QUEUE) }
-                            )
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                InlineQueuePanelContent(
+                                    currentSong = currentSong,
+                                    queue = queue,
+                                    currentQueueSourceName = currentQueueSourceName,
+                                    currentMediaItemIndex = currentMediaItemIndex,
+                                    isPlaying = isPlaying,
+                                    onPlayQueueSong = onPlayQueueSong,
+                                    onRemoveQueueSong = onRemoveQueueSong,
+                                    onExpandQueueSheet = { onExpandFullPanel(NowPlayingSidePanel.QUEUE) }
+                                )
+                                QueueUndoBar(
+                                    state = queueUndoBarState,
+                                    onUndo = onUndoRemoveQueueSong,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                                )
+                            }
                         }
                     }
                 }

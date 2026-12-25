@@ -429,16 +429,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             .map { it.showQueueHistory }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = initialShowQueueHistory)
-    val queueUndoBarState by remember(playerViewModel) {
-        playerViewModel.playerUiState
-            .map { state ->
-                QueueUndoBarState(
-                    isVisible = state.showQueueItemUndoBar,
-                    removedSongTitle = state.lastRemovedQueueSong?.title.orEmpty()
-                )
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = QueueUndoBarState())
+    val queueUndoBarState by collectQueueUndoBarState(playerViewModel)
     val latestPlaybackQueue = rememberUpdatedState(currentPlaybackQueue)
     val latestQueueSourceName = rememberUpdatedState(currentQueueSourceName)
     val inactiveTimerValueDisplayState = rememberUpdatedState<String?>(null)

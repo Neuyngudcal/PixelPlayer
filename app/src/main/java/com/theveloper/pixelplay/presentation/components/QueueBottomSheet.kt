@@ -100,7 +100,6 @@ import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlay
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
 import com.theveloper.pixelplay.presentation.components.player.localizedQueueSourceName
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -197,12 +196,6 @@ import java.util.RandomAccess
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlin.math.abs
-
-@Immutable
-data class QueueUndoBarState(
-    val isVisible: Boolean = false,
-    val removedSongTitle: String = ""
-)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
@@ -1046,53 +1039,16 @@ fun QueueBottomSheet(
                 }
             }
 
-            AnimatedVisibility(
-                visible = queueUndoBarState.isVisible,
+            QueueUndoBar(
+                state = queueUndoBarState,
+                onUndo = onUndoRemoveSongFromQueue,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
                         bottom = navigationBarHeight + if (isContainedInCard) 84.dp else 96.dp
                     )
-                    .zIndex(50f),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it })
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.inverseSurface,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 6.dp
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = queueUndoBarState.removedSongTitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.inverseOnSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.queue_song_removed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.inverseOnSurface.copy(alpha = 0.7f),
-                        )
-                        TextButton(
-                            onClick = onUndoRemoveSongFromQueue
-                        ) {
-                            Text(
-                                text = stringResource(R.string.common_undo),
-                                color = colors.inversePrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
+                    .zIndex(50f)
+            )
 
             if (showTimerOptions) {
                 TimerOptionsBottomSheet(

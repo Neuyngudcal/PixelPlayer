@@ -126,6 +126,7 @@ import com.theveloper.pixelplay.data.preferences.AlbumArtQuality
 import com.theveloper.pixelplay.data.preferences.CarouselStyle
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.presentation.components.AlbumCarouselSection
+import com.theveloper.pixelplay.presentation.components.collectQueueUndoBarState
 import com.theveloper.pixelplay.presentation.components.AutoScrollingTextOnDemand
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.LyricsSheet
@@ -1208,6 +1209,7 @@ internal fun FullPlayerContent(
                                 .map { it.isLoadingLyrics }
                                 .distinctUntilChanged()
                         }.collectAsStateWithLifecycle(initialValue = false)
+                        val queueUndoBarState by collectQueueUndoBarState(playerViewModel)
 
                         TabletNowPlayingSidePanel(
                             activePanel = visiblePanel,
@@ -1243,6 +1245,8 @@ internal fun FullPlayerContent(
                             onFetchLyricsClick = { showFetchLyricsDialog = true },
                             onPlayQueueSong = onAlbumSongSelected,
                             onRemoveQueueSong = { songId, index -> playerViewModel.removeSongFromQueue(songId, index) },
+                            queueUndoBarState = queueUndoBarState,
+                            onUndoRemoveQueueSong = { playerViewModel.undoRemoveSongFromQueue() },
                             modifier = panelModifier
                         )
                     }
