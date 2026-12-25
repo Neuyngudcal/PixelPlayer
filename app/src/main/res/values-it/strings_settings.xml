@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">Raggio angoli barra navigazione</string>
     <string name="settings_navbar_corner_subtitle">Regola il raggio degli angoli della barra di navigazione.</string>
     <string name="settings_lyrics_screen_section">Schermata testi</string>
+    <string name="settings_player_button_style_title">Colori dei pulsanti del player</string>
+    <string name="settings_player_button_style_subtitle">Pulsanti del player, dei testi e della coda. Quelli pieni prendono il colore dell\'album quando sono premuti o attivi.</string>
+    <string name="settings_player_button_style_blended">Pulsanti trasparenti</string>
+    <string name="settings_player_button_style_solid">Pulsanti pieni (neri o bianchi)</string>
+    <string name="settings_playback_button_colors_title">Pulsanti di riproduzione e salto</string>
+    <string name="settings_playback_button_colors_subtitle">Colori di precedente, riproduci e successivo.</string>
+    <string name="settings_playback_button_colors_same">Stesso colore degli altri pulsanti</string>
+    <string name="settings_playback_button_colors_multi">Multicolore</string>
     <string name="settings_immersive_lyrics_title">Testi immersivi</string>
     <string name="settings_immersive_lyrics_subtitle">Nascondi automaticamente controlli e ingrandisci testo.</string>
     <string name="settings_auto_hide_delay_title">Ritardo auto-nascondi</string>

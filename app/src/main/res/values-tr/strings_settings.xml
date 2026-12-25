@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">Gezinme Çubuğu Köşe Yarıçapı</string>
     <string name="settings_navbar_corner_subtitle">Gezinme çubuğunun köşe yarıçapını ayarlayın.</string>
     <string name="settings_lyrics_screen_section">Şarkı Sözü Ekranı</string>
+    <string name="settings_player_button_style_title">Oynatıcı düğme renkleri</string>
+    <string name="settings_player_button_style_subtitle">Oynatıcı, şarkı sözü ve kuyruk düğmeleri. Düz düğmeler basılınca veya açıkken albüm rengini alır.</string>
+    <string name="settings_player_button_style_blended">Saydam düğmeler</string>
+    <string name="settings_player_button_style_solid">Dolu düğmeler (siyah veya beyaz)</string>
+    <string name="settings_playback_button_colors_title">Oynatma ve atlama düğmeleri</string>
+    <string name="settings_playback_button_colors_subtitle">Önceki, oynat ve sonraki düğmelerinin renkleri.</string>
+    <string name="settings_playback_button_colors_same">Diğer düğmelerle aynı renk</string>
+    <string name="settings_playback_button_colors_multi">Çok renkli</string>
     <string name="settings_immersive_lyrics_title">Sarmalayıcı Şarkı Sözleri</string>
     <string name="settings_immersive_lyrics_subtitle">Kontrolleri otomatik olarak gizler ve metni büyütür.</string>
     <string name="settings_auto_hide_delay_title">Otomatik Gizleme Gecikmesi</string>

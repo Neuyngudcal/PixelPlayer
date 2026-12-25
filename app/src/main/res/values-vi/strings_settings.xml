@@ -225,6 +225,14 @@
     <string name="settings_navbar_corner_title">Độ bo góc thanh điều hướng</string>
     <string name="settings_navbar_corner_subtitle">Điều chỉnh độ bo tròn các góc của thanh điều hướng.</string>
     <string name="settings_lyrics_screen_section">Màn hình lời bài hát</string>
+    <string name="settings_player_button_style_title">Kiểu màu nút trình phát</string>
+    <string name="settings_player_button_style_subtitle">Nút ở trình phát, lời bài hát và hàng đợi. Nút đặc lên màu album khi bấm hoặc đang bật.</string>
+    <string name="settings_player_button_style_blended">Nút trong suốt</string>
+    <string name="settings_player_button_style_solid">Nút đặc (đen hoặc trắng)</string>
+    <string name="settings_playback_button_colors_title">Nút phát và chuyển bài</string>
+    <string name="settings_playback_button_colors_subtitle">Màu của nút bài trước, phát và bài tiếp theo.</string>
+    <string name="settings_playback_button_colors_same">Cùng màu với các nút khác</string>
+    <string name="settings_playback_button_colors_multi">Nhiều màu</string>
     <string name="settings_immersive_lyrics_title">Lời bài hát toàn màn hình</string>
     <string name="settings_immersive_lyrics_subtitle">Tự ẩn nút điều khiển và phóng to chữ lời bài hát.</string>
     <string name="settings_auto_hide_delay_title">Độ trễ tự ẩn</string>

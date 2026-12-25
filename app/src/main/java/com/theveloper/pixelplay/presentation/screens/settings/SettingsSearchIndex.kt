@@ -182,6 +182,28 @@ object SettingsSearchIndex {
             )
         ),
         SettingsSearchEntry(
+            id = "player_button_style",
+            category = SettingsCategory.APPEARANCE,
+            destination = SettingsDetailDestination.Category(SettingsCategory.APPEARANCE.id),
+            titleRes = R.string.settings_player_button_style_title,
+            subtitleRes = R.string.settings_player_button_style_subtitle,
+            keywords = listOf(
+                "lyrics", "player", "button", "color", "style", "solid", "transparent", "black",
+                "loi bai hat", "trinh phat", "nut", "kieu mau", "trong suot", "den"
+            )
+        ),
+        SettingsSearchEntry(
+            id = "playback_button_colors",
+            category = SettingsCategory.APPEARANCE,
+            destination = SettingsDetailDestination.Category(SettingsCategory.APPEARANCE.id),
+            titleRes = R.string.settings_playback_button_colors_title,
+            subtitleRes = R.string.settings_playback_button_colors_subtitle,
+            keywords = listOf(
+                "play", "pause", "next", "previous", "button", "color",
+                "nut phat", "chuyen bai", "nhieu mau", "tam dung"
+            )
+        ),
+        SettingsSearchEntry(
             id = "nav_bar_radius",
             category = SettingsCategory.APPEARANCE,
             destination = SettingsDetailDestination.NavBarCornerRadius,

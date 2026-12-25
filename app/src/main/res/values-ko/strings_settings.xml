@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">내비게이션 바 모서리 반경</string>
     <string name="settings_navbar_corner_subtitle">내비게이션 바의 모서리 반경을 조정합니다.</string>
     <string name="settings_lyrics_screen_section">가사 화면</string>
+    <string name="settings_player_button_style_title">플레이어 버튼 색상</string>
+    <string name="settings_player_button_style_subtitle">플레이어, 가사, 재생목록의 버튼입니다. 단색 버튼은 누르거나 켜면 앨범 색상이 됩니다.</string>
+    <string name="settings_player_button_style_blended">투명한 버튼</string>
+    <string name="settings_player_button_style_solid">불투명한 버튼(검은색 또는 흰색)</string>
+    <string name="settings_playback_button_colors_title">재생 및 건너뛰기 버튼</string>
+    <string name="settings_playback_button_colors_subtitle">이전, 재생, 다음 버튼의 색상입니다.</string>
+    <string name="settings_playback_button_colors_same">다른 버튼과 같은 색상</string>
+    <string name="settings_playback_button_colors_multi">여러 색상</string>
     <string name="settings_immersive_lyrics_title">몰입형 가사</string>
     <string name="settings_immersive_lyrics_subtitle">컨트롤을 자동으로 숨기고 텍스트를 확대합니다.</string>
     <string name="settings_auto_hide_delay_title">자동 숨김 지연 시간</string>

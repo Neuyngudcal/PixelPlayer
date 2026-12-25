@@ -80,6 +80,9 @@ fun AnimatedPlaybackControls(
     tintNextIcon: Color = tintOtherIcons,
     playPauseIconSize: Dp = 36.dp,
     iconSize: Dp = 32.dp,
+    // Colors while a button is pressed or, for play/pause, while playing. Unspecified: never change.
+    activeColor: Color = Color.Unspecified,
+    onActiveColor: Color = Color.Unspecified,
 ) {
     val isPlaying = isPlayingProvider()
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
@@ -161,6 +164,12 @@ fun AnimatedPlaybackControls(
         label = "playCorner"
     )
 
+    @Composable
+    fun colorsFor(container: Color, content: Color, isActive: Boolean): PlayerControlColors {
+        if (activeColor == Color.Unspecified) return PlayerControlColors(container, content)
+        return PlayerControlColors(container, content, activeColor, onActiveColor).animated(isActive)
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -169,11 +178,16 @@ fun AnimatedPlaybackControls(
         Layout(
             modifier = Modifier.fillMaxSize(),
             content = {
+                val previousColors = colorsFor(
+                    container = colorPreviousButton,
+                    content = tintPreviousIcon,
+                    isActive = lastClicked == PlaybackButtonType.PREVIOUS
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .background(colorPreviousButton)
+                        .background(previousColors.container)
                         .clickable {
                             lastClicked = PlaybackButtonType.PREVIOUS
                             clickTrigger++
@@ -185,11 +199,16 @@ fun AnimatedPlaybackControls(
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = stringResource(R.string.common_previous_track),
-                        tint = tintPreviousIcon,
+                        tint = previousColors.content,
                         modifier = Modifier.size(iconSize)
                     )
                 }
 
+                val playColors = colorsFor(
+                    container = colorPlayPause,
+                    content = tintPlayPauseIcon,
+                    isActive = playPauseVisualState
+                )
                 val playShapeCache = remember { HashMap<Int, AbsoluteSmoothCornerShape>(32) }
 
                 Box(
@@ -217,7 +236,7 @@ fun AnimatedPlaybackControls(
                             }
                             clip = true
                         }
-                        .background(colorPlayPause)
+                        .background(playColors.container)
                         .clickable {
                             lastClicked = PlaybackButtonType.PLAY_PAUSE
                             clickTrigger++
@@ -228,17 +247,22 @@ fun AnimatedPlaybackControls(
                 ) {
                     MorphingPlayPauseIcon(
                         isPlaying = playPauseVisualState,
-                        tint = tintPlayPauseIcon,
+                        tint = playColors.content,
                         size = playPauseIconSize,
                         motionScheme = motionScheme
                     )
                 }
 
+                val nextColors = colorsFor(
+                    container = colorNextButton,
+                    content = tintNextIcon,
+                    isActive = lastClicked == PlaybackButtonType.NEXT
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .background(colorNextButton)
+                        .background(nextColors.container)
                         .clickable {
                             lastClicked = PlaybackButtonType.NEXT
                             clickTrigger++
@@ -250,7 +274,7 @@ fun AnimatedPlaybackControls(
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = stringResource(R.string.common_next_track),
-                        tint = tintNextIcon,
+                        tint = nextColors.content,
                         modifier = Modifier.size(iconSize)
                     )
                 }

@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtLeast
@@ -66,8 +65,7 @@ internal fun InteractionSource.collectMorphPressedAsState(): State<Boolean> {
 internal fun ConnectedHeaderButton(
     onClick: () -> Unit,
     position: ConnectedHeaderPosition,
-    containerColor: Color,
-    contentColor: Color,
+    colors: PlayerControlColors,
     visualSize: DpSize,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -79,6 +77,7 @@ internal fun ConnectedHeaderButton(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "connectedHeaderInnerCorner"
     )
+    val currentColors = colors.animated(isPressed)
     val inner = CornerSize(innerCorner.coerceAtLeast(0.dp))
     val outer = CornerSize(percent = 50)
     val start = if (position == ConnectedHeaderPosition.LEADING) outer else inner
@@ -91,8 +90,8 @@ internal fun ConnectedHeaderButton(
             .size(visualSize),
         shape = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start),
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = containerColor,
-            contentColor = contentColor
+            containerColor = currentColors.container,
+            contentColor = currentColors.content
         ),
         interactionSource = interactionSource,
         content = content

@@ -1,6 +1,11 @@
 package com.theveloper.pixelplay.presentation.components
 
 import android.widget.Toast
+import com.theveloper.pixelplay.presentation.components.player.multicolorPlayPauseColors
+import com.theveloper.pixelplay.presentation.components.player.playerControlColors
+import com.theveloper.pixelplay.presentation.components.player.solidPlayerControlColors
+import com.theveloper.pixelplay.presentation.components.player.animated
+import com.theveloper.pixelplay.presentation.components.player.PlayerControlColors
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.R
@@ -17,6 +22,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.util.lerp
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -70,7 +76,9 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.ui.text.font.FontStyle
 import com.theveloper.pixelplay.presentation.components.lyrics.LyricsProviderPrioritySheet
+import com.theveloper.pixelplay.presentation.components.lyrics.KeepScreenOnEffect
 import com.theveloper.pixelplay.presentation.components.lyrics.LyricsShareCardSheet
+import com.theveloper.pixelplay.presentation.components.lyrics.SaveLyricsDialog
 import com.theveloper.pixelplay.presentation.components.lyrics.MornyeSweepingWordSpan
 import com.theveloper.pixelplay.presentation.components.lyrics.rememberInterpolatedLyricsPosition
 import com.theveloper.pixelplay.presentation.components.lyrics.rememberTrailingCascadeWaveOffsetState
@@ -86,11 +94,13 @@ import androidx.compose.ui.draw.clip
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
+import com.theveloper.pixelplay.data.preferences.PlayerButtonStyle
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -101,6 +111,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.consumePositionChange
 import kotlinx.coroutines.launch
@@ -130,10 +141,10 @@ import com.theveloper.pixelplay.data.repository.LyricsSearchResult
 import com.theveloper.pixelplay.presentation.screens.TabAnimation
 import com.theveloper.pixelplay.presentation.components.subcomps.FetchLyricsDialog
 import com.theveloper.pixelplay.presentation.components.subcomps.PlayerSeekBar
-import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
 import com.theveloper.pixelplay.presentation.viewmodel.LyricsSearchUiState
 import com.theveloper.pixelplay.presentation.viewmodel.StablePlayerState
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.utils.BubblesLine
 import com.theveloper.pixelplay.utils.ProviderText
 import com.theveloper.pixelplay.presentation.components.snapping.ExperimentalSnapperApi
@@ -142,10 +153,7 @@ import com.theveloper.pixelplay.presentation.components.snapping.rememberLazyLis
 import com.theveloper.pixelplay.presentation.components.snapping.rememberSnapperFlingBehavior
 import com.theveloper.pixelplay.utils.LyricsUtils
 import com.theveloper.pixelplay.presentation.components.subcomps.LyricsMoreBottomSheet
-import android.content.BroadcastReceiver
-import android.content.Intent
-import android.content.IntentFilter
-import androidx.compose.ui.platform.LocalView
+import com.theveloper.pixelplay.presentation.components.player.NowPlayingAmbientFill
 import kotlinx.coroutines.flow.StateFlow
 
 import kotlin.math.abs
@@ -168,23 +176,32 @@ internal data class LyricsSheetColors(
     val accent: Color,
     val accentContent: Color,
     val lyricHighlight: Color,
-    val playPauseContainer: Color,
-    val playPauseContent: Color,
+    val playPause: PlayerControlColors,
+    /** Round icon buttons, with the accent color while pressed in the solid style. */
+    val iconButton: PlayerControlColors,
     val syncButtonContainer: Color,
     val syncButtonContent: Color
 )
 
-internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
+/**
+ * @param isBlended translucent controls for the ambient player background, see [PlayerButtonStyle].
+ * @param isMulticolorPlayback play/pause keeps its own album color.
+ */
+internal fun lyricsSheetColors(
+    colorScheme: ColorScheme,
+    isBlended: Boolean = false,
+    isMulticolorPlayback: Boolean = false
+): LyricsSheetColors {
     val container = colorScheme.primaryContainer
     val content = colorScheme.onPrimaryContainer
-    val accent = colorScheme.primary
-    val accentContent = colorScheme.onPrimary
+    val accent = if (isBlended) content else colorScheme.primary
+    val accentContent = if (isBlended) container else colorScheme.onPrimary
 
     return LyricsSheetColors(
         container = container,
         content = content,
-        controlContainer = colorScheme.surfaceContainerLowest,
-        controlContent = colorScheme.onSurface,
+        controlContainer = if (isBlended) content.copy(alpha = 0.12f) else colorScheme.surfaceContainerLowest,
+        controlContent = if (isBlended) content else colorScheme.onSurface,
         accent = accent,
         accentContent = accentContent,
         lyricHighlight = preferredContrastColor(
@@ -192,14 +209,22 @@ internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
             preferred = accent,
             fallback = content
         ),
-        playPauseContainer = colorScheme.tertiaryFixedDim,
-        playPauseContent = colorScheme.onTertiaryFixed,
-        syncButtonContainer = colorScheme.secondaryFixedDim,
-        syncButtonContent = colorScheme.onSecondaryFixed
+        playPause = if (isMulticolorPlayback) {
+            multicolorPlayPauseColors(colorScheme)
+        } else {
+            playerControlColors(colorScheme, isSolid = !isBlended)
+        },
+        iconButton = if (isBlended) {
+            PlayerControlColors(container = content.copy(alpha = 0.12f), content = content)
+        } else {
+            solidPlayerControlColors(colorScheme)
+        },
+        syncButtonContainer = accent,
+        syncButtonContent = accentContent
     )
 }
 
-private fun preferredContrastColor(
+internal fun preferredContrastColor(
     background: Color,
     preferred: Color,
     fallback: Color,
@@ -303,7 +328,11 @@ fun LyricsSheet(
     )
 
     val stablePlayerState by stablePlayerStateFlow.collectAsStateWithLifecycle()
-    val sheetColors = remember(colorScheme) { lyricsSheetColors(colorScheme) }
+    val isBlended = lyricsPrefs.playerButtonStyle == PlayerButtonStyle.BLENDED
+    val isMulticolorPlayback = lyricsPrefs.multicolorPlaybackButtons
+    val sheetColors = remember(colorScheme, isBlended, isMulticolorPlayback) {
+        lyricsSheetColors(colorScheme, isBlended, isMulticolorPlayback)
+    }
     val backgroundColor = sheetColors.controlContainer
     val onBackgroundColor = sheetColors.controlContent
     val containerColor = sheetColors.container
@@ -311,28 +340,15 @@ fun LyricsSheet(
     val accentColor = sheetColors.accent
     val onAccentColor = sheetColors.accentContent
     val lyricHighlightColor = sheetColors.lyricHighlight
-    val playPauseColor = sheetColors.playPauseContainer
-    val onPlayPauseColor = sheetColors.playPauseContent
 
     val isLoadingLyrics by remember(stablePlayerState) { derivedStateOf { stablePlayerState.isLoadingLyrics } }
     val lyrics by remember(stablePlayerState) { derivedStateOf { stablePlayerState.lyrics } }
     val isPlaying by remember(stablePlayerState) { derivedStateOf { stablePlayerState.isPlaying } }
     val currentSong by remember(stablePlayerState) { derivedStateOf { stablePlayerState.currentSong } }
 
-    val hasTranslatedLyrics = remember(lyrics) {
-        // Translated lyrics read same timestamp on the lrc, not possible in plain type lyrics
-        lyrics?.synced?.any { !it.translation.isNullOrBlank() } == true
-    }
+    val hasTranslatedLyrics = remember(lyrics) { lyrics.hasTranslation() }
+    val hasRomanizedLyrics = remember(lyrics) { lyrics.hasRomanization() }
 
-    val hasRomanizedLyrics = remember(lyrics) {
-        val hasSynced = lyrics?.synced?.any { !it.romanization.isNullOrBlank() } == true
-        val hasPlain = lyrics?.plain?.any { line ->
-            MultiLangRomanizer.isScriptThatNeedsRomanization(line)
-        } == true
-        hasSynced || hasPlain
-    }
-
-    val context = LocalContext.current
     val lyricsAlignment = lyricsPrefs.lyricsAlignment
     val showLyricsTranslation = lyricsPrefs.showLyricsTranslation
     val showLyricsRomanization = lyricsPrefs.showLyricsRomanization
@@ -342,30 +358,8 @@ fun LyricsSheet(
     val animatedLyricsBlurStrength = lyricsPrefs.animatedLyricsBlurStrength
     val keepScreenOn = lyricsPrefs.keepScreenOn
     val coroutineScope = rememberCoroutineScope()
-    val latestOnKeepScreenOnChange by rememberUpdatedState(onKeepScreenOnChange)
 
-    // Apply FLAG_KEEP_SCREEN_ON via the window when enabled
-    val view = LocalView.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-
-    DisposableEffect(keepScreenOn, lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && keepScreenOn) {
-                view.keepScreenOn = false
-                latestOnKeepScreenOnChange(false)
-            }
-        }
-
-        if (keepScreenOn) {
-            view.keepScreenOn = true
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            view.keepScreenOn = false
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    KeepScreenOnEffect(keepScreenOn, onKeepScreenOnChange)
 
     val resolvedAutoscrollSpec = autoscrollAnimationSpec ?: if (useAnimatedLyrics) {
         spring(
@@ -418,21 +412,6 @@ fun LyricsSheet(
     val swipeThresholdPx = with(LocalDensity.current) { swipeThreshold.toPx() }
     val overlayTranslation = remember { Animatable(0f) }
     val swipeProgress = remember { Animatable(0f) }
-
-    // Reset keep-screen-on when the physical screen goes off (power button / OEM sleep gesture).
-    // ACTION_SCREEN_OFF is a guaranteed platform broadcast; no OEM can suppress it.
-    DisposableEffect(Unit) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: android.content.Context, intent: Intent) {
-                if (intent.action == Intent.ACTION_SCREEN_OFF) {
-                    view.keepScreenOn = false
-                    latestOnKeepScreenOnChange(false)
-                }
-            }
-        }
-        context.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        onDispose { context.unregisterReceiver(receiver) }
-    }
 
     // Auto-hide controls logic
     LaunchedEffect(immersiveLyricsEnabled, lastInteractionTime, showSyncedLyrics, isImmersiveTemporarilyDisabled) {
@@ -554,6 +533,13 @@ fun LyricsSheet(
             // Removed TopBar and FAB
         ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
+            if (isBlended) {
+                NowPlayingAmbientFill(
+                    colorScheme = colorScheme,
+                    isTwoColumnPlayer = LocalPixelPlayWindowInfo.current.useTwoColumnPlayer && !isContainedInCard,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -619,6 +605,14 @@ fun LyricsSheet(
                     )
                 }
 
+                // No single color matches the ambient background, so the lyrics themselves fade out there.
+                val headerFadeHeight = if (isContainedInCard) 96.dp else 130.dp
+                val edgeFade = if (isBlended) {
+                    Modifier.lyricsEdgeFade(top = headerFadeHeight, bottom = LYRICS_BOTTOM_FADE_HEIGHT)
+                } else {
+                    Modifier
+                }
+
                 when (showSyncedLyrics) {
                     null -> {
                         Box(
@@ -649,7 +643,7 @@ fun LyricsSheet(
                                         // Inline Online Search Card directly inside the player for files without lyrics
                                         Surface(
                                             shape = ShapeCache.smooth28,
-                                            color = backgroundColor.copy(alpha = 0.92f),
+                                            color = if (isBlended) backgroundColor else backgroundColor.copy(alpha = 0.92f),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = if (isContainedInCard) 2.dp else 8.dp)
@@ -781,6 +775,7 @@ fun LyricsSheet(
                             SyncedLyricsList(
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .then(edgeFade)
                                     .padding(horizontal = if (isContainedInCard) 16.dp else 24.dp),
                                 contentPadding = PaddingValues(
                                     top = if (isContainedInCard) 96.dp else 130.dp,
@@ -842,7 +837,9 @@ fun LyricsSheet(
                     false -> {
                         lyrics?.plain?.let { plain ->
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(edgeFade),
                                 state = staticListState,
                                 contentPadding = PaddingValues(
                                     start = if (isContainedInCard) 16.dp else 24.dp,
@@ -890,38 +887,40 @@ fun LyricsSheet(
                     }
                 }
                 
-                val topGradientBrush = remember(containerColor) {
-                    Brush.verticalGradient(
-                        0.0f to containerColor,
-                        0.68f to containerColor,
-                        1.0f to Color.Transparent
+                if (!isBlended) {
+                    val topGradientBrush = remember(containerColor) {
+                        Brush.verticalGradient(
+                            0.0f to containerColor,
+                            0.68f to containerColor,
+                            1.0f to Color.Transparent
+                        )
+                    }
+                    val bottomGradientBrush = remember(containerColor) {
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, containerColor)
+                        )
+                    }
+
+                    // Top Gradient for fade (solid behind LyricsTrackInfo header pill so scrolled lyrics never peek through)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(headerFadeHeight)
+                            .align(Alignment.TopCenter)
+                            .zIndex(1f)
+                            .background(brush = topGradientBrush)
+                    )
+
+                    // Bottom Gradient for fade
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(LYRICS_BOTTOM_FADE_HEIGHT)
+                            .align(Alignment.BottomCenter)
+                            .zIndex(1f)
+                            .background(brush = bottomGradientBrush)
                     )
                 }
-                val bottomGradientBrush = remember(containerColor) {
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, containerColor)
-                    )
-                }
-
-                // Top Gradient for fade (solid behind LyricsTrackInfo header pill so scrolled lyrics never peek through)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (isContainedInCard) 96.dp else 130.dp)
-                        .align(Alignment.TopCenter)
-                        .zIndex(1f)
-                        .background(brush = topGradientBrush)
-                )
-
-                // Bottom Gradient for fade
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(80.dp)
-                        .align(Alignment.BottomCenter)
-                        .zIndex(1f)
-                        .background(brush = bottomGradientBrush)
-                )
             }
 
             // Controls Section (Auto-hide in immersive mode)
@@ -933,7 +932,7 @@ fun LyricsSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(containerColor)
+                        .background(if (isBlended) Color.Transparent else containerColor)
                         .padding(
                             bottom = if (isContainedInCard) 12.dp else paddingValues.calculateBottomPadding() + 10.dp,
                             end = if (isContainedInCard) 14.dp else 16.dp,
@@ -984,11 +983,12 @@ fun LyricsSheet(
                         label = "playPauseShape"
                     )
 
+                    val playPauseColors = sheetColors.playPause.animated(isPlaying)
                     Box(
                         modifier = Modifier
                             .size(if (isContainedInCard) 60.dp else 78.dp)
                             .clip(RoundedCornerShape(playPauseCornerRadius))
-                            .background(playPauseColor)
+                            .background(playPauseColors.container)
                             .clickable {
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onPlayPause()
@@ -1004,14 +1004,14 @@ fun LyricsSheet(
                                     modifier = Modifier.size(if (isContainedInCard) 26.dp else 32.dp),
                                     imageVector = Icons.Rounded.Pause,
                                     contentDescription = stringResource(R.string.common_pause),
-                                    tint = onPlayPauseColor
+                                    tint = playPauseColors.content
                                 )
                             } else {
                                 Icon(
                                     modifier = Modifier.size(if (isContainedInCard) 26.dp else 32.dp),
                                     imageVector = Icons.Rounded.PlayArrow,
                                     contentDescription = stringResource(R.string.common_play),
-                                    tint = onPlayPauseColor
+                                    tint = playPauseColors.content
                                 )
                             }
                         }
@@ -1049,6 +1049,7 @@ fun LyricsSheet(
                     onBackgroundColor = onBackgroundColor,
                     accentColor = accentColor,
                     onAccentColor = onAccentColor,
+                    iconButtonColors = sheetColors.iconButton,
                     // Pass progress so the back button animates with the gesture (draw-phase).
                     backProgressProvider = { backProgressProvider.value },
                 )
@@ -1275,119 +1276,26 @@ fun LyricsSheet(
     }
 
     // Save Lyrics Dialog
-    if (showSaveLyricsDialog && lyrics != null && currentSong != null) {
-        val hasSynced = !lyrics?.synced.isNullOrEmpty()
-        val hasPlain = !lyrics?.plain.isNullOrEmpty()
-
+    val lyricsToSave = lyrics
+    val songToSave = currentSong
+    if (showSaveLyricsDialog && lyricsToSave != null && songToSave != null) {
+        val saveDialog: @Composable () -> Unit = {
+            SaveLyricsDialog(
+                lyrics = lyricsToSave,
+                onSave = { preferSynced -> onSaveLyricsToFile(songToSave, lyricsToSave, preferSynced) },
+                onDismissRequest = { showSaveLyricsDialog = false },
+                isContainedInCard = isContainedInCard
+            )
+        }
         if (isContainedInCard) {
             MaterialTheme(
                 colorScheme = colorScheme,
                 typography = MaterialTheme.typography,
-                shapes = MaterialTheme.shapes
-            ) {
-                PlayerCardOverlayDialog(
-                    onDismissRequest = { showSaveLyricsDialog = false },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Text(
-                        text = stringResource(R.string.lyrics_save_dialog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.lyrics_save_dialog_message),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (hasSynced) {
-                        FilledTonalButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile(currentSong!!, lyrics!!, true)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.lyrics_save_synced))
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    if (hasPlain) {
-                        OutlinedButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile(currentSong!!, lyrics!!, false)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.lyrics_save_plain))
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = { showSaveLyricsDialog = false }) {
-                            Text(
-                                stringResource(R.string.common_cancel),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        } else {
-            AlertDialog(
-                onDismissRequest = { showSaveLyricsDialog = false },
-                title = { Text(stringResource(R.string.lyrics_save_dialog_title)) },
-                text = {
-                    Column {
-                        Text(stringResource(R.string.lyrics_save_dialog_message))
-                        Spacer(modifier = Modifier.height(16.dp))
-                        if (hasSynced) {
-                            FilledTonalButton(
-                                onClick = {
-                                    showSaveLyricsDialog = false
-                                    onSaveLyricsToFile(
-                                        currentSong!!,
-                                        lyrics!!,
-                                        true
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(stringResource(R.string.lyrics_save_synced))
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                        if (hasPlain) {
-                            OutlinedButton(
-                                onClick = {
-                                    showSaveLyricsDialog = false
-                                    onSaveLyricsToFile(
-                                        currentSong!!,
-                                        lyrics!!,
-                                        false
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(stringResource(R.string.lyrics_save_plain))
-                            }
-                        }
-                    }
-                },
-                confirmButton = {},
-                dismissButton = {
-                    TextButton(onClick = { showSaveLyricsDialog = false }) {
-                        Text(stringResource(R.string.common_cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                shapes = MaterialTheme.shapes,
+                content = saveDialog
             )
+        } else {
+            saveDialog()
         }
     }
 
@@ -1426,6 +1334,38 @@ fun LyricsSheet(
     }
   }
 }
+
+private val LYRICS_BOTTOM_FADE_HEIGHT = 80.dp
+
+/** Fades the content itself at both ends, for backgrounds that no single color can cover. */
+private fun Modifier.lyricsEdgeFade(top: Dp, bottom: Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithCache {
+        val topPx = top.toPx()
+        val bottomPx = bottom.toPx()
+        // Only the alpha of these mask colors matters.
+        val topMask = Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.68f to Color.Transparent,
+            1f to Color.Black,
+            endY = topPx
+        )
+        val bottomMask = Brush.verticalGradient(
+            colors = listOf(Color.Black, Color.Transparent),
+            startY = size.height - bottomPx,
+            endY = size.height
+        )
+        onDrawWithContent {
+            drawContent()
+            drawRect(brush = topMask, size = Size(size.width, topPx), blendMode = BlendMode.DstIn)
+            drawRect(
+                brush = bottomMask,
+                topLeft = Offset(0f, size.height - bottomPx),
+                size = Size(size.width, bottomPx),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
 
 @Composable
 private fun LyricsPlaybackSeekBar(
@@ -2254,6 +2194,14 @@ internal fun resolveHighlightedWordIndex(
     if (positionMs < lineStartTimeMs || positionMs >= lineEndTimeMs) return -1
     return words.indexOfLast { it.time.toLong() <= positionMs }
 }
+
+/** Translated lyrics share a timestamp in the LRC, which plain lyrics cannot express. */
+internal fun Lyrics?.hasTranslation(): Boolean =
+    this?.synced?.any { !it.translation.isNullOrBlank() } == true
+
+internal fun Lyrics?.hasRomanization(): Boolean =
+    this?.synced?.any { !it.romanization.isNullOrBlank() } == true ||
+        this?.plain?.any { MultiLangRomanizer.isScriptThatNeedsRomanization(it) } == true
 
 internal fun resolveSeekPositionMs(
     lineTimeMs: Long,

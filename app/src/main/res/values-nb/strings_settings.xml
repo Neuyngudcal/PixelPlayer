@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">NavBar hjørneradius</string>
     <string name="settings_navbar_corner_subtitle">Juster hjørneradius for navigasjonslinjen.</string>
     <string name="settings_lyrics_screen_section">Sangtekst-skjerm</string>
+    <string name="settings_player_button_style_title">Farger på spillerknapper</string>
+    <string name="settings_player_button_style_subtitle">Knapper i spilleren, sangteksten og køen. Heldekkende knapper får albumfargen når de trykkes eller er på.</string>
+    <string name="settings_player_button_style_blended">Gjennomsiktige knapper</string>
+    <string name="settings_player_button_style_solid">Heldekkende knapper (svarte eller hvite)</string>
+    <string name="settings_playback_button_colors_title">Avspillings- og hoppeknapper</string>
+    <string name="settings_playback_button_colors_subtitle">Farger på forrige, spill av og neste.</string>
+    <string name="settings_playback_button_colors_same">Samme farge som de andre knappene</string>
+    <string name="settings_playback_button_colors_multi">Flerfarget</string>
     <string name="settings_immersive_lyrics_title">Immersiv sangtekst</string>
     <string name="settings_immersive_lyrics_subtitle">Skjul kontroller automatisk og forstørr tekst.</string>
     <string name="settings_auto_hide_delay_title">Forsinkelse for autoskjuling</string>

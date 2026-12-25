@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LowPriority
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +81,8 @@ fun LyricsMoreBottomSheet(
     onToggleSyncControls: () -> Unit,
     onOpenShareCardClick: (() -> Unit)? = null,
     onOpenProvidersChainClick: (() -> Unit)? = null,
+    onOpenFullViewClick: (() -> Unit)? = null,
+    showPlaybackToggles: Boolean = true,
     isImmersiveTemporarilyDisabled: Boolean,
     onSetImmersiveTemporarilyDisabled: (Boolean) -> Unit,
     keepScreenOn: Boolean,
@@ -141,7 +144,33 @@ fun LyricsMoreBottomSheet(
                     color = accentColor,
                     style = MaterialTheme.typography.bodyLargeEmphasized
                 )
-                 // Save lyrics to .lrc
+                // Open the full lyrics screen (tablet side panel only)
+                if (onOpenFullViewClick != null) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.player_panel_expand_fullscreen)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInFull,
+                                contentDescription = null
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+                            .background(itemBackgroundColor)
+                            .clickable {
+                                onDismissRequest()
+                                onOpenFullViewClick()
+                            },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
+                    )
+                }
+
+                // Save lyrics to .lrc
                 if (lyrics != null) {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.lyrics_save_title)) },
@@ -153,7 +182,10 @@ fun LyricsMoreBottomSheet(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+                            .clip(
+                                if (onOpenFullViewClick != null) RoundedCornerShape(8.dp)
+                                else RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                            )
                             .background(itemBackgroundColor)
                             .clickable {
                                 onDismissRequest()
@@ -232,7 +264,7 @@ fun LyricsMoreBottomSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(
-                                if (lyrics != null) RoundedCornerShape(8.dp)
+                                if (lyrics != null || onOpenFullViewClick != null) RoundedCornerShape(8.dp)
                                 else RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                             )
                             .background(itemBackgroundColor)
@@ -249,7 +281,7 @@ fun LyricsMoreBottomSheet(
                 }
 
                 // Reset imported lyrics
-                val resetShape = if (lyrics != null || onOpenProvidersChainClick != null) {
+                val resetShape = if (lyrics != null || onOpenProvidersChainClick != null || onOpenFullViewClick != null) {
                     RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
                 } else {
                     RoundedCornerShape(24.dp)
@@ -602,28 +634,30 @@ fun LyricsMoreBottomSheet(
                 }
             }
             
-            Spacer(modifier = Modifier.height(8.dp))
+            if (showPlaybackToggles) {
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Playback Options
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    //.background(contentColor.copy(alpha = 0.08f))
-                    .padding(vertical = 0.dp, horizontal = 0.dp)
-            ) {
-                BottomToggleRow(
+                // Playback Options
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isContainedInCard) 64.dp else 74.dp)
-                        .padding(horizontal = if (isContainedInCard) 8.dp else 20.dp),
-                    isShuffleEnabled = isShuffleEnabled,
-                    repeatMode = repeatMode,
-                    isFavoriteProvider = isFavoriteProvider,
-                    onShuffleToggle = onShuffleToggle,
-                    onRepeatToggle = onRepeatToggle,
-                    onFavoriteToggle = onFavoriteToggle
-                )
+                        .clip(RoundedCornerShape(24.dp))
+                        //.background(contentColor.copy(alpha = 0.08f))
+                        .padding(vertical = 0.dp, horizontal = 0.dp)
+                ) {
+                    BottomToggleRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (isContainedInCard) 64.dp else 74.dp)
+                            .padding(horizontal = if (isContainedInCard) 8.dp else 20.dp),
+                        isShuffleEnabled = isShuffleEnabled,
+                        repeatMode = repeatMode,
+                        isFavoriteProvider = isFavoriteProvider,
+                        onShuffleToggle = onShuffleToggle,
+                        onRepeatToggle = onRepeatToggle,
+                        onFavoriteToggle = onFavoriteToggle
+                    )
+                }
             }
         }
     }

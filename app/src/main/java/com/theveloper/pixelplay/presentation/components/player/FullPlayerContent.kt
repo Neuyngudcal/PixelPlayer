@@ -51,10 +51,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
@@ -131,7 +129,11 @@ import com.theveloper.pixelplay.presentation.components.AlbumCarouselSection
 import com.theveloper.pixelplay.presentation.components.AutoScrollingTextOnDemand
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.LyricsSheet
+import com.theveloper.pixelplay.presentation.components.lyricsSheetColors
+import com.theveloper.pixelplay.presentation.components.lyrics.KeepScreenOnEffect
 import com.theveloper.pixelplay.presentation.components.lyrics.LyricsProviderPrioritySheet
+import com.theveloper.pixelplay.presentation.components.lyrics.LyricsShareCardSheet
+import com.theveloper.pixelplay.presentation.components.lyrics.SaveLyricsDialog
 import com.theveloper.pixelplay.presentation.components.scoped.rememberSmoothProgress
 import com.theveloper.pixelplay.presentation.components.subcomps.FetchLyricsDialog
 import com.theveloper.pixelplay.presentation.viewmodel.LyricsSearchUiState
@@ -286,6 +288,8 @@ internal fun FullPlayerContent(
 
     var showFetchLyricsDialog by remember { mutableStateOf(false) }
     var showProviderPrioritySheet by remember { mutableStateOf(false) }
+    var showSaveLyricsDialog by remember { mutableStateOf(false) }
+    var showLyricsShareCard by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val fileImportScope = rememberCoroutineScope()
@@ -333,7 +337,8 @@ internal fun FullPlayerContent(
     val totalDurationValue = totalDurationProvider()
 
     val hasInternalOverlayOpen =
-        showLyricsSheet || showFetchLyricsDialog || showProviderPrioritySheet || showArtistPicker
+        showLyricsSheet || showFetchLyricsDialog || showProviderPrioritySheet || showArtistPicker ||
+            showSaveLyricsDialog || showLyricsShareCard
     val latestOnOverlayVisibilityChanged by rememberUpdatedState(onOverlayVisibilityChanged)
     LaunchedEffect(hasInternalOverlayOpen) {
         latestOnOverlayVisibilityChanged(hasInternalOverlayOpen)
@@ -428,6 +433,32 @@ internal fun FullPlayerContent(
                 showLyricsSheet = true
             }
         }
+    }
+
+    val sidePanelLyricsActions = remember(playerViewModel) {
+        SidePanelLyricsActions(
+            onSyncOffsetChange = { offsetMs ->
+                playerViewModel.stablePlayerState.value.currentSong?.id?.let { songId ->
+                    playerViewModel.setLyricsSyncOffset(songId, offsetMs)
+                }
+            },
+            onSaveAsLrc = { showSaveLyricsDialog = true },
+            onReset = playerViewModel::resetLyricsForCurrentSong,
+            onTranslateViaAi = playerViewModel::translateLyricsViaAi,
+            onShareCard = { showLyricsShareCard = true },
+            onOpenProviders = { showProviderPrioritySheet = true },
+            onKeepScreenOnChange = playerViewModel::setKeepScreenOnLyrics,
+            onAlignmentChange = playerViewModel::setLyricsAlignment,
+            onShowTranslationChange = playerViewModel::setShowLyricsTranslation,
+            onShowRomanizationChange = playerViewModel::setShowLyricsRomanization,
+            onImmersiveTemporarilyDisabledChange = playerViewModel::setImmersiveTemporarilyDisabled
+        )
+    }
+    // The full lyrics screen keeps the display awake by itself.
+    if (activeSidePanel == NowPlayingSidePanel.LYRICS && !showLyricsSheet &&
+        currentSheetState == PlayerSheetState.EXPANDED
+    ) {
+        KeepScreenOnEffect(lyricsPrefs.keepScreenOn, playerViewModel::setKeepScreenOnLyrics)
     }
 
     // Lógica para el botón de Lyrics en el reproductor expandido
@@ -889,7 +920,10 @@ internal fun FullPlayerContent(
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
-                        titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
+                        titleContentColor = playerTextColor(
+                            LocalMaterialTheme.current,
+                            LocalSolidPlayerControls.current
+                        ),
                     ),
                     title = {
                         if (!isCastConnecting) {
@@ -927,39 +961,30 @@ internal fun FullPlayerContent(
                         }
                     },
                     navigationIcon = {
-                        val scheme = LocalMaterialTheme.current
-                        val buttonContainerColor = scheme.onPrimaryContainer.copy(alpha = 0.14f)
-                        val buttonContentColor = scheme.onPrimaryContainer
                         Box(
                             modifier = handoffFade
                                 .width(HeaderNavigationSlotWidth)
                                 .height(48.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
-                            IconButton(
+                            PlayerRoundIconButton(
                                 onClick = onCollapse,
-                                modifier = Modifier.size(48.dp)
+                                colors = playerIconButtonColors(
+                                    colorScheme = LocalMaterialTheme.current,
+                                    isSolid = LocalSolidPlayerControls.current
+                                ),
+                                visualSize = 42.dp
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(CircleShape)
-                                        .background(buttonContainerColor),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                                        contentDescription = stringResource(R.string.player_cd_collapse),
-                                        tint = buttonContentColor
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                                    contentDescription = stringResource(R.string.player_cd_collapse)
+                                )
                             }
                         }
                     },
                     actions = {
-                        val scheme = LocalMaterialTheme.current
-                        val buttonContainerColor = scheme.onPrimaryContainer.copy(alpha = 0.14f)
-                        val buttonContentColor = scheme.onPrimaryContainer
+                        val isSolidStyle = LocalSolidPlayerControls.current
+                        val buttonColors = playerIconButtonColors(LocalMaterialTheme.current, isSolidStyle)
                         Row(
                             modifier = Modifier
                                 .padding(end = PlayerHorizontalInset - TopAppBarEdgePadding),
@@ -975,8 +1000,7 @@ internal fun FullPlayerContent(
                                 ConnectedHeaderButton(
                                     onClick = onShowQueueClicked,
                                     position = position,
-                                    containerColor = buttonContainerColor,
-                                    contentColor = buttonContentColor,
+                                    colors = buttonColors,
                                     visualSize = DpSize(width = 48.dp, height = 42.dp),
                                     modifier = handoffFade
                                 ) {
@@ -1002,6 +1026,7 @@ internal fun FullPlayerContent(
                             val castCornersExpanded = 50.dp
                             val castInteractionSource = remember { MutableInteractionSource() }
                             val isCastPressed by castInteractionSource.collectMorphPressedAsState()
+                            val castColors = buttonColors.animated(isCastPressed || showCastLabel)
                             val castCornersCompact = if (isCastPressed) ConnectedInnerCornerPressed else ConnectedInnerCorner
                             val castStart by animateDpAsState(
                                 targetValue = if (showQueueButton && queueLeadsGroup && !showCastLabel) {
@@ -1052,7 +1077,7 @@ internal fun FullPlayerContent(
                                             max = if (showCastLabel) 170.dp else 52.dp
                                         )
                                         .clip(castShape)
-                                        .background(buttonContainerColor)
+                                        .background(castColors.container)
                                         .indication(castInteractionSource, LocalIndication.current),
                                     contentAlignment = Alignment.CenterStart
                                 ) {
@@ -1069,7 +1094,7 @@ internal fun FullPlayerContent(
                                                 isBluetoothActive -> stringResource(R.string.player_cd_bluetooth)
                                                 else -> stringResource(R.string.player_cd_local_playback)
                                             },
-                                            tint = buttonContentColor
+                                            tint = castColors.content
                                         )
                                         AnimatedVisibility(visible = showCastLabel) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1094,7 +1119,7 @@ internal fun FullPlayerContent(
                                                         Text(
                                                             text = label,
                                                             style = MaterialTheme.typography.labelMedium,
-                                                            color = buttonContentColor,
+                                                            color = castColors.content,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis,
                                                             modifier = Modifier.weight(1f, fill = false)
@@ -1104,7 +1129,7 @@ internal fun FullPlayerContent(
                                                                 modifier = Modifier
                                                                     .size(14.dp),
                                                                 strokeWidth = 2.dp,
-                                                                color = buttonContentColor
+                                                                color = castColors.content
                                                             )
                                                         }
                                                         if (isRemotePlaybackActive && !isCastConnecting) {
@@ -1112,7 +1137,13 @@ internal fun FullPlayerContent(
                                                                 modifier = Modifier
                                                                     .size(8.dp)
                                                                     .clip(CircleShape)
-                                                                    .background(LocalMaterialTheme.current.tertiaryFixed)
+                                                                    .background(
+                                                                        if (isSolidStyle) {
+                                                                            castColors.content
+                                                                        } else {
+                                                                            LocalMaterialTheme.current.tertiaryFixed
+                                                                        }
+                                                                    )
                                                             )
                                                         }
                                                     }
@@ -1131,8 +1162,7 @@ internal fun FullPlayerContent(
                                 ConnectedHeaderButton(
                                     onClick = onToggleTabletDisplayMode,
                                     position = ConnectedHeaderPosition.TRAILING,
-                                    containerColor = buttonContainerColor,
-                                    contentColor = buttonContentColor,
+                                    colors = buttonColors,
                                     visualSize = DpSize(width = 48.dp, height = 42.dp)
                                 ) {
                                     Icon(
@@ -1204,9 +1234,11 @@ internal fun FullPlayerContent(
                             },
                             isPlaying = isPlayingProvider(),
                             lyricsSyncOffset = lyricsSyncOffset,
-                            useAnimatedLyrics = false,
-                            animatedLyricsBlurEnabled = true,
-                            animatedLyricsBlurStrength = 2.5f,
+                            lyricsPrefs = lyricsPrefs,
+                            lyricsActions = sidePanelLyricsActions,
+                            immersiveLyricsEnabled = immersiveLyricsEnabled,
+                            immersiveLyricsTimeout = immersiveLyricsTimeout,
+                            isImmersiveTemporarilyDisabled = isImmersiveTemporarilyDisabled,
                             onSeekTo = onSeek,
                             onFetchLyricsClick = { showFetchLyricsDialog = true },
                             onPlayQueueSong = onAlbumSongSelected,
@@ -1383,6 +1415,34 @@ internal fun FullPlayerContent(
                 },
                 isContainedInCard = isSideDockedCardMode
             )
+        }
+    }
+
+    // Opened from the lyrics menu of the tablet side panel; the full lyrics screen hosts its own.
+    val panelLyrics = if (showSaveLyricsDialog || showLyricsShareCard) lyricsProvider() else null
+    if (panelLyrics != null) {
+        MaterialTheme(
+            colorScheme = LocalMaterialTheme.current,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            if (showSaveLyricsDialog) {
+                SaveLyricsDialog(
+                    lyrics = panelLyrics,
+                    onSave = { preferSynced -> playerViewModel.saveLyricsToFile(song, panelLyrics, preferSynced) },
+                    onDismissRequest = { showSaveLyricsDialog = false }
+                )
+            }
+            if (showLyricsShareCard) {
+                LyricsShareCardSheet(
+                    lyrics = panelLyrics,
+                    songTitle = song.title,
+                    artistName = song.displayArtist,
+                    artworkUri = song.albumArtUriString,
+                    accentColor = lyricsSheetColors(LocalMaterialTheme.current).lyricHighlight,
+                    onDismissRequest = { showLyricsShareCard = false }
+                )
+            }
         }
     }
 
@@ -1573,8 +1633,13 @@ private fun FullPlayerControlsSection(
         }
     ) {
         val colorScheme = LocalMaterialTheme.current
-        val transportPlayPauseColors = expressivePlayPauseButtonColors(colorScheme)
-        val transportSkipColors = expressiveSkipButtonColors(colorScheme)
+        val isSolidStyle = LocalSolidPlayerControls.current
+        val controlColors = playerControlColors(colorScheme, isSolidStyle)
+        val isMulticolorTransport = LocalMulticolorPlaybackButtons.current
+        val transportPlayPauseColors =
+            if (isMulticolorTransport) multicolorPlayPauseColors(colorScheme) else controlColors
+        val transportSkipColors =
+            if (isMulticolorTransport) multicolorSkipColors(colorScheme) else controlColors
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -1597,7 +1662,9 @@ private fun FullPlayerControlsSection(
                 colorPreviousButton = transportSkipColors.container,
                 colorNextButton = transportSkipColors.container,
                 tintPreviousIcon = transportSkipColors.content,
-                tintNextIcon = transportSkipColors.content
+                tintNextIcon = transportSkipColors.content,
+                activeColor = if (isMulticolorTransport) Color.Unspecified else controlColors.activeContainer,
+                onActiveColor = if (isMulticolorTransport) Color.Unspecified else controlColors.activeContent
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1619,17 +1686,17 @@ private fun FullPlayerControlsSection(
                 activeSidePanel = activeSidePanel,
                 onLyricsClick = onLyricsClick,
                 onQueueClick = onQueueClick,
-                activeColorMain = colorScheme.primaryFixed,
-                onActiveColorMain = colorScheme.onPrimaryFixed,
-                activeColorSecondary = colorScheme.secondaryFixed,
-                onActiveColorSecondary = colorScheme.onSecondaryFixed,
-                activeColorTertiary = colorScheme.tertiaryFixed,
-                onActiveColorTertiary = colorScheme.onTertiaryFixed,
-                sidePanelActiveColor = colorScheme.onPrimaryContainer,
-                onSidePanelActiveColor = colorScheme.primaryContainer,
-                inactiveColor = colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
-                inactiveContentColor = colorScheme.onPrimaryContainer.copy(alpha = 0.90f),
-                containerColor = colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
+                activeColorMain = controlColors.activeContainer,
+                onActiveColorMain = controlColors.activeContent,
+                activeColorSecondary = controlColors.activeContainer,
+                onActiveColorSecondary = controlColors.activeContent,
+                activeColorTertiary = controlColors.activeContainer,
+                onActiveColorTertiary = controlColors.activeContent,
+                sidePanelActiveColor = controlColors.activeContainer,
+                onSidePanelActiveColor = controlColors.activeContent,
+                inactiveColor = if (isSolidStyle) controlColors.container else colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+                inactiveContentColor = if (isSolidStyle) controlColors.content else colorScheme.onPrimaryContainer.copy(alpha = 0.90f),
+                containerColor = if (isSolidStyle) controlColors.container else colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
                 innerPadding = 6.dp,
                 itemSpacing = 6.dp
             )
@@ -1655,7 +1722,7 @@ private fun FullPlayerProgressSection(
     isSheetDragGestureActive: Boolean,
     loadingTweaks: FullPlayerLoadingTweaks
 ) {
-    val playerOnBaseColor = LocalMaterialTheme.current.onPrimaryContainer
+    val playerOnBaseColor = playerTextColor(LocalMaterialTheme.current, LocalSolidPlayerControls.current)
     val progressActiveColor = playerOnBaseColor
     val isMetadataForCurrentSong = playbackMetadataMediaId == song.id
     val audioMimeType = if (isMetadataForCurrentSong) {
@@ -1795,7 +1862,7 @@ private fun FullPlayerSongMetadataSection(
         }
     ) {
         val colorScheme = LocalMaterialTheme.current
-        val playerOnBaseColor = colorScheme.onPrimaryContainer
+        val playerOnBaseColor = playerTextColor(colorScheme, LocalSolidPlayerControls.current)
         SongMetadataDisplaySection(
             modifier = Modifier
                 .padding(start = 0.dp),
@@ -1809,6 +1876,7 @@ private fun FullPlayerSongMetadataSection(
             gradientEdgeColor = colorScheme.primaryContainer,
             chipColor = playerOnBaseColor.copy(alpha = 0.14f),
             chipContentColor = playerOnBaseColor,
+            buttonColors = playerIconButtonColors(colorScheme, LocalSolidPlayerControls.current),
             showQueueButton = isLandscape,
             layoutMode = layoutMode,
             supportsSideDockedMode = supportsSideDockedMode,
@@ -1964,6 +2032,7 @@ private fun SongMetadataDisplaySection(
     playerViewModel: PlayerViewModel,
     chipColor: Color,
     chipContentColor: Color,
+    buttonColors: PlayerControlColors,
     onClickLyrics: () -> Unit,
     showQueueButton: Boolean,
     layoutMode: NowPlayingLayoutMode = NowPlayingLayoutMode.PORTRAIT_COMPACT,
@@ -2061,8 +2130,7 @@ private fun SongMetadataDisplaySection(
                     ConnectedHeaderButton(
                         onClick = onShowCastClicked,
                         position = ConnectedHeaderPosition.LEADING,
-                        containerColor = chipColor,
-                        contentColor = chipContentColor,
+                        colors = buttonColors,
                         visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
                         Icon(
@@ -2074,8 +2142,7 @@ private fun SongMetadataDisplaySection(
                     ConnectedHeaderButton(
                         onClick = onClickLyrics,
                         position = ConnectedHeaderPosition.MIDDLE,
-                        containerColor = chipColor,
-                        contentColor = chipContentColor,
+                        colors = buttonColors,
                         visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
                         Icon(
@@ -2087,8 +2154,7 @@ private fun SongMetadataDisplaySection(
                     ConnectedHeaderButton(
                         onClick = onClickQueue,
                         position = ConnectedHeaderPosition.TRAILING,
-                        containerColor = chipColor,
-                        contentColor = chipContentColor,
+                        colors = buttonColors,
                         visualSize = DpSize(width = 46.dp, height = 40.dp)
                     ) {
                         Icon(
@@ -2097,46 +2163,30 @@ private fun SongMetadataDisplaySection(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                    IconButton(
+                    PlayerRoundIconButton(
                         onClick = onCollapse,
-                        modifier = Modifier.size(48.dp)
+                        colors = buttonColors,
+                        visualSize = 40.dp
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(chipColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                                contentDescription = stringResource(R.string.player_cd_collapse),
-                                tint = chipContentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                            contentDescription = stringResource(R.string.player_cd_collapse),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
             else -> {
                 // Portrait layouts, docked card included: tonal Lyrics button, flush with the column edge.
-                IconButton(
-                    modifier = Modifier.size(48.dp),
+                PlayerRoundIconButton(
                     onClick = onClickLyrics,
+                    colors = buttonColors,
+                    visualSize = 48.dp
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(chipColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_lyrics_24),
-                            contentDescription = stringResource(R.string.common_lyrics),
-                            tint = chipContentColor
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_lyrics_24),
+                        contentDescription = stringResource(R.string.common_lyrics)
+                    )
                 }
             }
         }
@@ -3065,23 +3115,4 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
             }
         }
     }
-}
-
-private data class TransportButtonColors(
-    val container: Color,
-    val content: Color
-)
-
-private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.tertiaryFixedDim,
-        content = colorScheme.onTertiaryFixed
-    )
-}
-
-private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.secondaryFixedDim,
-        content = colorScheme.onSecondaryFixed
-    )
 }

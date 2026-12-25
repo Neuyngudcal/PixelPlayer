@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">Radio de esquinas de la barra</string>
     <string name="settings_navbar_corner_subtitle">Ajusta el radio de esquinas de la barra de navegación.</string>
     <string name="settings_lyrics_screen_section">Pantalla de letras</string>
+    <string name="settings_player_button_style_title">Colores de los botones del reproductor</string>
+    <string name="settings_player_button_style_subtitle">Botones del reproductor, las letras y la cola. Los sólidos toman el color del álbum al pulsarlos o activarlos.</string>
+    <string name="settings_player_button_style_blended">Botones transparentes</string>
+    <string name="settings_player_button_style_solid">Botones sólidos (negros o blancos)</string>
+    <string name="settings_playback_button_colors_title">Botones de reproducir y saltar</string>
+    <string name="settings_playback_button_colors_subtitle">Colores de anterior, reproducir y siguiente.</string>
+    <string name="settings_playback_button_colors_same">Mismo color que los demás botones</string>
+    <string name="settings_playback_button_colors_multi">Multicolor</string>
     <string name="settings_immersive_lyrics_title">Letras inmersivas</string>
     <string name="settings_immersive_lyrics_subtitle">Ocultar controles automáticamente y agrandar el texto.</string>
     <string name="settings_auto_hide_delay_title">Retraso de ocultación automática</string>

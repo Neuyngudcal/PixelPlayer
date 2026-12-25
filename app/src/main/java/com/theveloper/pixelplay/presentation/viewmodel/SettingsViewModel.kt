@@ -49,6 +49,7 @@ import com.theveloper.pixelplay.data.ai.GeminiModel
 import com.theveloper.pixelplay.data.ai.provider.AiClientFactory
 import com.theveloper.pixelplay.data.ai.provider.AiProvider
 import com.theveloper.pixelplay.data.preferences.LaunchTab
+import com.theveloper.pixelplay.data.preferences.PlayerButtonStyle
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.service.player.HiFiCapabilityChecker
 import com.theveloper.pixelplay.utils.AppLocaleManager
@@ -97,6 +98,8 @@ data class SettingsUiState(
     val immersiveLyricsEnabled: Boolean = false,
     val immersiveLyricsTimeout: Long = 4000L,
     val useAnimatedLyrics: Boolean = false,
+    val playerButtonStyle: String = PlayerButtonStyle.BLENDED,
+    val multicolorPlaybackButtons: Boolean = false,
     val animatedLyricsBlurEnabled: Boolean = true,
     val animatedLyricsBlurStrength: Float = 2.5f,
     val disableBlurAllOver: Boolean = false,
@@ -741,6 +744,18 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.playerButtonStyleFlow.collect { style ->
+                _uiState.update { it.copy(playerButtonStyle = style) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.multicolorPlaybackButtonsFlow.collect { enabled ->
+                _uiState.update { it.copy(multicolorPlaybackButtons = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.useAnimatedLyricsFlow.collect { enabled ->
                 _uiState.update { it.copy(useAnimatedLyrics = enabled) }
             }
@@ -1191,6 +1206,18 @@ class SettingsViewModel @Inject constructor(
     fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setReplayGainUseAlbumGain(useAlbumGain)
+        }
+    }
+
+    fun setPlayerButtonStyle(style: String) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayerButtonStyle(style)
+        }
+    }
+
+    fun setMulticolorPlaybackButtons(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMulticolorPlaybackButtons(enabled)
         }
     }
 

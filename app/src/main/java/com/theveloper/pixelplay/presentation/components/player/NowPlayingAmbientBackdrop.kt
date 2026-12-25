@@ -66,22 +66,43 @@ internal fun NowPlayingAmbientGlow(
     )
 }
 
+/** The same glow for a screen that covers the player: it is fitted to the bounds of [modifier]. */
+@Composable
+internal fun NowPlayingAmbientFill(
+    colorScheme: ColorScheme,
+    isTwoColumnPlayer: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val latestColorScheme = rememberUpdatedState(colorScheme)
+    Spacer(
+        modifier = modifier.nowPlayingAmbientGlow(
+            colorSchemeProvider = { latestColorScheme.value },
+            isDarkTheme = LocalPixelPlayDarkTheme.current,
+            expandedWidthPxProvider = null,
+            expandedHeightPxProvider = null,
+            landscapeFractionProvider = { if (isTwoColumnPlayer) 1f else 0f }
+        )
+    )
+}
+
 /**
  * Draws the Material 3 Expressive radial glow, horizontally centered and aligned to the top.
  *
  * Reads [ColorScheme] strictly inside [drawWithCache] so album palette crossfades
  * (`rememberBatchAnimatedColorScheme`) never trigger composition or layout passes,
  * while gradient [Brush] instances are cached across non-palette redraws.
+ *
+ * Without size providers the glow uses the size of the layout.
  */
 private fun Modifier.nowPlayingAmbientGlow(
     colorSchemeProvider: () -> ColorScheme,
     isDarkTheme: Boolean,
-    expandedWidthPxProvider: () -> Float,
-    expandedHeightPxProvider: () -> Float,
+    expandedWidthPxProvider: (() -> Float)?,
+    expandedHeightPxProvider: (() -> Float)?,
     landscapeFractionProvider: () -> Float
 ): Modifier = this.drawWithCache {
-    val w = expandedWidthPxProvider()
-    val h = expandedHeightPxProvider()
+    val w = expandedWidthPxProvider?.invoke() ?: size.width
+    val h = expandedHeightPxProvider?.invoke() ?: size.height
     if (w <= 0f || h <= 0f) {
         return@drawWithCache onDrawBehind {}
     }

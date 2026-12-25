@@ -209,6 +209,14 @@
     <string name="settings_navbar_corner_title">Radius Sudut NavBar</string>
     <string name="settings_navbar_corner_subtitle">Sesuaikan radius sudut bilah navigasi.</string>
     <string name="settings_lyrics_screen_section">Layar Lirik</string>
+    <string name="settings_player_button_style_title">Warna tombol pemutar</string>
+    <string name="settings_player_button_style_subtitle">Tombol pemutar, lirik, dan antrean. Tombol solid memakai warna album saat ditekan atau aktif.</string>
+    <string name="settings_player_button_style_blended">Tombol transparan</string>
+    <string name="settings_player_button_style_solid">Tombol solid (hitam atau putih)</string>
+    <string name="settings_playback_button_colors_title">Tombol putar dan lompati</string>
+    <string name="settings_playback_button_colors_subtitle">Warna tombol sebelumnya, putar, dan berikutnya.</string>
+    <string name="settings_playback_button_colors_same">Warna sama dengan tombol lain</string>
+    <string name="settings_playback_button_colors_multi">Warna-warni</string>
     <string name="settings_immersive_lyrics_title">Lirik Imersif</string>
     <string name="settings_immersive_lyrics_subtitle">Sembunyikan kontrol otomatis dan perbesar teks.</string>
     <string name="settings_auto_hide_delay_title">Penundaan Sembunyi Otomatis</string>

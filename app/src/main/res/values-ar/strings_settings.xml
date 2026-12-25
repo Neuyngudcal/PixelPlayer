@@ -303,4 +303,12 @@
     <string name="settings_volume_section">مستوى الصوت</string>
     <string name="settings_pause_on_volume_zero">إيقاف مؤقت عند وصول مستوى الصوت إلى الصفر</string>
     <string name="settings_pause_on_volume_zero_desc">إيقاف التشغيل تلقائيًا مؤقتًا عندما يكون مستوى الصوت 0</string>
+    <string name="settings_player_button_style_title">ألوان أزرار المشغّل</string>
+    <string name="settings_player_button_style_subtitle">أزرار المشغّل والكلمات وقائمة الانتظار. تأخذ الأزرار المصمتة لون الألبوم عند الضغط أو التفعيل.</string>
+    <string name="settings_player_button_style_blended">أزرار شفافة</string>
+    <string name="settings_player_button_style_solid">أزرار مصمتة (سوداء أو بيضاء)</string>
+    <string name="settings_playback_button_colors_title">أزرار التشغيل والتخطي</string>
+    <string name="settings_playback_button_colors_subtitle">ألوان السابق والتشغيل والتالي.</string>
+    <string name="settings_playback_button_colors_same">نفس لون الأزرار الأخرى</string>
+    <string name="settings_playback_button_colors_multi">متعددة الألوان</string>
 </resources>

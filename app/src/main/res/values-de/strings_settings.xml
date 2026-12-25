@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">NavBar-Eckenradius</string>
     <string name="settings_navbar_corner_subtitle">Ecken der NavBar an dein Gerät anpassen.</string>
     <string name="settings_lyrics_screen_section">Lyrics-Ansicht</string>
+    <string name="settings_player_button_style_title">Farben der Player-Tasten</string>
+    <string name="settings_player_button_style_subtitle">Tasten im Player, in den Lyrics und der Warteschlange. Deckende Tasten nehmen beim Drücken oder Aktivieren die Albumfarbe an.</string>
+    <string name="settings_player_button_style_blended">Transparente Tasten</string>
+    <string name="settings_player_button_style_solid">Deckende Tasten (schwarz oder weiß)</string>
+    <string name="settings_playback_button_colors_title">Wiedergabe- und Titeltasten</string>
+    <string name="settings_playback_button_colors_subtitle">Farben von Zurück, Wiedergabe und Weiter.</string>
+    <string name="settings_playback_button_colors_same">Gleiche Farbe wie die anderen Tasten</string>
+    <string name="settings_playback_button_colors_multi">Mehrfarbig</string>
     <string name="settings_immersive_lyrics_title">Immersive Lyrics</string>
     <string name="settings_immersive_lyrics_subtitle">Steuerung automatisch ausblenden und Text im Vollbild genießen.</string>
     <string name="settings_auto_hide_delay_title">Ausblend-Verzögerung</string>

@@ -101,6 +101,8 @@ data class AdvancedPerformanceDiagnosticsSettings(
 
 @Immutable
 data class LyricsUiPreferences(
+    val playerButtonStyle: String = PlayerButtonStyle.BLENDED,
+    val multicolorPlaybackButtons: Boolean = false,
     val lyricsAlignment: String = "left",
     val showLyricsTranslation: Boolean = true,
     val showLyricsRomanization: Boolean = true,
@@ -236,6 +238,8 @@ class UserPreferencesRepository @Inject constructor(
         val LYRICS_SYNC_OFFSETS = stringPreferencesKey("lyrics_sync_offsets_json")
         val LYRICS_SOURCE_PREFERENCE = stringPreferencesKey("lyrics_source_preference")
         val AUTO_SCAN_LRC_FILES = booleanPreferencesKey("auto_scan_lrc_files")
+        val PLAYER_BUTTON_STYLE = stringPreferencesKey("player_button_style")
+        val MULTICOLOR_PLAYBACK_BUTTONS = booleanPreferencesKey("multicolor_playback_buttons")
         val LYRICS_ALIGNMENT = stringPreferencesKey("lyrics_alignment")
         val SHOW_LYRICS_TRANSLATION = booleanPreferencesKey("show_lyrics_translation")
         val SHOW_LYRICS_ROMANIZATION = booleanPreferencesKey("show_lyrics_romanization")
@@ -1191,6 +1195,20 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
         dataStore.edit { it[PreferencesKeys.ANIMATED_LYRICS_BLUR_STRENGTH] = strength }
     }
 
+    val playerButtonStyleFlow: Flow<String> =
+        pref { PlayerButtonStyle.fromStored(it[PreferencesKeys.PLAYER_BUTTON_STYLE]) }
+
+    suspend fun setPlayerButtonStyle(style: String) {
+        dataStore.edit { it[PreferencesKeys.PLAYER_BUTTON_STYLE] = style }
+    }
+
+    val multicolorPlaybackButtonsFlow: Flow<Boolean> =
+        pref { it[PreferencesKeys.MULTICOLOR_PLAYBACK_BUTTONS] ?: false }
+
+    suspend fun setMulticolorPlaybackButtons(enabled: Boolean) {
+        dataStore.edit { it[PreferencesKeys.MULTICOLOR_PLAYBACK_BUTTONS] = enabled }
+    }
+
     val lyricsAlignmentFlow: Flow<String> =
         pref { it[PreferencesKeys.LYRICS_ALIGNMENT] ?: "left" }
 
@@ -1222,6 +1240,8 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
     val lyricsUiPreferencesFlow: Flow<LyricsUiPreferences> =
         pref { prefs ->
             LyricsUiPreferences(
+                playerButtonStyle = PlayerButtonStyle.fromStored(prefs[PreferencesKeys.PLAYER_BUTTON_STYLE]),
+                multicolorPlaybackButtons = prefs[PreferencesKeys.MULTICOLOR_PLAYBACK_BUTTONS] ?: false,
                 lyricsAlignment = prefs[PreferencesKeys.LYRICS_ALIGNMENT] ?: "left",
                 showLyricsTranslation = prefs[PreferencesKeys.SHOW_LYRICS_TRANSLATION] ?: true,
                 showLyricsRomanization = prefs[PreferencesKeys.SHOW_LYRICS_ROMANIZATION] ?: true,

@@ -226,6 +226,14 @@
     <string name="settings_navbar_corner_title">NavBar Corner Radius</string>
     <string name="settings_navbar_corner_subtitle">Adjust the corner radius of the navigation bar.</string>
     <string name="settings_lyrics_screen_section">Lyrics Screen</string>
+    <string name="settings_player_button_style_title">Player button colors</string>
+    <string name="settings_player_button_style_subtitle">Buttons of the player, lyrics and queue. Solid buttons take the album color when pressed or on.</string>
+    <string name="settings_player_button_style_blended">Transparent buttons</string>
+    <string name="settings_player_button_style_solid">Solid buttons (black or white)</string>
+    <string name="settings_playback_button_colors_title">Play and skip buttons</string>
+    <string name="settings_playback_button_colors_subtitle">Colors of previous, play and next.</string>
+    <string name="settings_playback_button_colors_same">Same color as the other buttons</string>
+    <string name="settings_playback_button_colors_multi">Multicolor</string>
     <string name="settings_immersive_lyrics_title">Immersive Lyrics</string>
     <string name="settings_immersive_lyrics_subtitle">Auto-hide controls and enlarge text.</string>
     <string name="settings_auto_hide_delay_title">Auto-hide Delay</string>

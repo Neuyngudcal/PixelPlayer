@@ -36,7 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
+import com.theveloper.pixelplay.data.preferences.PlayerButtonStyle
 import com.theveloper.pixelplay.presentation.components.player.FullPlayerContent
+import com.theveloper.pixelplay.presentation.components.player.LocalMulticolorPlaybackButtons
+import com.theveloper.pixelplay.presentation.components.player.LocalSolidPlayerControls
 import com.theveloper.pixelplay.presentation.components.player.NowPlayingAmbientGlow
 import com.theveloper.pixelplay.presentation.components.player.PlayerModeHandoffBounds
 import com.theveloper.pixelplay.presentation.components.player.TabletPlayerDisplayMode
@@ -133,8 +136,11 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
         }
 
         if (shouldRenderFullPlayer) {
+            val lyricsPrefs by playerViewModel.lyricsUiPreferences.collectAsStateWithLifecycle()
             CompositionLocalProvider(
-                LocalMaterialTheme provides albumColorScheme
+                LocalMaterialTheme provides albumColorScheme,
+                LocalSolidPlayerControls provides (lyricsPrefs.playerButtonStyle == PlayerButtonStyle.SOLID),
+                LocalMulticolorPlaybackButtons provides lyricsPrefs.multicolorPlaybackButtons
             ) {
                 val fullPlayerScaleProvider = remember(bottomSheetOpenFractionProvider) {
                     { lerp(1f, 0.95f, bottomSheetOpenFractionProvider().coerceIn(0f, 1f)) }

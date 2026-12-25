@@ -213,6 +213,14 @@
     <string name="settings_navbar_corner_title">Скругление панели навигации</string>
     <string name="settings_navbar_corner_subtitle">Настройте радиус скругления углов панели навигации.</string>
     <string name="settings_lyrics_screen_section">Экран текстов песен</string>
+    <string name="settings_player_button_style_title">Цвета кнопок плеера</string>
+    <string name="settings_player_button_style_subtitle">Кнопки плеера, текста песен и очереди. Сплошные кнопки при нажатии или включении принимают цвет альбома.</string>
+    <string name="settings_player_button_style_blended">Прозрачные кнопки</string>
+    <string name="settings_player_button_style_solid">Сплошные кнопки (чёрные или белые)</string>
+    <string name="settings_playback_button_colors_title">Кнопки воспроизведения и переключения</string>
+    <string name="settings_playback_button_colors_subtitle">Цвета кнопок «Назад», «Воспроизвести» и «Далее».</string>
+    <string name="settings_playback_button_colors_same">Того же цвета, что и другие кнопки</string>
+    <string name="settings_playback_button_colors_multi">Разноцветные</string>
     <string name="settings_immersive_lyrics_title">Иммерсивный режим</string>
     <string name="settings_immersive_lyrics_subtitle">Автоматически скрывать элементы управления и увеличивать текст.</string>
     <string name="settings_auto_hide_delay_title">Задержка скрытия</string>

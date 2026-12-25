@@ -165,6 +165,7 @@ import com.theveloper.pixelplay.data.preferences.AppThemeMode
 import com.theveloper.pixelplay.data.preferences.CollagePattern
 import com.theveloper.pixelplay.data.preferences.CarouselStyle
 import com.theveloper.pixelplay.data.preferences.LaunchTab
+import com.theveloper.pixelplay.data.preferences.PlayerButtonStyle
 import com.theveloper.pixelplay.data.preferences.LibraryNavigationMode
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.data.preferences.ThemePreference
@@ -646,6 +647,28 @@ fun SettingsCategoryScreen(
                                 ),
                                 selectedKey = uiState.playerThemePreference,
                                 onSelectionChanged = { settingsViewModel.setPlayerThemePreference(it) },
+                                leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) }
+                            )
+                            ThemeSelectorItem(
+                                label = stringResource(R.string.settings_player_button_style_title),
+                                description = stringResource(R.string.settings_player_button_style_subtitle),
+                                options = mapOf(
+                                    PlayerButtonStyle.BLENDED to stringResource(R.string.settings_player_button_style_blended),
+                                    PlayerButtonStyle.SOLID to stringResource(R.string.settings_player_button_style_solid)
+                                ),
+                                selectedKey = uiState.playerButtonStyle,
+                                onSelectionChanged = { settingsViewModel.setPlayerButtonStyle(it) },
+                                leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) }
+                            )
+                            ThemeSelectorItem(
+                                label = stringResource(R.string.settings_playback_button_colors_title),
+                                description = stringResource(R.string.settings_playback_button_colors_subtitle),
+                                options = mapOf(
+                                    "false" to stringResource(R.string.settings_playback_button_colors_same),
+                                    "true" to stringResource(R.string.settings_playback_button_colors_multi)
+                                ),
+                                selectedKey = uiState.multicolorPlaybackButtons.toString(),
+                                onSelectionChanged = { settingsViewModel.setMulticolorPlaybackButtons(it.toBoolean()) },
                                 leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) }
                             )
                             SwitchSettingItem(

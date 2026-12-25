@@ -85,7 +85,8 @@ fun PlayerSeekBar(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 8.dp,          // nivel de sombra
+                // A shadow would show through a translucent bar.
+                elevation = if (backgroundColor.alpha < 1f) 0.dp else 8.dp,
                 shape = CircleShape,       // la misma forma de clip
                 clip = false               // importante: NO recortar la sombra
             )

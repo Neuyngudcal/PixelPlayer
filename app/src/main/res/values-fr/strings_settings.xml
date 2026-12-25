@@ -209,6 +209,14 @@
     <string name="settings_navbar_corner_title">Rayon des angles de la barre</string>
     <string name="settings_navbar_corner_subtitle">Ajuster le rayon des angles de la barre de navigation.</string>
     <string name="settings_lyrics_screen_section">Écran des paroles</string>
+    <string name="settings_player_button_style_title">Couleurs des boutons du lecteur</string>
+    <string name="settings_player_button_style_subtitle">Boutons du lecteur, des paroles et de la file d\'attente. Les boutons pleins prennent la couleur de l\'album une fois pressés ou activés.</string>
+    <string name="settings_player_button_style_blended">Boutons transparents</string>
+    <string name="settings_player_button_style_solid">Boutons pleins (noirs ou blancs)</string>
+    <string name="settings_playback_button_colors_title">Boutons lecture et changement de titre</string>
+    <string name="settings_playback_button_colors_subtitle">Couleurs de précédent, lecture et suivant.</string>
+    <string name="settings_playback_button_colors_same">Même couleur que les autres boutons</string>
+    <string name="settings_playback_button_colors_multi">Multicolore</string>
     <string name="settings_immersive_lyrics_title">Paroles immersives</string>
     <string name="settings_immersive_lyrics_subtitle">Masquer auto les contrôles et agrandir le texte.</string>
     <string name="settings_auto_hide_delay_title">Délai de masquage auto</string>

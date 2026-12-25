@@ -92,6 +92,10 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import com.theveloper.pixelplay.presentation.components.player.solidPlayerControlColors
+import com.theveloper.pixelplay.presentation.components.player.animated
+import com.theveloper.pixelplay.presentation.components.player.PlayerControlColors
+import com.theveloper.pixelplay.presentation.components.player.LocalSolidPlayerControls
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlaySheet
 import com.theveloper.pixelplay.presentation.components.player.localizedQueueSourceName
@@ -906,14 +910,15 @@ fun QueueBottomSheet(
                     Spacer(modifier = Modifier.width(4.dp))
 
                     val fabShape = ShapeCache.smoothStart8End50
+                    val fabColors = solidQueueButtonColors()?.animated(isFabExpanded)
                     MediumFloatingActionButton(
                         modifier = Modifier
                             .fillMaxHeight()
                             .aspectRatio(1f),
                         onClick = { isFabExpanded = !isFabExpanded },
                         shape = fabShape,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        containerColor = fabColors?.container ?: MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = fabColors?.content ?: MaterialTheme.colorScheme.onTertiaryContainer,
                         elevation = FloatingActionButtonDefaults.elevation(0.dp)
                     ) {
                         Icon(
@@ -974,12 +979,13 @@ fun QueueBottomSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            val solidColors = solidQueueButtonColors()
                             if (currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
                                 QueueToolbarMenuButton(
                                     text = stringResource(R.string.queue_action_locate_current_song),
                                     icon = Icons.Rounded.MyLocation,
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    containerColor = solidColors?.container ?: MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = solidColors?.content ?: MaterialTheme.colorScheme.onTertiaryContainer,
                                     onClick = {
                                         isFabExpanded = false
                                         queueCoroutineScope.launch {
@@ -996,8 +1002,12 @@ fun QueueBottomSheet(
                             QueueToolbarMenuButton(
                                 text = stringResource(R.string.queue_action_clear_queue),
                                 icon = Icons.Filled.ClearAll,
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                containerColor = solidColors?.container ?: MaterialTheme.colorScheme.errorContainer,
+                                contentColor = if (solidColors != null) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                },
                                 onClick = {
                                     isFabExpanded = false
                                     showClearQueueDialog = true
@@ -1006,8 +1016,8 @@ fun QueueBottomSheet(
                             QueueToolbarMenuButton(
                                 text = stringResource(R.string.queue_action_save_as_playlist),
                                 icon = Icons.Filled.LibraryAdd,
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                containerColor = solidColors?.container ?: MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = solidColors?.content ?: MaterialTheme.colorScheme.onPrimaryContainer,
                                 onClick = {
                                     isFabExpanded = false
                                     val defaultName = if (currentQueueSourceName.isNotBlank()) {
@@ -1345,6 +1355,7 @@ private fun QueueHeader(
                 maxWidth = if (isContainedInCard) 136.dp else 190.dp
             )
             if (isContainedInCard && onDismiss != null) {
+                val solidColors = solidQueueButtonColors()
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
@@ -1355,13 +1366,16 @@ private fun QueueHeader(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f)),
+                            .background(
+                                solidColors?.container
+                                    ?: MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f)
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
                             contentDescription = stringResource(R.string.player_panel_close),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = solidColors?.content ?: MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1408,6 +1422,11 @@ private fun QueueSourceBadge(
     }
 }
 
+/** Button colors of the solid style, or null when the queue keeps its own tonal colors. */
+@Composable
+private fun solidQueueButtonColors(): PlayerControlColors? =
+    if (LocalSolidPlayerControls.current) solidPlayerControlColors(MaterialTheme.colorScheme) else null
+
 @Composable
 private fun QueueControlsToolbar(
     isShuffleOn: Boolean,
@@ -1421,8 +1440,9 @@ private fun QueueControlsToolbar(
 ) {
     val activeContainerColor = MaterialTheme.colorScheme.primary
     val activeContentColor = MaterialTheme.colorScheme.onPrimary
-    val inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer
-    val inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val solidColors = solidQueueButtonColors()
+    val inactiveContainerColor = solidColors?.container ?: MaterialTheme.colorScheme.surfaceContainer
+    val inactiveContentColor = solidColors?.content ?: MaterialTheme.colorScheme.onSurfaceVariant
     val buttonVisualSize = if (isContainedInCard) 42.dp else 48.dp
     val buttonSpacer = if (isContainedInCard) 2.dp else 12.dp
 

@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.theveloper.pixelplay.presentation.components.player.animated
+import com.theveloper.pixelplay.presentation.components.player.PlayerControlColors
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.model.Lyrics
 import androidx.compose.material.icons.rounded.Tune
@@ -55,7 +57,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LyricsFloatingToolbar(
+internal fun LyricsFloatingToolbar(
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit,
     showSyncedLyrics: Boolean?,
@@ -66,6 +68,7 @@ fun LyricsFloatingToolbar(
     onBackgroundColor: Color,
     accentColor: Color,
     onAccentColor: Color,
+    iconButtonColors: PlayerControlColors,
     // Draw-phase lambda: 0f = fully visible, 1f = dismissed. Read inside graphicsLayer to avoid recomposition per frame.
     backProgressProvider: () -> Float = { 0f }
 ) {
@@ -88,6 +91,7 @@ fun LyricsFloatingToolbar(
             label = "backPressScale"
         )
 
+        val backColors = iconButtonColors.animated(isBackPressed)
         IconButton(
             modifier = Modifier.graphicsLayer {
                 // Combine press scale with predictive back gesture scale.
@@ -98,15 +102,15 @@ fun LyricsFloatingToolbar(
             },
             interactionSource = backInteractionSource,
             colors = IconButtonDefaults.iconButtonColors(
-                containerColor = backgroundColor,
-                contentColor = onBackgroundColor
+                containerColor = backColors.container,
+                contentColor = backColors.content
             ),
             onClick = onNavigateBack
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.common_back),
-                tint = onBackgroundColor
+                tint = backColors.content
             )
         }
 
@@ -155,17 +159,21 @@ fun LyricsFloatingToolbar(
         
         Spacer(modifier = Modifier.width(8.dp))
 
+        val moreInteractionSource = remember { MutableInteractionSource() }
+        val isMorePressed by moreInteractionSource.collectIsPressedAsState()
+        val moreColors = iconButtonColors.animated(isMorePressed)
         IconButton(
+            interactionSource = moreInteractionSource,
             colors = IconButtonDefaults.iconButtonColors(
-                containerColor = backgroundColor,
-                contentColor = onBackgroundColor
+                containerColor = moreColors.container,
+                contentColor = moreColors.content
             ),
             onClick = onMoreClick
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,
                 contentDescription = stringResource(R.string.lyrics_options),
-                tint = onBackgroundColor
+                tint = moreColors.content
             )
         }
     }
