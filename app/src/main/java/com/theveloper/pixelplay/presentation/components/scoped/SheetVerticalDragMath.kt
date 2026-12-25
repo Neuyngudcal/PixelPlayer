@@ -10,6 +10,10 @@ internal data class SheetVerticalDragFrame(
     val expansionFraction: Float
 )
 
+/**
+ * Position of the sheet for one drag event. The sheet stops at [expandedY]: there is nothing to
+ * reveal above it, and lifting an open sheet would expose a bare strip along its bottom edge.
+ */
 internal fun computeSheetVerticalDragFrame(
     currentTranslationY: Float,
     dragAmount: Float,
@@ -21,7 +25,7 @@ internal fun computeSheetVerticalDragFrame(
 ): SheetVerticalDragFrame {
     val newY = (currentTranslationY + dragAmount)
         .coerceIn(
-            expandedY - miniHeightPx * 0.2f,
+            expandedY,
             collapsedY + miniHeightPx * 0.2f
         )
     val denominator = (collapsedY - expandedY).coerceAtLeast(1f)

@@ -99,17 +99,16 @@ internal fun rememberSheetVisualState(
         {
             val progress = predictiveBackCollapseProgressProvider().coerceIn(0f, 1f)
             if (!supportsSideDockedMode) {
-                currentSheetTranslationY.value * (1f - progress) +
+                // The opening spring may overshoot the top: never show the sheet above it.
+                currentSheetTranslationY.value.coerceAtLeast(0f) * (1f - progress) +
                     (sheetCollapsedTargetY * progress)
             } else {
                 val fullScreenFraction = fullScreenFractionProvider().coerceIn(0f, 1f)
                 val expandedTopY = androidx.compose.ui.util.lerp(sideDockedTopMarginPx, 0f, fullScreenFraction)
                 val effectiveExpansion = (playerContentExpansionFraction.value * (1f - progress)).coerceIn(0f, 1f)
-                val topOvershootY = currentSheetTranslationY.value.coerceAtMost(0f) * (1f - progress)
                 val bottomOvershootY = (currentSheetTranslationY.value - sheetCollapsedTargetY)
                     .coerceAtLeast(0f) * (1f - progress)
                 androidx.compose.ui.util.lerp(sheetCollapsedTargetY, expandedTopY, effectiveExpansion) +
-                    topOvershootY +
                     bottomOvershootY
             }
         }
