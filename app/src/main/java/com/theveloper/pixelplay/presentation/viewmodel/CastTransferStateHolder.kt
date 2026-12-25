@@ -11,6 +11,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.mediarouter.media.MediaControlIntent
 import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.MediaQueueItem
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
@@ -18,6 +19,7 @@ import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.service.cast.CastQueueWindow
 import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
 import com.theveloper.pixelplay.data.service.http.CastSessionSecurity
 import com.theveloper.pixelplay.data.service.http.MediaFileHttpServerService
@@ -59,6 +61,7 @@ class CastTransferStateHolder @Inject constructor(
     private val remoteBufferingTransferBackMs = 28_000L
     private val remoteBufferingPositionToleranceMs = 750L
     private val remoteBufferingLogIntervalMs = 5_000L
+    private val remoteQueueRefillRetryMs = 5_000L
 
     private var scope: CoroutineScope? = null
     
@@ -97,6 +100,12 @@ class CastTransferStateHolder @Inject constructor(
     private var lastRemoteMediaStatus: MediaStatus? = null
     var lastRemoteQueue: List<Song> = emptyList()
         private set
+    /** Queue being sent to the Cast device; it replaces [lastRemoteQueue] once the device has it. */
+    private var loadingRemoteQueue: List<Song>? = null
+    /** Part of [lastRemoteQueue] that the Cast device has, or null when it has the whole queue. */
+    private var remoteQueueWindow: CastQueueWindow? = null
+    private var remoteQueueRefillJob: Job? = null
+    private var lastRemoteQueueRefillFailureAt: Long = 0L
     var lastRemoteSongId: String? = null
         private set
     private var lastRemoteStreamPosition: Long = 0L
@@ -287,8 +296,12 @@ class CastTransferStateHolder @Inject constructor(
         
         val songMap = getSongsByIdMap?.invoke() ?: emptyMap()
         
+        val knownQueue = loadingRemoteQueue ?: lastRemoteQueue
+
         val newQueue = mediaStatus.queueItems.mapNotNull { item ->
-            item.customData?.optString("songId")?.let { songId -> songMap[songId] }
+            item.customData?.optString("songId")?.let { songId ->
+                songMap[songId] ?: knownQueue.firstOrNull { it.id == songId }
+            }
         }.toImmutableList()
 
         val currentItemId = mediaStatus.getCurrentItemId()
@@ -429,25 +442,25 @@ class CastTransferStateHolder @Inject constructor(
              playbackStateHolder.setCurrentPosition(streamPosition)
         }
 
-        var queueForUi = getCurrentQueue?.invoke() ?: emptyList()
-        if (newQueue.isNotEmpty()) {
-            val isShrunkSubset = newQueue.size < lastRemoteQueue.size && newQueue.all { song ->
-                lastRemoteQueue.any { it.id == song.id }
-            }
-            if (!isShrunkSubset || lastRemoteQueue.isEmpty()) {
+        // Cast status updates report only a small window of the queue (often current + next), and a
+        // long queue is sent in parts: the known full queue stays in the UI.
+        val isPartOfKnownQueue = newQueue.all { song -> knownQueue.any { it.id == song.id } }
+        val isPartialReport = isPartOfKnownQueue &&
+            (remoteQueueWindow != null || newQueue.size < knownQueue.size)
+        val queueForUi = when {
+            newQueue.isEmpty() || isPartialReport || loadingRemoteQueue != null ->
+                knownQueue.ifEmpty { getCurrentQueue?.invoke() ?: emptyList() }
+            else -> {
                 lastRemoteQueue = newQueue
-                queueForUi = newQueue
-            } else {
-                // Some Cast status updates report only a small window of the queue
-                // (often current + next). Keep the last known full queue in UI.
-                queueForUi = if (lastRemoteQueue.isNotEmpty()) lastRemoteQueue else queueForUi
+                remoteQueueWindow = null
+                newQueue
             }
-        } else if (lastRemoteQueue.isNotEmpty()) {
-            queueForUi = lastRemoteQueue
         }
-        
+
         // Update current song
-        val reportedSong = currentSongId?.let { songMap[it] }
+        val reportedSong = currentSongId?.let { id ->
+            songMap[id] ?: knownQueue.firstOrNull { it.id == id }
+        }
         val effectiveSong = resolvePendingRemoteSong(reportedSong, currentSongId, songMap)
         val effectiveSongId = effectiveSong?.id ?: currentSongId ?: lastRemoteSongId
         
@@ -520,6 +533,82 @@ class CastTransferStateHolder @Inject constructor(
         
         if (newQueue.isNotEmpty() || previousQueue.isNotEmpty()) {
             onSheetVisible?.invoke()
+        }
+
+        MediaFileHttpServerService.setStreaming(remotePlayback.playWhenReady)
+        refillRemoteQueue(remoteMediaClient, currentSongId, mediaStatus.queueRepeatMode)
+    }
+
+    /** Sends the part of [queue] around [startIndex]; [refillRemoteQueue] sends the rest as it plays. */
+    private fun loadRemoteQueue(
+        castPlayer: CastPlayer,
+        queue: List<Song>,
+        startIndex: Int,
+        startPosition: Long,
+        repeatMode: Int,
+        serverAddress: String,
+        authToken: String?,
+        autoPlay: Boolean,
+        onComplete: (Boolean, String?) -> Unit
+    ) {
+        val window = CastQueueWindow(queue.map(Song::id), startIndex)
+        remoteQueueRefillJob?.cancel()
+        loadingRemoteQueue = queue
+        castPlayer.loadQueue(
+            songs = window.positions.map { position -> queue[window.indexAt(position)] },
+            startIndex = startIndex - window.first,
+            startPosition = startPosition,
+            repeatMode = repeatMode,
+            serverAddress = serverAddress,
+            authToken = authToken,
+            autoPlay = autoPlay,
+            onComplete = { success, detail ->
+                if (loadingRemoteQueue === queue) loadingRemoteQueue = null
+                if (success) {
+                    lastRemoteQueue = queue
+                    remoteQueueWindow = window.takeUnless { it.holdsWholeQueue }
+                    lastRemoteQueueRefillFailureAt = 0L
+                }
+                onComplete(success, detail)
+            }
+        )
+    }
+
+    private fun refillRemoteQueue(
+        remoteMediaClient: RemoteMediaClient,
+        currentSongId: String?,
+        repeatMode: Int
+    ) {
+        val window = remoteQueueWindow ?: return
+        if (currentSongId == null || loadingRemoteQueue != null || remoteQueueRefillJob?.isActive == true) return
+        if (SystemClock.elapsedRealtime() - lastRemoteQueueRefillFailureAt < remoteQueueRefillRetryMs) return
+        val castPlayer = castStateHolder.castPlayer ?: return
+        val serverAddress = MediaFileHttpServerService.serverAddress ?: return
+
+        window.moveTo(currentSongId)
+        val repeatsQueue = repeatMode == MediaStatus.REPEAT_MODE_REPEAT_ALL ||
+            repeatMode == MediaStatus.REPEAT_MODE_REPEAT_ALL_AND_SHUFFLE
+        val appended = window.nextAppend(repeatsQueue)
+        val positions = appended ?: window.nextPrepend() ?: return
+        val beforeItemId = if (appended != null) {
+            MediaQueueItem.INVALID_ITEM_ID
+        } else {
+            remoteMediaClient.mediaQueue.itemIds.firstOrNull() ?: return
+        }
+        val songs = positions.map { position -> lastRemoteQueue[window.indexAt(position)] }
+
+        remoteQueueRefillJob = scope?.launch {
+            val isAdded = castPlayer.insertIntoQueue(
+                songs = songs,
+                beforeItemId = beforeItemId,
+                serverAddress = serverAddress,
+                authToken = MediaFileHttpServerService.currentCastAccessPolicy().authToken
+            )
+            when {
+                remoteQueueWindow !== window -> Unit
+                isAdded -> window.extend(positions)
+                else -> lastRemoteQueueRefillFailureAt = SystemClock.elapsedRealtime()
+            }
         }
     }
     
@@ -605,8 +694,9 @@ class CastTransferStateHolder @Inject constructor(
             var initialLoadAttempt = 0
             fun loadInitialQueueAttempt() {
                 initialLoadAttempt += 1
-                castPlayer.loadQueue(
-                    songs = currentQueue,
+                loadRemoteQueue(
+                    castPlayer = castPlayer,
+                    queue = currentQueue,
                     startIndex = safeStartIndex,
                     startPosition = currentPosition,
                     repeatMode = castRepeatMode,
@@ -651,7 +741,6 @@ class CastTransferStateHolder @Inject constructor(
                             return@loadResult
                         }
 
-                        lastRemoteQueue = currentQueue
                         lastRemoteSongId = currentQueue.getOrNull(safeStartIndex)?.id
                         lastRemoteStreamPosition = currentPosition
                         lastRemoteRepeatMode = castRepeatMode
@@ -896,8 +985,9 @@ class CastTransferStateHolder @Inject constructor(
             "reload_current songId=${startSong.id} startIndex=$startIndex pos=$resumePosition queueSize=${queue.size}"
         )
         resetRemoteBufferingWatchdog(clearReloadAttempts = false)
-        castPlayer.loadQueue(
-            songs = queue,
+        loadRemoteQueue(
+            castPlayer = castPlayer,
+            queue = queue,
             startIndex = startIndex,
             startPosition = resumePosition,
             repeatMode = lastRemoteRepeatMode,
@@ -906,7 +996,6 @@ class CastTransferStateHolder @Inject constructor(
             autoPlay = true,
             onComplete = { success, detail ->
                 if (success) {
-                    lastRemoteQueue = queue
                     lastRemoteSongId = startSong.id
                     lastRemoteStreamPosition = resumePosition
                     lastRemotePlaybackShouldResume = true
@@ -1062,9 +1151,11 @@ class CastTransferStateHolder @Inject constructor(
         remoteProgressObserverJob?.cancel()
         remoteStatusRefreshJob?.cancel()
         remoteBufferingRecoveryJob?.cancel()
+        remoteQueueRefillJob?.cancel()
         resetRemoteBufferingWatchdog()
         castErrorRecoveryJob?.cancel()
         castStateHolder.setRemotelySeeking(false)
+        MediaFileHttpServerService.setStreaming(false)
         val shouldSkipTransferBack = skipTransferBackOnNextSessionEnd
         skipTransferBackOnNextSessionEnd = false
         val session = castStateHolder.castSession.value ?: return
@@ -1118,18 +1209,15 @@ class CastTransferStateHolder @Inject constructor(
             // We defer getting the player until AFTER the suspension to avoid race conditions
             // where a transition might have released the reference we held.
             val queueData = withContext(Dispatchers.Default) {
-                val fallbackQueue = if (transferSnapshot.lastKnownStatus?.queueItems?.isNotEmpty() == true) {
-                    transferSnapshot.lastKnownStatus.queueItems.mapNotNull { item ->
-                        item.customData?.optString("songId")?.let { songId ->
-                            getSongsByIdMap?.invoke()?.get(songId)
-                        }
-                    }.toImmutableList()
-                } else {
-                    transferSnapshot.lastRemoteQueue
-                }
-                val chosenQueue = if (fallbackQueue.isEmpty()) transferSnapshot.lastRemoteQueue else fallbackQueue
+                // The status only lists the songs around the current one, so it is the last resort.
                 val songMap = getSongsByIdMap?.invoke() ?: emptyMap()
-                val finalQueue = chosenQueue.mapNotNull { song -> songMap[song.id] }
+                val finalQueue = transferSnapshot.lastRemoteQueue
+                    .map { song -> songMap[song.id] ?: song }
+                    .ifEmpty {
+                        transferSnapshot.lastKnownStatus?.queueItems.orEmpty().mapNotNull { item ->
+                            item.customData?.optString("songId")?.let { songId -> songMap[songId] }
+                        }
+                    }
 
                 val targetSongId = transferSnapshot.lastKnownStatus
                     ?.getQueueItemById(lastItemId ?: 0)
@@ -1192,6 +1280,8 @@ class CastTransferStateHolder @Inject constructor(
         
         lastRemoteMediaStatus = null
         lastRemoteQueue = emptyList()
+        loadingRemoteQueue = null
+        remoteQueueWindow = null
         lastRemoteSongId = null
         lastRemoteStreamPosition = 0L
         lastKnownRemoteIsPlaying = false
@@ -1345,8 +1435,9 @@ class CastTransferStateHolder @Inject constructor(
                 castDeviceIpHint = castDeviceIpHint
             )
             val completionDeferred = CompletableDeferred<Boolean>()
-            castPlayer.loadQueue(
-                songs = songsToPlay,
+            loadRemoteQueue(
+                castPlayer = castPlayer,
+                queue = songsToPlay,
                 startIndex = startIndex,
                 startPosition = 0L,
                 repeatMode = castRepeatMode,
@@ -1395,7 +1486,6 @@ class CastTransferStateHolder @Inject constructor(
                         }
                         castStateHolder.castSession.value?.remoteMediaClient?.requestStatus()
                     } else {
-                        lastRemoteQueue = songsToPlay
                         lastRemoteSongId = startSong.id
                         lastRemoteStreamPosition = 0L
                         lastRemoteRepeatMode = castRepeatMode
@@ -1540,6 +1630,7 @@ class CastTransferStateHolder @Inject constructor(
         alignToTargetJob?.cancel()
         castErrorRecoveryJob?.cancel()
         remoteBufferingRecoveryJob?.cancel()
+        remoteQueueRefillJob?.cancel()
         resetRemoteBufferingWatchdog()
 
         // Unregister Cast session manager listener

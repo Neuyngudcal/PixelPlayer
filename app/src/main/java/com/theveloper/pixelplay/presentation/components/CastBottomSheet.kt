@@ -245,6 +245,9 @@ fun CastBottomSheet(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.NEARBY_WIFI_DEVICES)
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            }
             if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
                 add(Manifest.permission.ACCESS_FINE_LOCATION)
             }
@@ -265,6 +268,10 @@ fun CastBottomSheet(
         missingPermissions = missingCastPermissions(context, requiredPermissions)
         if (missingPermissions.isEmpty()) {
             actions.onRefreshDevices()
+        } else if (missingPermissions == listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)) {
+            // The rest of the "Nearby devices" group is already granted, so the system grants this
+            // one without asking again.
+            permissionLauncher.launch(missingPermissions.toTypedArray())
         }
     }
 

@@ -33,9 +33,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import timber.log.Timber
 import java.util.Locale
@@ -44,6 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.io.File
 import java.io.FileInputStream
+import kotlin.coroutines.resume
 
 class CastPlayer(
     private val castSession: CastSession,
@@ -74,6 +79,7 @@ class CastPlayer(
     private var activeTimeoutRunnable: Runnable? = null
     private val loadHandler = Handler(Looper.getMainLooper())
     private val queueLoadTimeoutMs = 25000L
+    private val queueInsertTimeoutMs = 10000L
     private val commandTimeoutMs = 3500L
     private val commandRetryDelayMs = 220L
     private val minCommandSpacingMs = 120L
@@ -297,116 +303,15 @@ class CastPlayer(
         // Run I/O-heavy codec probing on managed Dispatchers.IO so overlapping calls cancel cleanly.
         activeLoadJob = probeScope.launch {
             try {
-                val forcedMimeBySongId = mutableMapOf<String, String>()
-
-                // Probe songs that could be transcode candidates.
-                // The server transcodes ALAC or FLAC → AAC ADTS (audio/aac).
-                for (index in songs.indices) {
-                    if (!isActive || generation != loadGeneration.get()) return@launch
-                    val song = songs[index]
-                    val ext = song.path.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                    val mimeL = song.mimeType?.lowercase(Locale.ROOT)
-
-                    // Optimize: FLAC is easily identified without extractor calls
-                    val isFlac = ext == "flac" || mimeL == "audio/flac" || mimeL == "audio/x-flac"
-                    if (isFlac) {
-                        val flacDecoderAvailable = isFlacTranscodeSupported()
-                        val forcedMime = if (flacDecoderAvailable) "audio/aac" else "audio/flac"
-                        forcedMimeBySongId[song.id] = forcedMime
-                        Log.i(
-                            "PX_CAST_QLOAD",
-                            "flac_direct songId=${song.id} forcedMime=$forcedMime decoderAvailable=$flacDecoderAvailable nonce=$queueLoadNonce"
-                        )
-                        continue
-                    }
-
-                    // We need to probe songs that the server will transcode (ALAC / AC3 / EAC3 → AAC).
-                    val isMaybeTranscodeCandidate =
-                        ext in setOf("m4a", "m4b", "mp4", "3gp", "3gpp", "ac3", "ec3", "eac3", "mka") ||
-                        mimeL?.let {
-                            it.contains("mp4") || it.contains("m4a") || it == "audio/alac" ||
-                                it == "audio/ac3" || it == "audio/eac3" || it == "audio/eac3-joc"
-                        } == true
-
-                    if (!isMaybeTranscodeCandidate && song.id != startSong?.id) {
-                        // Not a transcode-candidate file and not the start song — skip the probe.
-                        continue
-                    }
-
-                    // Sliding window: only probe if cached, start song, or within window
-                    val cachedExtractorMime = extractorMimeCache[song.id]
-                    val rawExtractorMime = if (cachedExtractorMime != null) {
-                        if (cachedExtractorMime == MIME_NONE) null else cachedExtractorMime
-                    } else if (song.id == startSong?.id || index in (safeStartIndex - 2)..(safeStartIndex + 8)) {
-                        detectAudioMimeTypeViaExtractor(song)
-                    } else {
-                        null
-                    }
-
-                    // Ogg containers are more reliable on Cast when the codec is explicit.
-                    if (rawExtractorMime == "audio/opus" || rawExtractorMime == "audio/vorbis") {
-                        val forcedMime = CastAudioMimeUtils.toCastSupportedMimeTypeOrNull(rawExtractorMime)
-                        if (forcedMime != null) {
-                            forcedMimeBySongId[song.id] = forcedMime
-                            Log.i(
-                                "PX_CAST_QLOAD",
-                                "ogg_codec_probe songId=${song.id} rawCodec=$rawExtractorMime forcedMime=$forcedMime nonce=$queueLoadNonce"
-                            )
-                        }
-                        continue
-                    }
-
-                    // Only override the MIME when the server will transcode (ALAC or FLAC → AAC ADTS).
-                    if (rawExtractorMime == "audio/alac") {
-                        val alacDecoderAvailable = isAlacTranscodeSupported()
-                        val forcedMime = if (alacDecoderAvailable) "audio/aac" else "audio/mp4"
-                        forcedMimeBySongId[song.id] = forcedMime
-                        Log.i(
-                            "PX_CAST_QLOAD",
-                            "alac_probe songId=${song.id} rawCodec=audio/alac forcedMime=$forcedMime decoderAvailable=$alacDecoderAvailable nonce=$queueLoadNonce"
-                        )
-                        continue
-                    }
-
-                    if (rawExtractorMime == "audio/flac") {
-                        val flacDecoderAvailable = isFlacTranscodeSupported()
-                        val forcedMime = if (flacDecoderAvailable) "audio/aac" else "audio/flac"
-                        forcedMimeBySongId[song.id] = forcedMime
-                        Log.i(
-                            "PX_CAST_QLOAD",
-                            "flac_probe songId=${song.id} rawCodec=audio/flac forcedMime=$forcedMime decoderAvailable=$flacDecoderAvailable nonce=$queueLoadNonce"
-                        )
-                        continue
-                    }
-
-                    if (rawExtractorMime == "audio/ac3" || rawExtractorMime == "audio/eac3") {
-                        val ac3DecoderAvailable = isAc3TranscodeSupported(rawExtractorMime)
-                        val forcedMime = if (ac3DecoderAvailable) "audio/aac" else rawExtractorMime
-                        forcedMimeBySongId[song.id] = forcedMime
-                        Log.i(
-                            "PX_CAST_QLOAD",
-                            "ac3_probe songId=${song.id} rawCodec=$rawExtractorMime forcedMime=$forcedMime decoderAvailable=$ac3DecoderAvailable nonce=$queueLoadNonce"
-                        )
-                        continue
-                    }
-
-                    if (song.id == startSong?.id) {
-                        val retrieverMime = detectAudioMimeTypeViaMetadataRetriever(song)?.toCastSupportedMimeTypeOrNull()
-                        val signatureMime = if (retrieverMime == null) {
-                            detectAudioMimeTypeBySignature(song)?.toCastSupportedMimeTypeOrNull()
-                        } else null
-                        val forcedMime = retrieverMime ?: signatureMime
-                        if (forcedMime != null) {
-                            forcedMimeBySongId[song.id] = forcedMime
-                        }
-                        val resolverMime = contentResolver
-                            ?.let { resolver -> runCatching { resolver.getType(song.contentUriString.toUri()) }.getOrNull() }
-                        Log.i(
-                            "PX_CAST_QLOAD",
-                            "start_probe songId=${song.id} songMime=${song.mimeType} resolverMime=$resolverMime rawExtractorMime=$rawExtractorMime retrieverMime=$retrieverMime signatureMime=$signatureMime forcedMime=$forcedMime nonce=$queueLoadNonce"
-                        )
-                    }
-                }
+                val forcedMimeBySongId = resolveForcedMimeTypes(songs, startSong, queueLoadNonce)
+                val mediaItems = songs.map { song ->
+                    song.toMediaQueueItem(
+                        serverAddress = serverAddress,
+                        authToken = authToken,
+                        forcedMimeType = forcedMimeBySongId[song.id],
+                        queueLoadNonce = queueLoadNonce
+                    )
+                }.toTypedArray()
 
                 if (!isActive || generation != loadGeneration.get()) return@launch
 
@@ -414,15 +319,6 @@ class CastPlayer(
                 withContext(Dispatchers.Main.immediate) {
                     if (!isActive || generation != loadGeneration.get()) return@withContext
                     try {
-                        val mediaItems = songs.map { song ->
-                            song.toMediaQueueItem(
-                                serverAddress = serverAddress,
-                                authToken = authToken,
-                                forcedMimeType = forcedMimeBySongId[song.id],
-                                queueLoadNonce = queueLoadNonce
-                            )
-                        }.toTypedArray()
-
                         Timber.tag(castLogTag).i(
                             "queueLoad start size=%d startIndex=%d startSongId=%s autoPlay=%s server=%s",
                             songs.size,
@@ -514,6 +410,157 @@ class CastPlayer(
                         onComplete(false, "${e.javaClass.simpleName}: ${e.message ?: "Unknown"}")
                     }
                 }
+            }
+        }
+    }
+
+    /** MIME types that differ from the file's own, mostly for songs the server converts to AAC. */
+    private suspend fun resolveForcedMimeTypes(
+        songs: List<Song>,
+        startSong: Song?,
+        queueLoadNonce: String
+    ): Map<String, String> {
+        val forcedMimeBySongId = mutableMapOf<String, String>()
+
+        // Probe songs that could be transcode candidates.
+        // The server transcodes ALAC or FLAC → AAC ADTS (audio/aac).
+        for (song in songs) {
+            currentCoroutineContext().ensureActive()
+            val ext = song.path.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            val mimeL = song.mimeType?.lowercase(Locale.ROOT)
+
+            // Optimize: FLAC is easily identified without extractor calls
+            val isFlac = ext == "flac" || mimeL == "audio/flac" || mimeL == "audio/x-flac"
+            if (isFlac) {
+                val flacDecoderAvailable = isFlacTranscodeSupported()
+                val forcedMime = if (flacDecoderAvailable) "audio/aac" else "audio/flac"
+                forcedMimeBySongId[song.id] = forcedMime
+                Log.i(
+                    "PX_CAST_QLOAD",
+                    "flac_direct songId=${song.id} forcedMime=$forcedMime decoderAvailable=$flacDecoderAvailable nonce=$queueLoadNonce"
+                )
+                continue
+            }
+
+            // We need to probe songs that the server will transcode (ALAC / AC3 / EAC3 → AAC).
+            val isMaybeTranscodeCandidate =
+                ext in setOf("m4a", "m4b", "mp4", "3gp", "3gpp", "ac3", "ec3", "eac3", "mka") ||
+                mimeL?.let {
+                    it.contains("mp4") || it.contains("m4a") || it == "audio/alac" ||
+                        it == "audio/ac3" || it == "audio/eac3" || it == "audio/eac3-joc"
+                } == true
+
+            if (!isMaybeTranscodeCandidate && song.id != startSong?.id) {
+                // Not a transcode-candidate file and not the start song — skip the probe.
+                continue
+            }
+
+            val cachedExtractorMime = extractorMimeCache[song.id]
+            val rawExtractorMime = if (cachedExtractorMime != null) {
+                if (cachedExtractorMime == MIME_NONE) null else cachedExtractorMime
+            } else {
+                detectAudioMimeTypeViaExtractor(song)
+            }
+
+            // Ogg containers are more reliable on Cast when the codec is explicit.
+            if (rawExtractorMime == "audio/opus" || rawExtractorMime == "audio/vorbis") {
+                val forcedMime = CastAudioMimeUtils.toCastSupportedMimeTypeOrNull(rawExtractorMime)
+                if (forcedMime != null) {
+                    forcedMimeBySongId[song.id] = forcedMime
+                    Log.i(
+                        "PX_CAST_QLOAD",
+                        "ogg_codec_probe songId=${song.id} rawCodec=$rawExtractorMime forcedMime=$forcedMime nonce=$queueLoadNonce"
+                    )
+                }
+                continue
+            }
+
+            // Only override the MIME when the server will transcode (ALAC or FLAC → AAC ADTS).
+            if (rawExtractorMime == "audio/alac") {
+                val alacDecoderAvailable = isAlacTranscodeSupported()
+                val forcedMime = if (alacDecoderAvailable) "audio/aac" else "audio/mp4"
+                forcedMimeBySongId[song.id] = forcedMime
+                Log.i(
+                    "PX_CAST_QLOAD",
+                    "alac_probe songId=${song.id} rawCodec=audio/alac forcedMime=$forcedMime decoderAvailable=$alacDecoderAvailable nonce=$queueLoadNonce"
+                )
+                continue
+            }
+
+            if (rawExtractorMime == "audio/flac") {
+                val flacDecoderAvailable = isFlacTranscodeSupported()
+                val forcedMime = if (flacDecoderAvailable) "audio/aac" else "audio/flac"
+                forcedMimeBySongId[song.id] = forcedMime
+                Log.i(
+                    "PX_CAST_QLOAD",
+                    "flac_probe songId=${song.id} rawCodec=audio/flac forcedMime=$forcedMime decoderAvailable=$flacDecoderAvailable nonce=$queueLoadNonce"
+                )
+                continue
+            }
+
+            if (rawExtractorMime == "audio/ac3" || rawExtractorMime == "audio/eac3") {
+                val ac3DecoderAvailable = isAc3TranscodeSupported(rawExtractorMime)
+                val forcedMime = if (ac3DecoderAvailable) "audio/aac" else rawExtractorMime
+                forcedMimeBySongId[song.id] = forcedMime
+                Log.i(
+                    "PX_CAST_QLOAD",
+                    "ac3_probe songId=${song.id} rawCodec=$rawExtractorMime forcedMime=$forcedMime decoderAvailable=$ac3DecoderAvailable nonce=$queueLoadNonce"
+                )
+                continue
+            }
+
+            if (song.id == startSong?.id) {
+                val retrieverMime = detectAudioMimeTypeViaMetadataRetriever(song)?.toCastSupportedMimeTypeOrNull()
+                val signatureMime = if (retrieverMime == null) {
+                    detectAudioMimeTypeBySignature(song)?.toCastSupportedMimeTypeOrNull()
+                } else null
+                val forcedMime = retrieverMime ?: signatureMime
+                if (forcedMime != null) {
+                    forcedMimeBySongId[song.id] = forcedMime
+                }
+                val resolverMime = contentResolver
+                    ?.let { resolver -> runCatching { resolver.getType(song.contentUriString.toUri()) }.getOrNull() }
+                Log.i(
+                    "PX_CAST_QLOAD",
+                    "start_probe songId=${song.id} songMime=${song.mimeType} resolverMime=$resolverMime rawExtractorMime=$rawExtractorMime retrieverMime=$retrieverMime signatureMime=$signatureMime forcedMime=$forcedMime nonce=$queueLoadNonce"
+                )
+            }
+        }
+        return forcedMimeBySongId
+    }
+
+    /**
+     * Adds [songs] to the queue on the Cast device, before [beforeItemId] or at the end for
+     * [MediaQueueItem.INVALID_ITEM_ID]. Returns whether the device has them.
+     */
+    suspend fun insertIntoQueue(
+        songs: List<Song>,
+        beforeItemId: Int,
+        serverAddress: String,
+        authToken: String?
+    ): Boolean {
+        val client = remoteMediaClient ?: return false
+        val generation = loadGeneration.get()
+        val items = withContext(Dispatchers.IO) {
+            val nonce = SystemClock.elapsedRealtime().toString(36)
+            val forcedMimeBySongId = resolveForcedMimeTypes(songs, startSong = null, queueLoadNonce = nonce)
+            songs.map { song ->
+                song.toMediaQueueItem(serverAddress, authToken, forcedMimeBySongId[song.id], nonce)
+            }.toTypedArray()
+        }
+        return withContext(Dispatchers.Main) {
+            if (generation != loadGeneration.get()) return@withContext false
+            val expectedCount = client.mediaQueue.itemCount + items.size
+            val isAccepted = withTimeoutOrNull(queueInsertTimeoutMs) {
+                suspendCancellableCoroutine { continuation ->
+                    client.queueInsertItems(items, beforeItemId, null).setResultCallback { result ->
+                        if (continuation.isActive) continuation.resume(result.status.isSuccess)
+                    }
+                }
+            } ?: false
+            // A lost reply does not mean the songs were not added: adding them again would repeat them.
+            (isAccepted || client.mediaQueue.itemCount >= expectedCount).also { isAdded ->
+                Log.i("PX_CAST_QLOAD", "insert size=${items.size} before=$beforeItemId added=$isAdded")
             }
         }
     }

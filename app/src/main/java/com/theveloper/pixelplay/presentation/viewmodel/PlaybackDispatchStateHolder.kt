@@ -9,6 +9,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import com.google.android.gms.cast.MediaQueueItem
+import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
@@ -331,7 +333,8 @@ class PlaybackDispatchStateHolder @Inject constructor(
             val mediaStatus = remoteMediaClient.mediaStatus
             val desiredQueue = playbackContext
             val lastRemoteQueue = castTransferStateHolder.lastRemoteQueue
-            val contextMatchesRemoteSnapshot = lastRemoteQueue.matchesSongOrder(desiredQueue)
+            val contextMatchesRemoteSnapshot =
+                hasRemoteQueueItems(remoteMediaClient) && lastRemoteQueue.matchesSongOrder(desiredQueue)
             val targetIndexInDesiredQueue = desiredQueue.indexOfFirst { it.id == song.id }
 
             val currentRemoteId = mediaStatus
@@ -1082,11 +1085,11 @@ class PlaybackDispatchStateHolder @Inject constructor(
         }
     }
 
+    /** Once its queue has ended, the Cast device drops it and refuses to play until a new load. */
     private fun hasRemoteQueueItems(remoteMediaClient: RemoteMediaClient): Boolean {
-        val mediaQueueCount = remoteMediaClient.mediaQueue.itemCount
-        val statusQueueCount = remoteMediaClient.mediaStatus?.queueItems?.size ?: 0
-        val snapshotQueueCount = castTransferStateHolder.lastRemoteQueue.size
-        return mediaQueueCount > 0 || statusQueueCount > 0 || snapshotQueueCount > 0
+        val status = remoteMediaClient.mediaStatus ?: return false
+        return status.playerState != MediaStatus.PLAYER_STATE_IDLE ||
+            status.loadingItemId != MediaQueueItem.INVALID_ITEM_ID
     }
 
     private fun remoteQueueMatchesLocalQueue(

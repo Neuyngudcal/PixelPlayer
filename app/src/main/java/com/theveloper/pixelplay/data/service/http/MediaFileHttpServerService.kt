@@ -1,6 +1,7 @@
 @file:Suppress("DEPRECATION")
 package com.theveloper.pixelplay.data.service.http
 
+import android.annotation.SuppressLint
 import android.app.Service
 import android.content.ContentUris
 import android.content.Context
@@ -13,8 +14,11 @@ import android.media.MediaMetadataRetriever
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.util.Log
@@ -61,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -335,6 +340,18 @@ class MediaFileHttpServerService : Service() {
     private var castDeviceIpHint: String? = null
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PixelPlayer:CastServer")
+            .apply { setReferenceCounted(false) }
+    }
+    // Android 14+ turns this lock into one that only works while the app is on screen.
+    private val wifiLock by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@lazy null
+        applicationContext.getSystemService(WifiManager::class.java)
+            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "PixelPlayer:CastServer")
+            .apply { setReferenceCounted(false) }
+    }
     private val castHttpLogTag = "CastHttpServer"
     private val signatureMimeCache = BoundedLruCache<String, String?>(MAX_PROBE_CACHE_ENTRIES)
     // Cache for the actual codec info (codec MIME, sample rate, channels) to avoid re-probing.
@@ -428,6 +445,13 @@ class MediaFileHttpServerService : Service() {
             return updatedPolicy
         }
 
+        private val isStreaming = MutableStateFlow(false)
+
+        /** While the Cast device plays, this device stays awake so it can keep downloading songs. */
+        internal fun setStreaming(streaming: Boolean) {
+            isStreaming.value = streaming
+        }
+
         internal fun currentCastAccessPolicy(): CastAccessPolicy = castAccessPolicy
 
         internal fun clearCastSessionAccess() {
@@ -502,6 +526,21 @@ class MediaFileHttpServerService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForegroundService()
+        serviceScope.launch(Dispatchers.Main) {
+            isStreaming.collect { streaming -> if (streaming) acquireLocks() else releaseLocks() }
+        }
+    }
+
+    // Held until playback pauses or the service stops: a timeout would cut long listening sessions.
+    @SuppressLint("WakelockTimeout")
+    private fun acquireLocks() {
+        if (!wakeLock.isHeld) wakeLock.acquire()
+        wifiLock?.let { lock -> if (!lock.isHeld) lock.acquire() }
+    }
+
+    private fun releaseLocks() {
+        if (wakeLock.isHeld) wakeLock.release()
+        wifiLock?.let { lock -> if (lock.isHeld) lock.release() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -3232,6 +3271,7 @@ class MediaFileHttpServerService : Service() {
 
         // P0-1: Cancel serviceScope to avoid coroutine leaks after service is destroyed.
         serviceJob.cancel()
+        releaseLocks()
 
         val serverInstance = server
         server = null
