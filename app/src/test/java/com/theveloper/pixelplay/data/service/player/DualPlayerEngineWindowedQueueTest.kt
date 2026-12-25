@@ -110,6 +110,48 @@ class DualPlayerEngineWindowedQueueTest {
     }
 
     @Test
+    fun seekToQueueItem_keepsTheFullQueueAndItsOrder() {
+        val master = FakeQueuePlayer(window, index = 100)
+        val engine = windowedEngine(master)
+
+        // One song outside the window, one inside it.
+        assertThat(engine.seekToQueueItem(950, "song-950")).isTrue()
+        assertThat(master.currentId).isEqualTo("song-950")
+        assertThat(engine.seekToQueueItem(450, "song-450")).isTrue()
+        assertThat(master.currentId).isEqualTo("song-450")
+
+        assertThat(master.ids).isEqualTo(fullIds)
+        assertThat(engine.queueIds()).isEqualTo(fullIds)
+        verify(exactly = 0) { master.player.setMediaItems(any(), any<Int>(), any()) }
+    }
+
+    @Test
+    fun seekToQueueItem_staysWhenAnotherSongIsThere() {
+        val master = FakeQueuePlayer(window, index = 100)
+        val engine = windowedEngine(master)
+
+        assertThat(engine.seekToQueueItem(950, "song-20")).isFalse()
+        assertThat(engine.seekToQueueItem(1_000, "song-20")).isFalse()
+
+        assertThat(master.currentId).isEqualTo("song-500")
+    }
+
+    @Test
+    fun seekToQueueItem_duringCrossfadeEndsTheFadeOnTheChosenSong() = runFadeTest {
+        val incoming = FakeQueuePlayer(window, index = 100)
+        val engine = crossfadingEngine(FakeQueuePlayer(fullQueue, index = 499), incoming)
+
+        assertThat(engine.seekToQueueItem(20, "song-20")).isTrue()
+        advanceTimeBy(100)
+        runCurrent()
+
+        assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
+        assertThat(incoming.currentId).isEqualTo("song-20")
+        assertThat(engine.queueIds()).isEqualTo(fullIds)
+        assertThat(engine.getCurrentAbsoluteIndex()).isEqualTo(20)
+    }
+
+    @Test
     fun toFullQueueIndex_keepsThePlayerIndexOfAWholeQueue() {
         assertThat(engine(FakeQueuePlayer(fullQueue, index = 7)).toFullQueueIndex(7)).isEqualTo(7)
     }
@@ -312,6 +354,7 @@ class DualPlayerEngineWindowedQueueTest {
             every { addMediaItems(any<Int>(), any()) } answers { add(firstArg(), secondArg()) }
             every { removeMediaItem(any()) } answers { remove(firstArg(), firstArg<Int>() + 1) }
             every { removeMediaItems(any(), any()) } answers { remove(firstArg(), secondArg()) }
+            every { seekTo(any<Int>(), any()) } answers { index = firstArg() }
             every { moveMediaItem(any(), any()) } answers { move(firstArg(), secondArg()) }
         }
 

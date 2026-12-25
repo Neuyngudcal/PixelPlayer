@@ -87,7 +87,7 @@ internal fun UnifiedPlayerQueueLayer(
     onDismissQueue: () -> Unit,
     onSongInfoClick: (Song) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
-    onRemoveSong: (String) -> Unit,
+    onRemoveSong: (String, Int) -> Unit,
     onReorder: (Int, Int) -> Unit,
     onToggleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
@@ -492,7 +492,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 }
             }
             val onRemoveQueueSong = remember(playerViewModel) {
-                { id: String -> playerViewModel.removeSongFromQueue(id) }
+                { id: String, index: Int -> playerViewModel.removeSongFromQueue(id, index) }
             }
             val onReorderQueue = remember(playerViewModel) {
                 { from: Int, to: Int -> playerViewModel.reorderQueueItem(from, to) }

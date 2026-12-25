@@ -132,7 +132,7 @@ internal fun TabletNowPlayingSidePanel(
     onSeekTo: (Long) -> Unit,
     onFetchLyricsClick: () -> Unit,
     onPlayQueueSong: (Song, Int) -> Unit,
-    onRemoveQueueSong: (String) -> Unit,
+    onRemoveQueueSong: (String, Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = LocalMaterialTheme.current
@@ -615,7 +615,7 @@ private fun InlineQueuePanelContent(
     currentMediaItemIndex: Int,
     isPlaying: Boolean,
     onPlayQueueSong: (Song, Int) -> Unit,
-    onRemoveQueueSong: (String) -> Unit,
+    onRemoveQueueSong: (String, Int) -> Unit,
     onExpandQueueSheet: () -> Unit
 ) {
     val scheme = LocalMaterialTheme.current
@@ -703,7 +703,7 @@ private fun InlineQueuePanelContent(
                     isCurrentSong = isCurrent,
                     isPlaying = isPlaying,
                     isDragging = false,
-                    onRemoveClick = { onRemoveQueueSong(song.id) },
+                    onRemoveClick = { onRemoveQueueSong(song.id, index) },
                     dragHandle = {},
                     isReorderModeEnabled = false,
                     onMoreOptionsClick = { onExpandQueueSheet() },
@@ -711,7 +711,7 @@ private fun InlineQueuePanelContent(
                     isRemoveButtonVisible = !isCurrent,
                     enableSwipeToDismiss = !isCurrent,
                     swipeStateIdentity = index.toLong(),
-                    onDismissSong = { onRemoveQueueSong(song.id) },
+                    onDismissSong = { onRemoveQueueSong(song.id, index) },
                     isFromPlaylist = true,
                     containerColorOverride = if (isCurrent) {
                         currentColors.container

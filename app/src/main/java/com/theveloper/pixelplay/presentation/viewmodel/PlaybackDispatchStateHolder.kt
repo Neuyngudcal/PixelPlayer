@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.net.toUri
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -402,25 +401,23 @@ class PlaybackDispatchStateHolder @Inject constructor(
         val currentQueue = cb.getUiState().currentPlaybackQueue
         val songIndexInQueue = indexInQueue ?: currentQueue.indexOfFirst { it.id == song.id }
         val queueMatchesContext = currentQueue.matchesSongOrder(playbackContext)
-        val reusableTargetIndex = if (
-            controller != null &&
+        // A rebuilt queue loses its shuffled order, so jump within the loaded one when it matches.
+        val jumpedInLoadedQueue = controller != null &&
             controller.isConnected &&
-            !dualPlayerEngine.isTransitionRunning() &&
             songIndexInQueue != -1 &&
-            queueMatchesContext
-        ) {
-            controller.resolveReusablePlaybackTargetIndex(
-                songIndexInQueue = songIndexInQueue,
-                songId = song.id,
-                isExplicitQueueTarget = indexInQueue != null
+            queueMatchesContext &&
+            dualPlayerEngine.seekToQueueItem(
+                index = controller.resolveQueueTargetIndex(
+                    songIndexInQueue = songIndexInQueue,
+                    songId = song.id,
+                    isExplicitQueueTarget = indexInQueue != null
+                ),
+                expectedMediaId = song.id
             )
-        } else {
-            null
-        }
 
-        if (controller != null && reusableTargetIndex != null) {
+        if (controller != null && jumpedInLoadedQueue) {
             cancelPendingDirectPlaybackBuild()
-            playLoadedControllerItem(controller, reusableTargetIndex)
+            controller.play()
             if (isVoluntaryPlay) {
                 cb.incrementSongScore(song)
                 if (playlistId != null && queueName != "None") {
@@ -456,35 +453,15 @@ class PlaybackDispatchStateHolder @Inject constructor(
         return indices.all { index -> this[index].id == contextSongs[index].id }
     }
 
-    private fun MediaController.resolveReusablePlaybackTargetIndex(
+    /** The full-queue position to play. A song that is already current keeps its own position. */
+    private fun MediaController.resolveQueueTargetIndex(
         songIndexInQueue: Int,
         songId: String,
-        isExplicitQueueTarget: Boolean = false
-    ): Int? {
-        if (!isExplicitQueueTarget) {
-            currentMediaItem?.takeIf { it.mediaId == songId }?.let {
-                return currentMediaItemIndex.takeIf { index -> index != C.INDEX_UNSET } ?: 0
-            }
-        }
-
-        if (songIndexInQueue !in 0 until mediaItemCount) return null
-
-        val mediaIdAtTarget = runCatching { getMediaItemAt(songIndexInQueue).mediaId }.getOrNull()
-        return songIndexInQueue.takeIf { mediaIdAtTarget == songId }
-    }
-
-    private fun playLoadedControllerItem(controller: MediaController, targetIndex: Int) {
-        val shouldSeekToStart =
-            controller.currentMediaItemIndex != targetIndex ||
-                controller.playbackState == Player.STATE_ENDED
-
-        if (shouldSeekToStart) {
-            controller.seekTo(targetIndex, 0L)
-        }
-        if (controller.playbackState == Player.STATE_IDLE && controller.mediaItemCount > 0) {
-            controller.prepare()
-        }
-        controller.play()
+        isExplicitQueueTarget: Boolean
+    ): Int = if (!isExplicitQueueTarget && currentMediaItem?.mediaId == songId) {
+        dualPlayerEngine.toFullQueueIndex(currentMediaItemIndex)
+    } else {
+        songIndexInQueue
     }
 
     fun songRequiresHydration(song: Song): Boolean = song.requiresHydration()

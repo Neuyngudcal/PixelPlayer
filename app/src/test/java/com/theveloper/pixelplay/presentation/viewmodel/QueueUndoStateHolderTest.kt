@@ -49,6 +49,30 @@ class QueueUndoStateHolderTest {
     }
 
     @Test
+    fun removeAndUndo_takeTheChosenCopyOfASongThatIsQueuedTwice() = runTest {
+        playerItems.add(200, originalItems[20])
+        state = state.copy(currentPlaybackQueue = (songs.take(200) + songs[20] + songs.drop(200)).toPlaybackQueue())
+        val itemsWithCopy = playerItems.toList()
+
+        remove("song-20", indexInQueue = 200)
+
+        assertThat(state.lastRemovedQueueIndex).isEqualTo(200)
+        assertThat(playerItems).isEqualTo(originalItems)
+        assertThat(state.currentPlaybackQueue).isEqualTo(songs)
+
+        undo()
+
+        assertThat(playerItems).isEqualTo(itemsWithCopy)
+    }
+
+    @Test
+    fun remove_findsTheSongWhenItsPositionIsOutOfDate() = runTest {
+        remove("song-250", indexInQueue = 249)
+
+        assertThat(playerItems).isEqualTo(originalItems - originalItems[250])
+    }
+
+    @Test
     fun undo_leavesTheUiListToTheNextSyncWhenItIsOutOfStep() = runTest {
         remove("song-250")
         state = state.copy(currentPlaybackQueue = songs.toPlaybackQueue())
@@ -70,9 +94,10 @@ class QueueUndoStateHolderTest {
         assertThat(state.lastRemovedQueueSong).isNull()
     }
 
-    private fun TestScope.remove(songId: String) = holder.removeSongFromQueue(
+    private fun TestScope.remove(songId: String, indexInQueue: Int? = null) = holder.removeSongFromQueue(
         scope = this,
         songId = songId,
+        indexInQueue = indexInQueue,
         getUiState = { state },
         updateUiState = { mutation -> state = mutation(state) },
     )

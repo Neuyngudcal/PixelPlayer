@@ -1667,6 +1667,25 @@ class DualPlayerEngine @Inject constructor(
         return editDisplayedPlayer(edit)
     }
 
+    /**
+     * Moves to the song at [index] of the full queue and keeps the queue as it is. Returns false,
+     * without a seek, when that position holds another song. Call on the main thread.
+     */
+    fun seekToQueueItem(index: Int, expectedMediaId: String): Boolean {
+        if (!::playerA.isInitialized) return false
+        cancelTransitionNotDisplayedYet()
+        expandWindowedQueueOnMain()
+
+        val player = displayedIncomingPlayer ?: playerA
+        if (index !in 0 until player.mediaItemCount) return false
+        if (player.getMediaItemAt(index).mediaId != expectedMediaId) return false
+        if (player.currentMediaItemIndex != index || player.playbackState == Player.STATE_ENDED) {
+            player.seekTo(index, 0L)
+        }
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        return true
+    }
+
     /** Keeps only the current item. A window is enough for this, so it is not expanded first. */
     fun clearQueueExceptCurrent() {
         if (!::playerA.isInitialized) return

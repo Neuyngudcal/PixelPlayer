@@ -22,12 +22,15 @@ class QueueUndoStateHolder @Inject constructor(
     fun removeSongFromQueue(
         scope: CoroutineScope,
         songId: String,
+        indexInQueue: Int? = null,
         getUiState: () -> PlayerUiState,
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
     ) {
         val removedSong = getUiState().currentPlaybackQueue.find { it.id == songId } ?: return
         // The engine works on the full queue; the MediaController may hold only a window of it.
-        val removed = dualPlayerEngine.editFullQueue { player -> player.removeQueueItem(songId) } ?: return
+        val removed = dualPlayerEngine.editFullQueue { player ->
+            player.removeQueueItem(songId, preferredIndex = indexInQueue)
+        } ?: return
         lastRemovedMediaItem = removed.mediaItem
 
         updateUiState { state ->

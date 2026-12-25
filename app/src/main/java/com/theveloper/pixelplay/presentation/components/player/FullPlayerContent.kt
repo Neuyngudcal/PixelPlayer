@@ -1242,7 +1242,7 @@ internal fun FullPlayerContent(
                             onSeekTo = onSeek,
                             onFetchLyricsClick = { showFetchLyricsDialog = true },
                             onPlayQueueSong = onAlbumSongSelected,
-                            onRemoveQueueSong = { songId -> playerViewModel.removeSongFromQueue(songId) },
+                            onRemoveQueueSong = { songId, index -> playerViewModel.removeSongFromQueue(songId, index) },
                             modifier = panelModifier
                         )
                     }

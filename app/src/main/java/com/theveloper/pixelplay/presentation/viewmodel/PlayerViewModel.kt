@@ -2010,11 +2010,13 @@ class PlayerViewModel @Inject constructor(
     fun playArtist(artist: Artist) =
         queueStateHolder.playArtist(artist, playbackSourceCallbacks())
 
-    fun removeSongFromQueue(songId: String) {
+    /** @param indexInQueue tells which copy to remove when the song is queued twice. */
+    fun removeSongFromQueue(songId: String, indexInQueue: Int? = null) {
         if (mediaController == null) return
         queueUndoStateHolder.removeSongFromQueue(
             scope = viewModelScope,
             songId = songId,
+            indexInQueue = indexInQueue,
             getUiState = { _playerUiState.value },
             updateUiState = { mutation -> _playerUiState.update(mutation) }
         )

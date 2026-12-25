@@ -46,9 +46,15 @@ internal fun Player.addItemAfterCurrent(mediaItem: MediaItem): Int {
     return index
 }
 
-/** Removes the first item with [mediaId], or returns null when the queue has none. */
-internal fun Player.removeQueueItem(mediaId: String): RemovedQueueItem? {
-    val index = (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == mediaId } ?: return null
+/**
+ * Removes the item with [mediaId] at [preferredIndex], or the first one when that position holds
+ * another song. The same song can be queued twice. Returns null when the queue has none.
+ */
+internal fun Player.removeQueueItem(mediaId: String, preferredIndex: Int? = null): RemovedQueueItem? {
+    val indices = 0 until mediaItemCount
+    val index = preferredIndex?.takeIf { it in indices && getMediaItemAt(it).mediaId == mediaId }
+        ?: indices.firstOrNull { getMediaItemAt(it).mediaId == mediaId }
+        ?: return null
     val removed = RemovedQueueItem(index, getMediaItemAt(index))
     removeMediaItem(index)
     return removed
