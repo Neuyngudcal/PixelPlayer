@@ -795,6 +795,17 @@ class DualPlayerEngine @Inject constructor(
 
     fun getFullQueue(): List<MediaItem> = ensureQueueSnapshot()
 
+    /**
+     * Position in the full queue of the song that the MediaSession shows at [playerIndex]. During a
+     * crossfade the session already shows the incoming player, which may hold a window of its own.
+     */
+    fun toFullQueueIndex(playerIndex: Int): Int = when {
+        displayedIncomingPlayer != null ->
+            if (preparedPlayerUsesWindowedQueue) preparedWindowStartIndex + playerIndex else playerIndex
+        activePlayerUsesWindowedQueue -> getCurrentAbsoluteIndex()
+        else -> playerIndex
+    }
+
     fun getCurrentAbsoluteIndex(): Int {
         if (!::playerA.isInitialized) return 0
         val mediaItem = playerA.currentMediaItem ?: return playerA.currentMediaItemIndex.coerceAtLeast(0)

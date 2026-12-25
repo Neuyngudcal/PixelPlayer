@@ -404,11 +404,7 @@ class MediaControllerSyncStateHolder @Inject constructor(
         val mediaItem = player.currentMediaItem ?: return
         val currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id
         val currentIndex = playbackStateHolder.stablePlayerState.value.currentMediaItemIndex
-        val expectedIndex = if (dualPlayerEngine.isUsingWindowedQueue()) {
-            dualPlayerEngine.getCurrentAbsoluteIndex()
-        } else {
-            player.currentMediaItemIndex
-        }
+        val expectedIndex = dualPlayerEngine.toFullQueueIndex(player.currentMediaItemIndex)
         if (currentSongId == mediaItem.mediaId && currentIndex == expectedIndex) return
 
         playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem.mediaId)
@@ -690,11 +686,8 @@ class MediaControllerSyncStateHolder @Inject constructor(
                         playbackStateHolder.updateStablePlayerState {
                             it.copy(
                                 currentSong = song,
-                                currentMediaItemIndex = if (dualPlayerEngine.isUsingWindowedQueue()) {
-                                    dualPlayerEngine.getCurrentAbsoluteIndex()
-                                } else {
-                                    playerCtrl.currentMediaItemIndex
-                                },
+                                currentMediaItemIndex =
+                                    dualPlayerEngine.toFullQueueIndex(playerCtrl.currentMediaItemIndex),
                                 totalDuration = resolvedDuration,
                                 lyrics = null,
                                 isLoadingLyrics = song != null,

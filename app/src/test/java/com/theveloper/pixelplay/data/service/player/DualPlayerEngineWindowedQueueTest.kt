@@ -78,6 +78,53 @@ class DualPlayerEngineWindowedQueueTest {
     }
 
     @Test
+    fun addItemAfterCurrent_insertsRightAfterTheCurrentSongOfTheFullQueue() {
+        val master = FakeQueuePlayer(window, index = 100)
+        val engine = windowedEngine(master)
+
+        // Two calls in a row, as "Play next" for several selected songs does.
+        assertThat(engine.editFullQueue { it.addItemAfterCurrent(item("second")) }).isEqualTo(501)
+        assertThat(engine.editFullQueue { it.addItemAfterCurrent(item("first")) }).isEqualTo(501)
+
+        val expected = fullIds.toMutableList().apply { addAll(501, listOf("first", "second")) }
+        assertThat(master.ids).isEqualTo(expected)
+        assertThat(engine.queueIds()).isEqualTo(expected)
+        assertThat(master.currentId).isEqualTo("song-500")
+        verify(exactly = 0) { master.player.prepare() }
+    }
+
+    @Test
+    fun addItemAfterCurrent_duringCrossfadeFollowsTheIncomingSong() = runFadeTest {
+        val incoming = FakeQueuePlayer(window, index = 100)
+        val engine = crossfadingEngine(FakeQueuePlayer(fullQueue, index = 499), incoming)
+
+        engine.editFullQueue { it.addItemAfterCurrent(item("next")) }
+        advanceTimeBy(100)
+        runCurrent()
+        assertThat(engine.isTransitionRunning()).isTrue()
+        finishCrossfade(incoming)
+
+        val expected = fullIds.toMutableList().apply { add(501, "next") }
+        assertThat(incoming.ids).isEqualTo(expected)
+        assertThat(engine.queueIds()).isEqualTo(expected)
+    }
+
+    @Test
+    fun toFullQueueIndex_keepsThePlayerIndexOfAWholeQueue() {
+        assertThat(engine(FakeQueuePlayer(fullQueue, index = 7)).toFullQueueIndex(7)).isEqualTo(7)
+    }
+
+    @Test
+    fun addItemAfterCurrent_startsAnEmptyQueue() {
+        val master = FakeQueuePlayer(emptyList(), index = 0)
+        val engine = engine(master).apply { setField("queueSnapshot", emptyList<MediaItem>()) }
+
+        assertThat(engine.editFullQueue { it.addItemAfterCurrent(item("only")) }).isEqualTo(0)
+
+        assertThat(master.ids).containsExactly("only")
+    }
+
+    @Test
     fun moveQueueItem_usesFullQueueIndicesInsideAndOutsideTheWindow() {
         val master = FakeQueuePlayer(window, index = 100)
         val engine = windowedEngine(master)
@@ -149,7 +196,12 @@ class DualPlayerEngineWindowedQueueTest {
         val incoming = FakeQueuePlayer(window, index = 100)
         val engine = crossfadingEngine(FakeQueuePlayer(fullQueue, index = 499), incoming)
 
+        // The incoming song is shown at once, while the outgoing player is still the master.
+        assertThat(engine.toFullQueueIndex(incoming.index)).isEqualTo(500)
+
         finishCrossfade(incoming)
+
+        assertThat(engine.toFullQueueIndex(incoming.index)).isEqualTo(500)
 
         assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
         assertThat(engine.isUsingWindowedQueue()).isTrue()

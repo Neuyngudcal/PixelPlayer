@@ -18,6 +18,7 @@ import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.addItemAfterCurrent
 import com.theveloper.pixelplay.data.worker.SyncManager
 import com.theveloper.pixelplay.utils.AppShortcutManager
 import com.theveloper.pixelplay.utils.MediaItemBuilder
@@ -947,17 +948,21 @@ class PlaybackDispatchStateHolder @Inject constructor(
     }
 
     fun addSongNextToQueue(song: Song) {
-        cb.getController()?.let { controller ->
-            val mediaItem = buildPlaybackMediaItem(song)
-
-            val insertionIndex = if (controller.currentMediaItemIndex != C.INDEX_UNSET) {
-                (controller.currentMediaItemIndex + 1).coerceAtMost(controller.mediaItemCount)
-            } else {
-                controller.mediaItemCount
+        if (cb.getController() == null) return
+        val mediaItem = buildPlaybackMediaItem(song)
+        // The engine works on the full queue; the MediaController may hold only a window of it.
+        dualPlayerEngine.editFullQueue { player ->
+            val sizeBefore = player.mediaItemCount
+            val insertedAt = player.addItemAfterCurrent(mediaItem)
+            // During a crossfade no timeline update refreshes the list, so mirror the edit here.
+            cb.updateUiState { state ->
+                val queue = state.currentPlaybackQueue
+                if (queue.size != sizeBefore) {
+                    state
+                } else {
+                    state.copy(currentPlaybackQueue = queue.asPersistentPlaybackQueue().add(insertedAt, song))
+                }
             }
-
-            controller.addMediaItem(insertionIndex, mediaItem)
-            // Queue UI is synced via onTimelineChanged listener
         }
     }
 

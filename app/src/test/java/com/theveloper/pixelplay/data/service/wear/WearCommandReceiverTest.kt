@@ -3,6 +3,7 @@ package com.theveloper.pixelplay.data.service.wear
 import android.media.AudioManager
 import android.os.Bundle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.google.android.gms.wearable.MessageEvent
 import com.google.common.truth.Truth.assertThat
@@ -363,6 +364,14 @@ class WearCommandReceiverTest {
             controller = controller,
             musicRepository = musicRepository,
         )
+        // The controller sees only a part of the queue here, the engine all of it.
+        val fullQueuePlayer = mockk<Player>(relaxed = true) {
+            every { mediaItemCount } returns 1_000
+            every { currentMediaItemIndex } returns 500
+        }
+        every { receiver.dualPlayerEngine.editFullQueue(any<(Player) -> Int>()) } answers {
+            firstArg<(Player) -> Int>().invoke(fullQueuePlayer)
+        }
 
         receiver.onMessageReceived(
             messageEvent(
@@ -409,7 +418,8 @@ class WearCommandReceiverTest {
         )
         advanceUntilIdle()
 
-        verify(exactly = 1) { controller.addMediaItem(2, builtMediaItem) }
+        verify(exactly = 1) { fullQueuePlayer.addMediaItem(501, builtMediaItem) }
+        verify(exactly = 0) { controller.addMediaItem(any(), any()) }
         verify(exactly = 1) { controller.addMediaItem(builtMediaItem) }
 
         assertThat(dispatchedCustomCommands.map { it.first }).containsExactly(

@@ -24,6 +24,7 @@ import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.service.MusicService
 import com.theveloper.pixelplay.data.service.MusicNotificationProvider
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.addItemAfterCurrent
 import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.service.player.QueueSourceNameResolver
 import com.theveloper.pixelplay.shared.WearBrowseRequest
@@ -354,9 +355,8 @@ class WearCommandReceiver : WearableListenerService() {
                         controller.prepare()
                         controller.play()
                     } else if (insertNext) {
-                        val insertIndex = (controller.currentMediaItemIndex + 1)
-                            .coerceIn(0, controller.mediaItemCount)
-                        controller.addMediaItem(insertIndex, resolvedItem)
+                        // The controller may hold only a window of a long queue; the engine has all of it.
+                        dualPlayerEngine.editFullQueue { player -> player.addItemAfterCurrent(resolvedItem) }
                     } else {
                         controller.addMediaItem(resolvedItem)
                     }

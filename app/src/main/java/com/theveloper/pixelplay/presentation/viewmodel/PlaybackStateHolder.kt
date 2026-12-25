@@ -232,13 +232,11 @@ class PlaybackStateHolder @Inject constructor(
             val updated = update(current)
             // Auto-populate index from MediaController if not explicitly set by the update
             if (updated.currentMediaItemIndex == -1) {
-                if (dualPlayerEngine.isUsingWindowedQueue()) {
-                    updated.copy(currentMediaItemIndex = dualPlayerEngine.getCurrentAbsoluteIndex())
-                } else {
-                    mediaController?.let { controller ->
-                        updated.copy(currentMediaItemIndex = controller.currentMediaItemIndex)
-                    } ?: updated
-                }
+                mediaController?.let { controller ->
+                    updated.copy(
+                        currentMediaItemIndex = dualPlayerEngine.toFullQueueIndex(controller.currentMediaItemIndex)
+                    )
+                } ?: updated
             } else {
                 updated
             }

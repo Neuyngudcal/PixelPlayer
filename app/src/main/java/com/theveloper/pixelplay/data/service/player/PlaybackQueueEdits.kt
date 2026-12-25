@@ -39,6 +39,13 @@ internal fun expandQueueWindowInPlace(
     return true
 }
 
+/** Adds [mediaItem] right after the current item and returns its index. */
+internal fun Player.addItemAfterCurrent(mediaItem: MediaItem): Int {
+    val index = (currentMediaItemIndex + 1).coerceIn(0, mediaItemCount)
+    addMediaItem(index, mediaItem)
+    return index
+}
+
 /** Removes the first item with [mediaId], or returns null when the queue has none. */
 internal fun Player.removeQueueItem(mediaId: String): RemovedQueueItem? {
     val index = (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == mediaId } ?: return null
