@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.media3.common.Timeline
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
@@ -70,6 +69,8 @@ import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
 import com.theveloper.pixelplay.data.service.player.CastPlayer
 import com.theveloper.pixelplay.data.service.http.MediaFileHttpServerService
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
+import com.theveloper.pixelplay.data.service.player.moveQueueItem
+import com.theveloper.pixelplay.data.service.player.removeQueueItem
 import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.worker.SyncManager
 import com.theveloper.pixelplay.utils.ValidatedLyricsImport
@@ -157,16 +158,6 @@ private fun ImmutableList<Song>.moveSong(fromIndex: Int, toIndex: Int): Immutabl
     return asPersistentPlaybackQueue()
         .removeAt(fromIndex)
         .add(toIndex, movedSong)
-}
-
-private fun moveQueueIndex(index: Int, fromIndex: Int, toIndex: Int): Int {
-    if (index == C.INDEX_UNSET || fromIndex == toIndex) return index
-    return when {
-        index == fromIndex -> toIndex
-        fromIndex < toIndex && index in (fromIndex + 1)..toIndex -> index - 1
-        toIndex < fromIndex && index in toIndex until fromIndex -> index + 1
-        else -> index
-    }
 }
 
 private data class AiUiSnapshot(
@@ -2020,9 +2011,9 @@ class PlayerViewModel @Inject constructor(
         queueStateHolder.playArtist(artist, playbackSourceCallbacks())
 
     fun removeSongFromQueue(songId: String) {
+        if (mediaController == null) return
         queueUndoStateHolder.removeSongFromQueue(
             scope = viewModelScope,
-            mediaController = mediaController,
             songId = songId,
             getUiState = { _playerUiState.value },
             updateUiState = { mutation -> _playerUiState.update(mutation) }
@@ -2031,7 +2022,6 @@ class PlayerViewModel @Inject constructor(
 
     fun undoRemoveSongFromQueue() {
         queueUndoStateHolder.undoRemoveSongFromQueue(
-            mediaController = mediaController,
             getUiState = { _playerUiState.value },
             updateUiState = { mutation -> _playerUiState.update(mutation) }
         )
@@ -2044,38 +2034,34 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun reorderQueueItem(fromIndex: Int, toIndex: Int) {
-        mediaController?.let { controller ->
-            if (fromIndex >= 0 && fromIndex < controller.mediaItemCount &&
-                toIndex >= 0 && toIndex < controller.mediaItemCount) {
-                val currentIndexBeforeMove = controller.currentMediaItemIndex
-                    .takeIf { it != C.INDEX_UNSET }
-                    ?: playbackStateHolder.stablePlayerState.value.currentMediaItemIndex
-                val updatedCurrentIndex = moveQueueIndex(currentIndexBeforeMove, fromIndex, toIndex)
+        if (mediaController == null) return
+        val movedSong = _playerUiState.value.currentPlaybackQueue.getOrNull(fromIndex) ?: return
 
-                // Move the item in the MediaController's timeline.
-                // This is the source of truth for playback.
-                controller.moveMediaItem(fromIndex, toIndex)
+        // UI indices are positions in the full queue, so move the item in the engine: the
+        // MediaController may hold only a window of a long queue.
+        val updatedCurrentIndex = dualPlayerEngine.editFullQueue { player ->
+            val moved = player.moveQueueItem(fromIndex, toIndex, expectedMediaId = movedSong.id)
+            if (moved) player.currentMediaItemIndex else null
+        } ?: return
 
-                // Optimistically mirror the committed move in UI state. The drag preview stays
-                // local while dragging, so this single state update does not add per-frame work.
-                _playerUiState.update { state ->
-                    val updatedQueue = state.currentPlaybackQueue.moveSong(fromIndex, toIndex)
-                    if (updatedQueue === state.currentPlaybackQueue) {
-                        state
-                    } else {
-                        state.copy(currentPlaybackQueue = updatedQueue)
-                    }
-                }
+        // Optimistically mirror the committed move in UI state. The drag preview stays
+        // local while dragging, so this single state update does not add per-frame work.
+        _playerUiState.update { state ->
+            val updatedQueue = state.currentPlaybackQueue.moveSong(fromIndex, toIndex)
+            if (updatedQueue === state.currentPlaybackQueue) {
+                state
+            } else {
+                state.copy(currentPlaybackQueue = updatedQueue)
+            }
+        }
 
-                playbackStateHolder.updateStablePlayerState { state ->
-                    if (updatedCurrentIndex == C.INDEX_UNSET ||
-                        state.currentMediaItemIndex == updatedCurrentIndex
-                    ) {
-                        state
-                    } else {
-                        state.copy(currentMediaItemIndex = updatedCurrentIndex)
-                    }
-                }
+        playbackStateHolder.updateStablePlayerState { state ->
+            if (updatedCurrentIndex == C.INDEX_UNSET ||
+                state.currentMediaItemIndex == updatedCurrentIndex
+            ) {
+                state
+            } else {
+                state.copy(currentMediaItemIndex = updatedCurrentIndex)
             }
         }
     }
@@ -2403,25 +2389,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun removeFromMediaControllerQueue(songId: String) {
-        val controller = mediaController ?: return
-
-        try {
-            // Get the current timeline and media item count
-            val timeline = controller.currentTimeline
-            val mediaItemCount = timeline.windowCount
-
-            // Find the media item to remove by iterating through windows
-            for (i in 0 until mediaItemCount) {
-                val window = timeline.getWindow(i, Timeline.Window())
-                if (window.mediaItem.mediaId == songId) {
-                    // Remove the media item by index
-                    controller.removeMediaItem(i)
-                    break
-                }
-            }
-        } catch (e: Exception) {
-            Log.e("MediaController", "Error removing from queue: ${e.message}")
-        }
+        if (mediaController == null) return
+        dualPlayerEngine.editFullQueue { player -> player.removeQueueItem(songId) }
     }
 
     /**
@@ -2616,17 +2585,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun clearQueueExceptCurrent() {
-        mediaController?.let { controller ->
-            val currentSongIndex = controller.currentMediaItemIndex
-            if (currentSongIndex == C.INDEX_UNSET) return@let
-            val indicesToRemove = (0 until controller.mediaItemCount)
-                .filter { it != currentSongIndex }
-                .sortedDescending()
-
-            for (index in indicesToRemove) {
-                controller.removeMediaItem(index)
-            }
-        }
+        if (mediaController == null) return
+        dualPlayerEngine.clearQueueExceptCurrent()
     }
 
     fun selectRoute(route: MediaRouter.RouteInfo) {
