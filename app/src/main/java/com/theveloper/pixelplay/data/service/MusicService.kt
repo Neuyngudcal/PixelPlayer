@@ -48,7 +48,6 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.diagnostics.PerformanceMetrics
 import com.theveloper.pixelplay.data.model.PlayerInfo
 import com.theveloper.pixelplay.data.model.PlaybackQueueItemSnapshot
-import com.theveloper.pixelplay.data.model.PlaybackQueueSnapshot
 import com.theveloper.pixelplay.data.preferences.EqualizerPreferencesRepository
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
@@ -1766,94 +1765,28 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    private suspend fun persistPlaybackSnapshot(playWhenReadyOverride: Boolean? = null) {
+    private suspend fun persistPlaybackSnapshot() {
         if (isRestoringPlaybackSnapshot) return
-        val snapshot = capturePlaybackSnapshot(playWhenReadyOverride)
-        runCatching {
-            userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
-        }.onFailure { e ->
-            Timber.tag(TAG).w(e, "Failed to persist playback snapshot")
+        val capture = withContext(Dispatchers.Main.immediate) { capturePlaybackQueue() }
+        // A long queue takes a while to convert and to encode as JSON, so keep both off the main thread.
+        withContext(Dispatchers.Default) {
+            runCatching {
+                userPreferencesRepository.setPlaybackQueueSnapshot(
+                    capture?.toSnapshot(::resolveStoredArtworkUriString)
+                )
+            }.onFailure { e ->
+                Timber.tag(TAG).w(e, "Failed to persist playback snapshot")
+            }
         }
     }
 
-    private suspend fun capturePlaybackSnapshot(playWhenReadyOverride: Boolean? = null): PlaybackQueueSnapshot? =
-        withContext(Dispatchers.Main.immediate) {
-            capturePlaybackSnapshotFromPlayer(playWhenReadyOverride)
-        }
-
-    private fun capturePlaybackSnapshotFromPlayer(
-        playWhenReadyOverride: Boolean? = null
-    ): PlaybackQueueSnapshot? {
-        val player = engine.masterPlayer
-        val mediaItemCount = player.mediaItemCount
-        if (mediaItemCount <= 0) {
-            return null
-        }
-
-        val snapshotItems = ArrayList<PlaybackQueueItemSnapshot>(mediaItemCount)
-        for (index in 0 until mediaItemCount) {
-            val mediaItem = player.getMediaItemAt(index)
-            val metadata = mediaItem.mediaMetadata
-            val uri = mediaItem.localConfiguration?.uri?.toString()
-                ?: metadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
-
-            if (mediaItem.mediaId.isBlank() || uri.isNullOrBlank()) {
-                continue
-            }
-
-            val durationMs = metadata.extras
-                ?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_DURATION)
-                ?.takeIf { it > 0L }
-
-            snapshotItems.add(
-                PlaybackQueueItemSnapshot(
-                    mediaId = mediaItem.mediaId,
-                    uri = uri,
-                    title = metadata.title?.toString(),
-                    artist = metadata.artist?.toString(),
-                    albumTitle = metadata.albumTitle?.toString(),
-                    artworkUri = resolveStoredArtworkUriString(metadata),
-                    durationMs = durationMs,
-                    filePath = metadata.extras
-                        ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH)
-                        ?.takeIf { it.isNotBlank() },
-                )
-            )
-        }
-
-        if (snapshotItems.isEmpty()) {
-            return null
-        }
-
-        val currentMediaId = player.currentMediaItem?.mediaId
-        val indexFromMediaId = currentMediaId
-            ?.let { id -> snapshotItems.indexOfFirst { it.mediaId == id } }
-            ?.takeIf { it >= 0 }
-
-        val safeCurrentIndex = when {
-            indexFromMediaId != null -> indexFromMediaId
-            player.currentMediaItemIndex in snapshotItems.indices -> player.currentMediaItemIndex
-            else -> 0
-        }
-
-        val safeRepeatMode = when (player.repeatMode) {
-            Player.REPEAT_MODE_OFF,
-            Player.REPEAT_MODE_ONE,
-            Player.REPEAT_MODE_ALL -> player.repeatMode
-            else -> Player.REPEAT_MODE_OFF
-        }
-
-        return PlaybackQueueSnapshot(
-            items = snapshotItems,
-            currentMediaId = currentMediaId,
-            currentIndex = safeCurrentIndex,
-            currentPositionMs = player.currentPosition.coerceAtLeast(0L),
-            playWhenReady = playWhenReadyOverride ?: player.playWhenReady,
-            repeatMode = safeRepeatMode,
+    private fun capturePlaybackQueue(playWhenReadyOverride: Boolean? = null): PlaybackQueueCapture? =
+        capturePlaybackQueue(
+            engine = engine,
             shuffleEnabled = isManualShuffleEnabled,
             queueName = queueSourceNameHolder.current,
+            playWhenReadyOverride = playWhenReadyOverride,
         )
-    }
 
     private suspend fun restorePlaybackQueueSnapshotIfNeeded() {
         val alreadyHasQueue = withContext(Dispatchers.Main.immediate) {
@@ -2816,19 +2749,20 @@ class MusicService : MediaLibraryService() {
     }
 
     private fun persistPlaybackSnapshotOnUnload() {
-        val snapshot = capturePlaybackSnapshotFromPlayer(playWhenReadyOverride = false)
-        writePlaybackSnapshotOnUnload(snapshot)
+        writePlaybackSnapshotOnUnload(capturePlaybackQueue(playWhenReadyOverride = false))
     }
 
     private fun clearPlaybackSnapshotOnUnload() {
         writePlaybackSnapshotOnUnload(null)
     }
 
-    private fun writePlaybackSnapshotOnUnload(snapshot: PlaybackQueueSnapshot?) {
+    private fun writePlaybackSnapshotOnUnload(capture: PlaybackQueueCapture?) {
         playbackSnapshotUnloadWriteJob?.cancel()
         playbackSnapshotUnloadWriteJob = appScope.launch {
             runCatching {
-                userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
+                userPreferencesRepository.setPlaybackQueueSnapshot(
+                    capture?.toSnapshot(::resolveStoredArtworkUriString)
+                )
             }.onFailure { e ->
                 Timber.tag(TAG).w(e, "Failed to persist playback snapshot during unload")
             }
