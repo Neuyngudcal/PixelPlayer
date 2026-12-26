@@ -41,7 +41,10 @@ data class PixelPlayWindowInfo(
     val widthTier: WindowWidthTier = WindowWidthTier.COMPACT,
     val heightTier: WindowHeightTier = WindowHeightTier.EXPANDED,
     val hasNavigationRailOverride: Boolean? = null,
-    val hostWidthTier: WindowWidthTier = widthTier
+    val hostWidthTier: WindowWidthTier = widthTier,
+    /** Content width while no player is docked beside it, and while the Side-Docked player is open. */
+    val undockedWidthDp: Int = widthDp,
+    val dockedWidthDp: Int = widthDp
 ) {
     val isCompactWidth: Boolean
         get() = widthTier == WindowWidthTier.COMPACT
@@ -86,30 +89,6 @@ data class PixelPlayWindowInfo(
             widthDp >= 580
         } else {
             widthTier.ordinal >= WindowWidthTier.EXPANDED.ordinal
-        }
-
-    /** Adaptive minimum cell width for Album / Artist / Playlist grids on compact phones. */
-    val mediaGridMinCellSize: Dp
-        get() = when (hostWidthTier) {
-            WindowWidthTier.COMPACT -> 160.dp
-            WindowWidthTier.MEDIUM -> 160.dp
-            WindowWidthTier.EXPANDED -> 176.dp
-            WindowWidthTier.LARGE -> 192.dp
-            WindowWidthTier.EXTRA_LARGE -> 196.dp
-        }
-
-    /**
-     * Invariant column count for tablet media & genre grids keyed strictly on [hostWidthTier]
-     * so smoothly narrowing/widening the left pane for the Side-Docked Card scales cards
-     * in place without mid-spring integer column-count jumps.
-     */
-    val tabletMediaGridColumns: Int
-        get() = when (hostWidthTier) {
-            WindowWidthTier.COMPACT -> 2
-            WindowWidthTier.MEDIUM -> 2
-            WindowWidthTier.EXPANDED -> 3
-            WindowWidthTier.LARGE -> 4
-            WindowWidthTier.EXTRA_LARGE -> 5
         }
 
     /** Preferred list-pane width in Settings 2-pane ListDetailPaneScaffold (keyed on host tier so the left list pane stays stationary during side-docking). */
@@ -166,21 +145,28 @@ fun computePixelPlayWindowInfo(widthDp: Int, heightDp: Int): PixelPlayWindowInfo
  * Computes the effective window metrics available to main navigation destinations after reserving
  * space for the persistent Navigation Rail and an expanded Side-Docked Now Playing panel, while
  * preserving the outer host's [PixelPlayWindowInfo.useNavigationRail] capability.
+ *
+ * [sideDockedWidthDp] is the space the Side-Docked player takes when it is open, whether or not
+ * [sideDockedReservedWidthDp] reserves it now.
  */
 fun computeEffectiveContentWindowInfo(
     windowInfo: PixelPlayWindowInfo,
     navigationRailWidthDp: Int,
-    sideDockedReservedWidthDp: Int
+    sideDockedReservedWidthDp: Int,
+    sideDockedWidthDp: Int = sideDockedReservedWidthDp
 ): PixelPlayWindowInfo {
     val totalReserved = navigationRailWidthDp.coerceAtLeast(0) + sideDockedReservedWidthDp.coerceAtLeast(0)
     if (totalReserved == 0) return windowInfo
+    val undockedWidthDp = (windowInfo.widthDp - navigationRailWidthDp.coerceAtLeast(0)).coerceAtLeast(1)
     val remainingWidthDp = (windowInfo.widthDp - totalReserved).coerceAtLeast(360)
     return computePixelPlayWindowInfo(
         widthDp = remainingWidthDp,
         heightDp = windowInfo.heightDp
     ).copy(
         hasNavigationRailOverride = windowInfo.useNavigationRail,
-        hostWidthTier = windowInfo.widthTier
+        hostWidthTier = windowInfo.widthTier,
+        undockedWidthDp = undockedWidthDp,
+        dockedWidthDp = (undockedWidthDp - sideDockedWidthDp.coerceAtLeast(0)).coerceAtLeast(1)
     )
 }
 

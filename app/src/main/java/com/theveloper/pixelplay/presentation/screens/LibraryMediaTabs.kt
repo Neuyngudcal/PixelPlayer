@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.components.PlaylistContainer
 import com.theveloper.pixelplay.presentation.components.albumFastScrollLabel
 import com.theveloper.pixelplay.presentation.components.artistFastScrollLabel
+import com.theveloper.pixelplay.presentation.components.rememberAdaptiveCardGrid
 import com.theveloper.pixelplay.presentation.navigation.LocalAlbumHeroHandoff
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.navigation.navigateSafely
@@ -72,6 +74,8 @@ import com.theveloper.pixelplay.presentation.viewmodel.PlaylistUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.style.TextOverflow
+
+private const val SkeletonCardCount = 8
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -102,6 +106,7 @@ fun LibraryAlbumsTab(
 
     val dummyListState = rememberLazyListState()
     val dummyGridState = rememberLazyGridState()
+    val dockedGridState = rememberSaveable { mutableStateOf(false) }
 
     val albumHeroHandoff = LocalAlbumHeroHandoff.current
     // Library is RESUMED again only after an album hero transition (forward or back) has finished.
@@ -208,8 +213,21 @@ fun LibraryAlbumsTab(
             } else {
                 val windowInfo = LocalPixelPlayWindowInfo.current
                 val spacing = LocalSpacing.current
+                val gridSpacing = if (windowInfo.isTabletLayout) spacing.md else spacing.sm
+                val gridBottomPadding = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp
+                val cardGrid = rememberAdaptiveCardGrid(
+                    gridState = dummyGridState,
+                    itemCount = SkeletonCardCount,
+                    gap = gridSpacing,
+                    startPadding = spacing.screenHorizontal,
+                    endPadding = spacing.screenHorizontal,
+                    verticalPadding = gridBottomPadding + 6.dp,
+                    dockedGridState = remember { mutableStateOf(false) },
+                    cardHeightFor = ::albumGridCardHeight
+                )
                 LazyVerticalGrid(
-                    modifier = Modifier
+                    state = dummyGridState,
+                    modifier = cardGrid.paneModifier
                         .padding(start = spacing.screenHorizontal, end = spacing.screenHorizontal, bottom = 6.dp)
                         .clip(
                             RoundedCornerShape(
@@ -220,17 +238,14 @@ fun LibraryAlbumsTab(
                             )
                         )
                         .fillMaxSize(),
-                    columns = if (windowInfo.useNavigationRail) {
-                        GridCells.Fixed(windowInfo.tabletMediaGridColumns)
-                    } else {
-                        GridCells.Adaptive(minSize = windowInfo.mediaGridMinCellSize)
-                    },
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    columns = GridCells.Fixed(cardGrid.columns),
+                    contentPadding = PaddingValues(bottom = gridBottomPadding),
+                    verticalArrangement = Arrangement.spacedBy(gridSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                 ) {
-                    items(8, key = { "skeleton_album_grid_$it" }) {
+                    items(SkeletonCardCount, key = { "skeleton_album_grid_$it" }) { index ->
                         AlbumGridItemRedesigned(
+                            modifier = remember(cardGrid, index) { cardGrid.cardModifier(index) },
                             album = Album.empty(),
                             albumColorSchemePairFlow = playerViewModel.themeStateHolder.emptyAlbumColorSchemeFlow,
                             onClick = {},
@@ -343,15 +358,28 @@ fun LibraryAlbumsTab(
                                 themeStateHolder = playerViewModel.themeStateHolder
                             )
 
+                            val gridEndPadding = if (LocalShowScrollbar.current && (activeGridState.canScrollForward || activeGridState.canScrollBackward)) {
+                                spacing.screenHorizontal + 10.dp
+                            } else {
+                                spacing.screenHorizontal
+                            }
+                            val gridBottomPadding = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp
+                            val cardGrid = rememberAdaptiveCardGrid(
+                                gridState = activeGridState,
+                                itemCount = albums.itemCount,
+                                gap = gridSpacing,
+                                startPadding = spacing.screenHorizontal,
+                                endPadding = gridEndPadding,
+                                verticalPadding = gridBottomPadding + 6.dp,
+                                dockedGridState = dockedGridState,
+                                cardHeightFor = ::albumGridCardHeight
+                            )
+
                             LazyVerticalGrid(
-                                modifier = Modifier
+                                modifier = cardGrid.paneModifier
                                     .padding(
                                         start = spacing.screenHorizontal,
-                                        end = if (LocalShowScrollbar.current && (activeGridState.canScrollForward || activeGridState.canScrollBackward)) {
-                                            spacing.screenHorizontal + 10.dp
-                                        } else {
-                                            spacing.screenHorizontal
-                                        },
+                                        end = gridEndPadding,
                                         bottom = 6.dp
                                     )
                                     .clip(
@@ -363,12 +391,8 @@ fun LibraryAlbumsTab(
                                         )
                                     ),
                                 state = activeGridState,
-                                columns = if (windowInfo.useNavigationRail) {
-                        GridCells.Fixed(windowInfo.tabletMediaGridColumns)
-                    } else {
-                        GridCells.Adaptive(minSize = windowInfo.mediaGridMinCellSize)
-                    },
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
+                                columns = GridCells.Fixed(cardGrid.columns),
+                                contentPadding = PaddingValues(bottom = gridBottomPadding),
                                 verticalArrangement = Arrangement.spacedBy(gridSpacing),
                                 horizontalArrangement = Arrangement.spacedBy(gridSpacing)
                             ) {
@@ -377,6 +401,7 @@ fun LibraryAlbumsTab(
                                     key = { index -> albums.peek(index)?.id ?: "album_grid_placeholder_$index" },
                                     contentType = { "album_grid_item" }
                                 ) { index ->
+                                    val cardModifier = remember(cardGrid, index) { cardGrid.cardModifier(index) }
                                     val album = albums[index]
                                     if (album != null) {
                                         val albumSpecificColorSchemeFlow = remember(album.albumArtUriString) {
@@ -398,6 +423,7 @@ fun LibraryAlbumsTab(
                                             { onAlbumSelectionToggle(album) }
                                         }
                                         AlbumGridItemRedesigned(
+                                            modifier = cardModifier,
                                             album = album,
                                             albumColorSchemePairFlow = albumSpecificColorSchemeFlow,
                                             onClick = rememberedOnClick,
@@ -410,6 +436,7 @@ fun LibraryAlbumsTab(
                                         )
                                     } else {
                                         AlbumGridItemRedesigned(
+                                            modifier = cardModifier,
                                             album = Album.empty(),
                                             albumColorSchemePairFlow = playerViewModel.themeStateHolder.emptyAlbumColorSchemeFlow,
                                             onClick = {},

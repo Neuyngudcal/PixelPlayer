@@ -637,6 +637,11 @@ class MainActivity : ComponentActivity() {
         } else {
             0
         }
+        val sideDockedWidthDp = if (sheetBoundsSpec.supportsSideDockedMode) {
+            sideDockedReservedWidth.value.roundToInt()
+        } else {
+            0
+        }
         val railWidthDp = if (useNavigationRail) NavigationRailWidth.value.roundToInt() else 0
 
         val commonNavItems = remember {
@@ -1031,12 +1036,14 @@ class MainActivity : ComponentActivity() {
                         val effectiveLeftPaneWindowInfo = remember(
                             windowInfo,
                             railWidthDp,
-                            sideDockedReservedDp
+                            sideDockedReservedDp,
+                            sideDockedWidthDp
                         ) {
                             computeEffectiveContentWindowInfo(
                                 windowInfo = windowInfo,
                                 navigationRailWidthDp = railWidthDp,
-                                sideDockedReservedWidthDp = sideDockedReservedDp
+                                sideDockedReservedWidthDp = sideDockedReservedDp,
+                                sideDockedWidthDp = sideDockedWidthDp
                             )
                         }
                         val blurEffectCache = remember { BlurEffectCache() }

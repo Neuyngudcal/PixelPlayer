@@ -57,15 +57,20 @@ data class NowPlayingLayoutMetrics(
     val deckSpacing: Dp
 )
 
+/**
+ * Narrowest window that shows the player beside the app: the navigation rail and the player leave the app
+ * 360 dp, the width of a small phone. Narrower ones, such as a 10" tablet held upright, open it full screen.
+ */
+private const val SideDockedMinWindowWidthDp = 840
+
 fun resolveNowPlayingSheetBoundsSpec(windowInfo: PixelPlayWindowInfo): NowPlayingSheetBoundsSpec {
     val supportsSideDocked = windowInfo.isTabletLayout &&
-        windowInfo.widthDp >= 720 &&
+        windowInfo.widthDp >= SideDockedMinWindowWidthDp &&
         windowInfo.heightDp >= 560
 
     val dockedWidth = when {
         windowInfo.widthDp >= 1100 -> 408.dp
-        windowInfo.widthDp >= 840 -> 384.dp
-        else -> 356.dp
+        else -> 384.dp
     }
 
     return NowPlayingSheetBoundsSpec(

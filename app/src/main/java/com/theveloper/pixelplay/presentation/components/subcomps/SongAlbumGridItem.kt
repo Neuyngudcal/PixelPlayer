@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.size.Size
@@ -55,6 +56,11 @@ import com.theveloper.pixelplay.presentation.components.SmartImage
 import com.theveloper.pixelplay.presentation.viewmodel.ColorSchemePair
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import kotlinx.coroutines.flow.StateFlow
+
+private val SongCardTextHeight = 78.dp
+
+/** Height of a [SongAlbumGridItem] that is [cardWidth] wide: 3:2 artwork above the text. */
+internal fun songAlbumGridCardHeight(cardWidth: Dp): Dp = cardWidth / 1.5f + SongCardTextHeight
 
 /**
  * 3:2 grid card for songs in the Library Songs "Album View" mode.
@@ -69,6 +75,7 @@ fun SongAlbumGridItem(
     song: Song,
     albumColorSchemePairFlow: StateFlow<ColorSchemePair?>,
     isPlaying: Boolean,
+    modifier: Modifier = Modifier,
     isCurrentSong: Boolean = false,
     isLoading: Boolean = false,
     isSelected: Boolean = false,
@@ -81,7 +88,7 @@ fun SongAlbumGridItem(
     if (isLoading) {
         val skeletonShape = remember { RoundedCornerShape(20.dp) }
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             shape = skeletonShape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -96,7 +103,7 @@ fun SongAlbumGridItem(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(78.dp)
+                        .height(SongCardTextHeight)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -205,7 +212,7 @@ fun SongAlbumGridItem(
     }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .scale(selectionScale)
             .then(
@@ -280,7 +287,7 @@ fun SongAlbumGridItem(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(78.dp)
+                        .height(SongCardTextHeight)
                         .padding(
                             start = 12.dp,
                             end = if (!isSelectionMode) 2.dp else 6.dp,

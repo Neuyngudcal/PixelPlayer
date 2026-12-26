@@ -47,6 +47,19 @@ class NowPlayingLayoutPolicyTest {
     }
 
     @Test
+    fun `10 inch tablet docks the player in landscape and opens it full screen in portrait`() {
+        val landscape = computePixelPlayWindowInfo(widthDp = 1280, heightDp = 800)
+        val portrait = computePixelPlayWindowInfo(widthDp = 800, heightDp = 1280)
+
+        assertTrue(resolveNowPlayingSheetBoundsSpec(landscape).supportsSideDockedMode)
+        assertFalse(resolveNowPlayingSheetBoundsSpec(portrait).supportsSideDockedMode)
+        assertEquals(
+            NowPlayingLayoutMode.PORTRAIT_TABLET_FULLSCREEN,
+            resolveNowPlayingLayoutMetrics(portrait, TabletPlayerDisplayMode.SIDE_DOCKED).mode
+        )
+    }
+
+    @Test
     fun `galaxy tab s10 ultra portrait 924x1480 supports SIDE_DOCKED and PORTRAIT_TABLET_FULLSCREEN`() {
         val windowInfo = computePixelPlayWindowInfo(widthDp = 924, heightDp = 1480)
         val bounds = resolveNowPlayingSheetBoundsSpec(windowInfo)

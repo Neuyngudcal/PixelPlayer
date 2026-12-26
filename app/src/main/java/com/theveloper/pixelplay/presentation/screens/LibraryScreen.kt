@@ -3284,12 +3284,18 @@ private fun MusicFolder.collectAllSongs(): List<Song> {
     return songs + subFolders.flatMap { it.collectAllSongs() }
 }
 
+private val AlbumCardTextHeight = 84.dp
+
+/** Height of an [AlbumGridItemRedesigned] that is [cardWidth] wide: 3:2 artwork above the text. */
+internal fun albumGridCardHeight(cardWidth: Dp): Dp = cardWidth / 1.5f + AlbumCardTextHeight
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun AlbumGridItemRedesigned(
     album: Album,
     albumColorSchemePairFlow: StateFlow<ColorSchemePair?>,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
@@ -3301,7 +3307,7 @@ fun AlbumGridItemRedesigned(
 
     if (isLoading) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             shape = cardShape,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
@@ -3314,7 +3320,7 @@ fun AlbumGridItemRedesigned(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(84.dp)
+                        .height(AlbumCardTextHeight)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -3414,7 +3420,7 @@ fun AlbumGridItemRedesigned(
     }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .scale(selectionScale)
             .then(
@@ -3479,7 +3485,7 @@ fun AlbumGridItemRedesigned(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(84.dp)
+                        .height(AlbumCardTextHeight)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.Center
                 ) {

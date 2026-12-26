@@ -21,7 +21,6 @@ class AdaptiveLayoutTest {
         assertThat(info.useTwoPaneDetail).isFalse()
         assertThat(info.useTwoColumnPlayer).isFalse()
         assertThat(info.miniPlayerMaxWidth).isEqualTo(Dp.Unspecified)
-        assertThat(info.mediaGridMinCellSize).isEqualTo(160.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(16.dp)
     }
 
@@ -53,7 +52,6 @@ class AdaptiveLayoutTest {
         // Portrait aspect (924 / 1480 < 0.9) keeps vertical full-player layout
         assertThat(info.useTwoColumnPlayer).isFalse()
         assertThat(info.settingsListPanePreferredWidth).isEqualTo(296.dp)
-        assertThat(info.mediaGridMinCellSize).isEqualTo(176.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(24.dp)
         assertThat(spacing.maxReadableContentWidth).isEqualTo(840.dp)
     }
@@ -72,7 +70,6 @@ class AdaptiveLayoutTest {
         assertThat(info.useTwoColumnStats).isTrue()
         assertThat(info.settingsListPanePreferredWidth).isEqualTo(320.dp)
         assertThat(info.detailHeroPaneWidth).isEqualTo(324.dp)
-        assertThat(info.mediaGridMinCellSize).isEqualTo(192.dp)
         assertThat(info.miniPlayerMaxWidth).isEqualTo(560.dp)
         assertThat(spacing.screenHorizontal).isEqualTo(24.dp)
         assertThat(spacing.paneGap).isEqualTo(20.dp)

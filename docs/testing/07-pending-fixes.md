@@ -1,9 +1,9 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-016`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-019`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
 >
-> **Kết quả:** 14/14 case đạt, trong đó 4 case còn bước chưa chạy được (`TC-NEW-004`, `TC-NEW-009`, `TC-NEW-011`, `TC-NEW-013`) và `TC-NEW-014` chưa thử DeX; xem [Kết quả chạy](#kết-quả-chạy-26122026) ở cuối file. Hai case icon `TC-NEW-015`, `TC-NEW-016` chạy riêng, kết quả ghi trong từng case.
+> **Kết quả:** 14/14 case đạt, trong đó 4 case còn bước chưa chạy được (`TC-NEW-004`, `TC-NEW-009`, `TC-NEW-011`, `TC-NEW-013`) và `TC-NEW-014` chưa thử DeX; xem [Kết quả chạy](#kết-quả-chạy-26122026) ở cuối file. Hai case icon `TC-NEW-015`, `TC-NEW-016` chạy riêng, kết quả ghi trong từng case. `TC-NEW-017` đến `TC-NEW-019` mới chạy một phần, kết quả cũng ghi trong từng case.
 >
 > **Test tự động:** toàn bộ 678 test của `:app` đạt, 0 lỗi, 0 bỏ qua. Các lớp đi kèm đợt sửa này: `NavigationBarAndRailPolicyTest`, `AdaptiveLayoutTest`, `UserPreferencesRepositoryTest`, `PlayerViewModelTest`, `EqualizerViewModelTest`, `VolumeSliderPolicyTest`, `PaneBottomSheetTest`, `AnimatedNavIconTest`.
 
@@ -19,6 +19,8 @@
 | Thanh điều hướng chuyển mục với ô chọn bung ngang và biểu tượng biến hình | `TC-NEW-012`, `TC-NEW-013` |
 | Thanh bên trái luôn thu gọn, các mục nằm giữa (bỏ nút kéo ra) | `TC-NEW-014` |
 | Icon ứng dụng mới, đổi theo giao diện sáng/tối | `TC-NEW-015`, `TC-NEW-016` |
+| Lưới thể loại ở màn Tìm kiếm: số cột theo bề rộng màn hình, thẻ trượt theo tay khi kéo trình phát | `TC-NEW-017`, `TC-NEW-018` |
+| Lưới bài hát và album ở Thư viện: số cột theo chỗ trống thật; máy 10 inch dựng dọc mở trình phát toàn màn hình | `TC-NEW-019` |
 
 ---
 
@@ -399,6 +401,117 @@
 - **Kết quả (26/12/2026, máy ảo Android 16):** bước 1 và 3 đạt. Chưa thử bước 2, bước 4 và ảnh chờ album.
 - **Gợi ý quay video & đo hiệu năng (R2):**
   - **Quay video:** Chụp màn Giới thiệu ở hai tổ hợp và khay thông báo khi đang phát, lưu `TC-NEW-016.png`.
+
+---
+
+### TC-NEW-017: Thẻ thể loại trượt êm giữa hai bố cục khi mở và thu nhỏ trình phát (Tablet)
+- **Màn hình / Tính năng:** "Duyệt theo thể loại" ở màn Tìm kiếm: `GenreCategoriesGrid.kt`, `AdaptiveCardGrid.kt`, `GenreTypography.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: bước 7 và 9 chưa thử với kiểu thẻ trượt
+- **Điều kiện tiên quyết:**
+  - Tablet ngang, có trên 20 thể loại, một bài đang tạm dừng, trình phát ở chế độ cột bên.
+- **Các bước thực hiện:**
+  1. Mở **Search**, ghi lại số cột và thứ tự các thẻ.
+  2. Kéo thật chậm `MiniPlayer` lên thành cột bên, dừng tay giữa chừng, rồi kéo hết.
+  3. Kéo trình phát xuống để thu nhỏ. Vuốt nhanh lên xuống vài lần.
+  4. Cuộn lưới xuống giữa rồi lặp lại bước 2 và 3. Làm lại khi đã cuộn tới cuối.
+  5. Đổi sang dạng danh sách bằng nút góc phải, lặp lại bước 2 và 3.
+  6. Lặp lại bước 1 đến 3 với tablet dọc.
+  7. Chuyển trình phát sang toàn màn hình rồi về cột bên.
+  8. Khi trình phát đang mở ở cột bên, sang tab khác rồi quay lại **Search**, sau đó thu nhỏ trình phát.
+  9. Lặp lại bước 2 và 3 với ngôn ngữ viết từ phải sang trái.
+- **Kết quả kỳ vọng:**
+  - Galaxy Tab S10 Ultra nằm ngang: 6 cột khi trình phát thu nhỏ, 4 cột khi mở ở cột bên. Nằm dọc: 4 và 2 cột.
+  - Khi kéo, từng thẻ trượt liên tục theo tay từ chỗ cũ sang chỗ mới; dừng tay thì thẻ dừng, kéo ngược thì thẻ quay lại. Không thẻ nào nhảy cóc, biến mất hay chớp, kể cả ở khung hình đầu và cuối. Kéo chậm thì các thẻ có thể đè lên nhau ở giữa đường (đã thử kiểu mờ dần, bỏ vì khung bị trống giữa chừng).
+  - Cách ngắt dòng của tên giữ nguyên; tên không bị cắt thành "…" giữa chừng.
+  - Nút đổi dạng xem luôn bám mép phải của khung.
+  - Bước 4: các thẻ đang xem vẫn còn trên màn hình; mở rồi đóng trình phát mà không cuộn thì về đúng chỗ cũ.
+  - Bước 5: dạng danh sách luôn một cột, chỉ co giãn theo chiều ngang.
+  - Bước 7, 8: không thấy lưới nhảy cột.
+- **Kết quả (27/12/2026, Galaxy Tab S10 Ultra, bản release):**
+  - Bước 1–4, 8 (nằm ngang): đạt; số cột 6 và 4, không khung hình nào nhảy hay trống, vị trí cuộn giữ đúng cả khi ở cuối danh sách. Bước 5: đạt ở trạng thái đầu và cuối.
+  - Bước 6: số cột 4 và 2 đúng; mới xem trạng thái đầu và cuối.
+  - Bước 7 và 9 chỉ mới đạt trên bản thử kiểu mờ dần, đã bỏ.
+  - fps mở / thu nhỏ: bản cũ 120 / 112, quãng khựng dài nhất 43 ms; bản mới 119 / 119 (8 lượt), dài nhất 26 ms.
+- **Gợi ý quay video & đo hiệu năng (R2):**
+  - **Quay video:** Quay 120 fps, lưu `TC-NEW-017.mp4`, xem lại từng khung hình.
+  - **Đo đạc / Công cụ:** `dumpsys gfxinfo` khi mở và thu nhỏ trình phát ở màn Tìm kiếm, trên bản **release**, so với bản trước khi sửa.
+
+---
+
+### TC-NEW-018: Lưới thể loại hai cột trên điện thoại và cửa sổ nổi
+- **Màn hình / Tính năng:** `GenreCategoriesGrid.kt`, `GenreTypography.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: mới thử cửa sổ nổi 360 dp trên tablet
+- **Điều kiện tiên quyết:**
+  - Có thể loại tên dài như "Contemporary R&B", "Singer/Songwriter", "Electro Pop/Electro Rock".
+- **Các bước thực hiện:**
+  1. Mở **Search** trên điện thoại dọc rộng 360 dp và 411 dp.
+  2. Trên tablet, mở app trong cửa sổ nổi rồi kéo cho hẹp nhất.
+  3. Đổi sang dạng danh sách rồi về dạng lưới.
+  4. Đặt cỡ chữ hệ thống 200 %.
+  5. Đổi sang ngôn ngữ viết từ phải sang trái.
+  6. Xoay ngang điện thoại.
+  7. Nhấn giữ một thẻ để chọn, chọn thêm vài thẻ khác.
+- **Kết quả kỳ vọng:**
+  - Bước 1, 2: luôn hai cột, thẻ nằm ngang (tỉ lệ khoảng 1,6 : 1), thấy ít nhất bốn hàng trên điện thoại 411 x 915 dp.
+  - Tên thể loại đọc được trọn vẹn, tối đa hai dòng, không đè lên biểu tượng tới mức khó đọc.
+  - Bước 3: dạng danh sách vẫn một cột, mỗi thẻ cao 100 dp.
+  - Bước 4: hai dòng chữ không bị cắt phía dưới.
+  - Bước 6: số cột tăng theo bề rộng, thẻ không cao quá.
+  - Bước 7: viền chọn và số thứ tự khớp với khung thẻ mới.
+- **Kết quả (27/12/2026, Galaxy Tab S10 Ultra, bản release):** cửa sổ nổi rộng 360 dp: hai cột, tên đọc trọn vẹn. Các bước còn lại và điện thoại thật chưa thử.
+- **Gợi ý quay video & đo hiệu năng (R2):**
+  - **Quay video:** Chụp từng bước, lưu `TC-NEW-018.png`.
+- **Test tự động đi kèm:** `AdaptiveCardGridTest`.
+
+---
+
+### TC-NEW-019: Lưới Thư viện vừa với mọi cỡ màn hình
+- **Màn hình / Tính năng:** Tab Bài hát và Album dạng lưới, trình phát dạng cột bên: `AdaptiveCardGrid.kt`, `LibrarySongsTab.kt`, `LibraryMediaTabs.kt`, `NowPlayingLayoutPolicy.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Điều kiện tiên quyết:**
+  - Trên 60 bài hát có ảnh bìa, một bài đang tạm dừng.
+- **Các bước thực hiện:**
+  1. Mở **Library**, tab Bài hát, dạng lưới. Ghi lại số cột khi trình phát thu nhỏ.
+  2. Kéo thật chậm `MiniPlayer` lên, dừng tay giữa chừng, rồi kéo hết. Ghi lại số cột. Kéo xuống để thu nhỏ.
+  3. Cuộn xuống giữa rồi tới cuối danh sách, mỗi lần lặp lại bước 2.
+  4. Khi trình phát đang mở, đổi sang dạng danh sách rồi về dạng lưới, sau đó thu nhỏ trình phát.
+  5. Lặp lại bước 1 đến 3 ở tab Album. Mở một album rồi quay lại.
+  6. Lặp lại bước 1 và 2 với từng cỡ màn hình trong bảng dưới (máy ảo: `wm size`, `wm density 320`).
+- **Kết quả kỳ vọng:**
+
+| Cỡ màn hình (dp) | Số cột khi thu nhỏ | Số cột khi mở |
+| :--- | :--- | :--- |
+| 14,6 inch ngang (1480 x 924) | 6 | 4 |
+| 14,6 inch dọc (924 x 1480) | 4 | 2 |
+| 10–11 inch ngang (1280 x 800, 1152 x 720) | 5 | 3 |
+| 10–11 inch dọc (800 x 1280) | 3 | trình phát toàn màn hình |
+| 8,7 inch ngang (960 x 600) | 4 | 2 |
+| 8,7 inch dọc (600 x 960) | 2 | trình phát toàn màn hình |
+| Điện thoại dọc (360 x 800, 411 x 915) | 2 | trình phát toàn màn hình |
+
+  - Khi kéo, từng thẻ trượt theo tay; không thẻ nào nhảy cóc hay biến mất.
+  - Bước 3: mở rồi thu nhỏ mà không cuộn thì về đúng chỗ cũ.
+  - Bước 4: danh sách không nhảy sang chỗ khác.
+- **Kết quả (27/12/2026, máy ảo Android, bản release, 12 bài hát):**
+  - Bước 1, 2 (1280 x 800) và số cột ở mọi cỡ trong bảng, trừ 924 x 1480: đạt.
+  - Bước 5: số cột đúng; chưa kéo chậm.
+- **Kết quả (27/12/2026, Tab S10 Ultra, cùng bản release):**
+  - Bước 1, 2: đạt, 6 cột khi thu nhỏ và 4 cột khi mở; không thẻ nào nhảy hay mất trong các khung hình đã xem.
+  - Bước 3: đạt ở giữa danh sách; chưa thử ở cuối danh sách.
+  - Bước 4: đạt.
+  - Bước 5: số cột và chỗ đang cuộn đúng; chưa kéo chậm, chưa mở album rồi quay lại.
+  - Bước 6, dựng dọc (924 x 1480): đạt, 4 cột khi thu nhỏ và 2 cột khi mở.
+  - Độ mượt ở tab Bài hát (8 lượt): mở 120 fps, thu nhỏ 117 fps, khoảng hở dài nhất 23 ms.
+- **Gợi ý quay video & đo hiệu năng (R2):**
+  - **Quay video:** Quay 120 fps bước 2 trên bản **release**, lưu `TC-NEW-019.mp4`.
+  - **Đo đạc / Công cụ:** `dumpsys gfxinfo` khi mở và thu nhỏ trình phát ở Thư viện.
+- **Test tự động đi kèm:** `AdaptiveCardGridTest`, `NowPlayingLayoutPolicyTest`, `AdaptiveLayoutTest`.
 
 ---
 

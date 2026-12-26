@@ -369,7 +369,21 @@ object GenreTypography {
                 yopq = (yopqBase - 6f).coerceIn(76f, 110f),
                 ytlc = (ytlcBase - 10f).coerceIn(474f, 528f)
             )
-        )
+        ) + listOf(7f, 9f).map { reduction ->
+            // Long single words ("Singer/Songwriter") on the narrow cards of a two-column phone grid.
+            expressiveStyle(
+                context = context,
+                fontSize = baseFontSize - reduction,
+                weight = (compactWeight - 30).coerceIn(500, 700),
+                width = (compactWidth - 12f).coerceIn(72f, 108f),
+                slant = slantCompact,
+                grade = (gradeCompact / 2).coerceIn(-30, 50),
+                rond = (rondCompact + 8f).coerceIn(24f, 102f),
+                xtra = (xtraBase - 12f).coerceIn(490f, 560f),
+                yopq = (yopqBase - 6f).coerceIn(76f, 110f),
+                ytlc = (ytlcBase - 10f).coerceIn(474f, 528f)
+            )
+        }
     }
 
     @OptIn(ExperimentalTextApi::class)
