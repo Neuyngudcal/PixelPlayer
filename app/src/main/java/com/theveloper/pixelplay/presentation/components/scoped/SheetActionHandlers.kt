@@ -22,7 +22,7 @@ internal data class SheetActionHandlers(
     val beginQueueDrag: () -> Unit,
     val dragQueueBy: (Float) -> Unit,
     val endQueueDrag: (Float, Float) -> Unit,
-    val onSelectedSongForInfoChange: (Song?) -> Unit,
+    val onSelectedSongForInfoChange: (QueueSongSelection?) -> Unit,
     val onLaunchSaveQueueOverlay: (List<Song>, String, (String, Set<String>) -> Unit) -> Unit,
     val onNavigateToAlbum: (Song) -> Unit,
     val onNavigateToArtist: (Song) -> Unit,
@@ -70,7 +70,9 @@ internal fun rememberSheetActionHandlers(
         }
     }
     val onSelectedSongForInfoChange = remember {
-        { song: Song? -> sheetModalOverlayControllerState.value.updateSelectedSongForInfo(song) }
+        { selection: QueueSongSelection? ->
+            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(selection)
+        }
     }
     val onLaunchSaveQueueOverlay = remember {
         { songs: List<Song>, defaultName: String, onConfirm: (String, Set<String>) -> Unit ->

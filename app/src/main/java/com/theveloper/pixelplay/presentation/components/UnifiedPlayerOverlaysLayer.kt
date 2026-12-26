@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.theveloper.pixelplay.presentation.components.player.LocalMulticolorPlaybackButtons
 import com.theveloper.pixelplay.presentation.components.player.LocalSolidPlayerControls
+import com.theveloper.pixelplay.presentation.components.scoped.QueueSongSelection
 import com.theveloper.pixelplay.data.preferences.PlayerButtonStyle
 import com.theveloper.pixelplay.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,7 +86,7 @@ internal fun UnifiedPlayerQueueLayer(
     playCount: State<Float>,
     isEndOfTrackTimerActive: State<Boolean>,
     onDismissQueue: () -> Unit,
-    onSongInfoClick: (Song) -> Unit,
+    onSongInfoClick: (Song, Int) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String, Int) -> Unit,
     onReorder: (Int, Int) -> Unit,
@@ -235,7 +236,7 @@ internal fun UnifiedPlayerQueueLayer(
 @OptIn(UnstableApi::class)
 @Composable
 internal fun UnifiedPlayerSongInfoLayer(
-    selectedSongForInfo: Song?,
+    selectedSongForInfo: QueueSongSelection?,
     albumColorScheme: ColorScheme,
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel,
@@ -249,7 +250,8 @@ internal fun UnifiedPlayerSongInfoLayer(
     onNavigateToGenre: (Song) -> Unit,
     isContainedInCard: Boolean = false
 ) {
-    selectedSongForInfo?.let { staticSong ->
+    selectedSongForInfo?.let { selection ->
+        val staticSong = selection.song
         val context = LocalContext.current
         val toastAddedToQueue = stringResource(R.string.library_toast_added_to_queue)
         val toastPlayingNext = stringResource(R.string.library_toast_playing_next)
@@ -303,10 +305,12 @@ internal fun UnifiedPlayerSongInfoLayer(
                     onDismissSongInfo()
                 },
                 onPlaySong = {
+                    val queue = currentPlaybackQueueProvider()
                     playerViewModel.showAndPlaySong(
                         song = liveSong,
-                        contextSongs = currentPlaybackQueueProvider(),
-                        queueName = currentQueueSourceNameProvider()
+                        contextSongs = queue,
+                        queueName = currentQueueSourceNameProvider(),
+                        indexInQueue = selection.indexIn(queue)
                     )
                 },
                 onAddToQueue = {
@@ -346,7 +350,7 @@ internal fun UnifiedPlayerSongInfoLayer(
                     onDismissSongInfo()
                 },
                 removeFromListTrigger = {
-                    playerViewModel.removeSongFromQueue(liveSong.id)
+                    playerViewModel.removeSongFromQueue(liveSong.id, selection.queueIndex)
                     onDismissSongInfo()
                 },
                 isContainedInCard = isContainedInCard
@@ -395,8 +399,8 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     currentQueueSourceName: String,
     infrequentPlayerState: StablePlayerState,
     playerViewModel: PlayerViewModel,
-    selectedSongForInfo: Song?,
-    onSelectedSongForInfoChange: (Song?) -> Unit,
+    selectedSongForInfo: QueueSongSelection?,
+    onSelectedSongForInfoChange: (QueueSongSelection?) -> Unit,
     onAnimateQueueSheet: (Boolean) -> Unit,
     onBeginQueueDrag: () -> Unit,
     onDragQueueBy: (Float) -> Unit,
@@ -470,7 +474,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
         Box(modifier = Modifier.fillMaxSize()) {
             val onDismissQueueRequest = remember(onAnimateQueueSheet) { { onAnimateQueueSheet(false) } }
             val onQueueSongInfoClick = remember(onSelectedSongForInfoChange) {
-                { song: Song -> onSelectedSongForInfoChange(song) }
+                { song: Song, index: Int -> onSelectedSongForInfoChange(QueueSongSelection(song, index)) }
             }
             val onPlayQueueSong = remember(playerViewModel) {
                 { song: Song, index: Int ->

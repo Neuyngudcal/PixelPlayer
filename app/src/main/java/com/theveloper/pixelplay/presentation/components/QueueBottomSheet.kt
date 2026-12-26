@@ -214,7 +214,7 @@ fun QueueBottomSheet(
     showQueueHistory: Boolean,
     queueUndoBarState: QueueUndoBarState,
     onDismiss: () -> Unit,
-    onSongInfoClick: (Song) -> Unit,
+    onSongInfoClick: (Song, Int) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
     onRemoveSong: (String, Int) -> Unit,
     onReorder: (from: Int, to: Int) -> Unit,
@@ -815,7 +815,7 @@ fun QueueBottomSheet(
                                         swipeStateIdentity = itemStableKey,
                                         onDismissSong = { onRemoveSong(song.id, queueIndex) },
                                         isFromPlaylist = true,
-                                        onMoreOptionsClick = { onSongInfoClick(song) },
+                                        onMoreOptionsClick = { onSongInfoClick(song, queueIndex) },
                                         flatElevation = true,
                                         dragHandle = {
                                             IconButton(

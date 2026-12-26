@@ -12,6 +12,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** The queue song whose info sheet is open. The same song can be queued twice, so it keeps its position. */
+internal data class QueueSongSelection(val song: Song, val queueIndex: Int) {
+    /** The position to play in [queue], or null when the queue changed and it now holds another song. */
+    fun indexIn(queue: List<Song>): Int? = queueIndex.takeIf { queue.getOrNull(it)?.id == song.id }
+}
+
 /**
  * Owns transient overlay state that is coupled to the sheet scene:
  * - save queue modal
@@ -26,11 +32,11 @@ internal class SheetModalOverlayController(
     var pendingSaveQueueOverlay: SaveQueueOverlayData? by mutableStateOf(null)
         private set
 
-    var selectedSongForInfo: Song? by mutableStateOf(null)
+    var selectedSongForInfo: QueueSongSelection? by mutableStateOf(null)
         private set
 
-    fun updateSelectedSongForInfo(song: Song?) {
-        selectedSongForInfo = song
+    fun updateSelectedSongForInfo(selection: QueueSongSelection?) {
+        selectedSongForInfo = selection
     }
 
     fun dismissSaveQueueOverlay() {
