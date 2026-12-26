@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Настройка скругления</string>
     <string name="navbar_adjust_subtitle">Подберите радиус скругления панели навигации под физические углы устройства для более цельного внешнего вида.</string>
     <string name="navbar_corner_radius_label">Радиус скругления</string>
+    <string name="navbar_corner_pick_label">Скруглённые углы</string>
+    <string name="navbar_corner_top_left">Слева вверху</string>
+    <string name="navbar_corner_top_right">Справа вверху</string>
+    <string name="navbar_corner_bottom_left">Слева внизу</string>
+    <string name="navbar_corner_bottom_right">Справа внизу</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

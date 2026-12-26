@@ -4,6 +4,7 @@ import DelimiterConfigScreen
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,11 +22,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +56,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.MutableThreePaneScaffoldState
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -64,11 +66,16 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.focusProperties
@@ -78,11 +85,17 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -90,14 +103,20 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
+import com.theveloper.pixelplay.presentation.components.LocalPaneSheetAnchor
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
+import com.theveloper.pixelplay.presentation.components.PaneSheetAnchor
 import com.theveloper.pixelplay.presentation.components.TabletPaneTokens
 import com.theveloper.pixelplay.presentation.components.resolveTabletPaneBottomMargin
 import com.theveloper.pixelplay.presentation.components.resolveTabletPaneTopMargin
@@ -116,11 +135,15 @@ import com.theveloper.pixelplay.presentation.screens.OpenSourceLicensesScreen
 import com.theveloper.pixelplay.presentation.screens.PaletteStyleSettingsScreen
 import com.theveloper.pixelplay.presentation.screens.SettingsCategoryScreen
 import com.theveloper.pixelplay.presentation.screens.WordDelimiterConfigScreen
+import com.theveloper.pixelplay.presentation.viewmodel.PlayerSheetState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.SettingsViewModel
+import com.theveloper.pixelplay.ui.theme.LocalMiniPlayerSideMargin
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
+import com.theveloper.pixelplay.ui.theme.miniPlayerOverlapsListPane
+import com.theveloper.pixelplay.ui.theme.resolveFloatingBarBottomOffset
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -168,6 +191,9 @@ private val SamsungGroupedSettingsMenu = listOf(
     )
 )
 
+private fun listWidthAnchor(width: Dp, isRtl: Boolean): PaneExpansionAnchor =
+    if (isRtl) PaneExpansionAnchor.Offset.fromEnd(width) else PaneExpansionAnchor.Offset.fromStart(width)
+
 /**
  * Samsung Settings grouped 2-pane structure combined with Google Play Store's Material 3 Adaptive
  * design language (`NavigableListDetailPaneScaffold` + `VerticalDragHandle` + rounded detail pane
@@ -184,6 +210,7 @@ fun SettingsAdaptiveScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     onNavigationIconClick: () -> Unit,
+    onMiniPlayerHiddenChange: (Boolean) -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val windowInfo = LocalPixelPlayWindowInfo.current
@@ -192,11 +219,12 @@ fun SettingsAdaptiveScreen(
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
 
-    val isMiniPlayerVisible by remember(playerViewModel) {
+    val hasCurrentSong by remember(playerViewModel) {
         playerViewModel.stablePlayerState
             .map { it.currentSong != null }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = false)
+    val playerSheetState by playerViewModel.sheetState.collectAsStateWithLifecycle()
 
     val adaptiveInfo = currentWindowAdaptiveInfo(supportLargeAndXLargeWidth = true)
     val baseDirective = remember(adaptiveInfo) {
@@ -216,22 +244,20 @@ fun SettingsAdaptiveScreen(
     val isTwoPane = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded &&
         navigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
 
-    // Ensure the detail pane always displays a sensible default category when entering 2-pane tablet mode.
-    LaunchedEffect(isTwoPane) {
-        if (isTwoPane && navigator.currentDestination?.contentKey == null) {
-            navigator.navigateTo(
-                pane = ListDetailPaneScaffoldRole.Detail,
-                contentKey = SettingsDetailDestination.Category(SettingsCategory.LIBRARY.id)
-            )
-        }
+    // The activity handles rotation and resizing itself, but the navigator only updates the drawn panes
+    // when it navigates. Sync them here, or the settings keep two panes in a phone-width window.
+    LaunchedEffect(navigator, scaffoldDirective.maxHorizontalPartitions) {
+        (navigator.scaffoldState as? MutableThreePaneScaffoldState)?.snapTo(navigator.scaffoldValue)
     }
 
     val listPreferredWidth = windowInfo.settingsListPanePreferredWidth
-    val defaultAnchor = remember(listPreferredWidth) {
-        PaneExpansionAnchor.Offset.fromStart(listPreferredWidth)
+    // The scaffold measures anchors from the left edge even in right-to-left layouts.
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val defaultAnchor = remember(listPreferredWidth, isRtl) {
+        listWidthAnchor(listPreferredWidth, isRtl)
     }
-    val balancedAnchor = remember { PaneExpansionAnchor.Proportion(0.45f) }
-    val fullscreenDetailAnchor = remember { PaneExpansionAnchor.Offset.fromStart(0.dp) }
+    val balancedAnchor = remember(isRtl) { PaneExpansionAnchor.Proportion(if (isRtl) 0.55f else 0.45f) }
+    val fullscreenDetailAnchor = remember(isRtl) { listWidthAnchor(0.dp, isRtl) }
     val paneAnchors = remember(defaultAnchor, balancedAnchor, fullscreenDetailAnchor) {
         listOf(defaultAnchor, balancedAnchor, fullscreenDetailAnchor)
     }
@@ -251,9 +277,21 @@ fun SettingsAdaptiveScreen(
         )
     }
 
+    // Two panes always show a detail, so fall back to a sensible category until the user picks one.
     val currentDestination: SettingsDetailDestination =
         navigator.currentDestination?.contentKey
             ?: SettingsDetailDestination.Category(SettingsCategory.LIBRARY.id)
+
+    // The corner radius screen previews the navigation bar where the mini player floats.
+    val hidesMiniPlayer = currentDestination == SettingsDetailDestination.NavBarCornerRadius
+    val latestOnMiniPlayerHiddenChange by rememberUpdatedState(onMiniPlayerHiddenChange)
+    DisposableEffect(hidesMiniPlayer) {
+        latestOnMiniPlayerHiddenChange(hidesMiniPlayer)
+        onDispose { latestOnMiniPlayerHiddenChange(false) }
+    }
+    // On tablets the open player sits beside the settings, so no mini player is left to make room for.
+    val isMiniPlayerVisible = hasCurrentSong && !hidesMiniPlayer &&
+        (!windowInfo.useNavigationRail || playerSheetState == PlayerSheetState.COLLAPSED)
 
     fun openDestination(destination: SettingsDetailDestination) {
         focusManager.clearFocus()
@@ -299,6 +337,7 @@ fun SettingsAdaptiveScreen(
                 val listContent: @Composable () -> Unit = {
                     SettingsListPane(
                         isTwoPane = isTwoPane,
+                        preferredWidth = listPreferredWidth,
                         showBackButton = !windowInfo.useNavigationRail,
                         activeCategory = if (isTwoPane) currentDestination.parentCategory else null,
                         searchQuery = searchQuery,
@@ -390,6 +429,7 @@ fun SettingsAdaptiveScreen(
 @Composable
 private fun SettingsListPane(
     isTwoPane: Boolean,
+    preferredWidth: Dp,
     showBackButton: Boolean,
     activeCategory: SettingsCategory?,
     searchQuery: String,
@@ -402,14 +442,40 @@ private fun SettingsListPane(
     onSearchResultClick: (SettingsSearchEntry) -> Unit
 ) {
     val spacing = LocalSpacing.current
-    val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
-    val miniPlayerClearance = if (isMiniPlayerVisible) MiniPlayerHeight + spacing.md else 0.dp
-    val floatingSearchBottomOffset = bottomInsets + miniPlayerClearance + spacing.md
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The mini player is centered in the content area. Beside a narrow list pane it leaves the
+    // search bar alone, so only make room for it when the two really overlap.
+    val miniPlayerSideMargin = LocalMiniPlayerSideMargin.current
+    var paneWidthPx by remember { mutableIntStateOf(with(density) { preferredWidth.roundToPx() }) }
+    val isOverlappedByMiniPlayer by remember(density, miniPlayerSideMargin) {
+        derivedStateOf {
+            miniPlayerOverlapsListPane(with(density) { paneWidthPx.toDp() }, miniPlayerSideMargin)
+        }
+    }
+    val miniPlayerClearance = if (isMiniPlayerVisible && isOverlappedByMiniPlayer) {
+        MiniPlayerHeight + spacing.md
+    } else {
+        0.dp
+    }
+    val animatedMiniPlayerClearance = animateDpAsState(
+        targetValue = miniPlayerClearance,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "SettingsSearchMiniPlayerClearance"
+    )
+    val floatingSearchBottomOffset = resolveFloatingBarBottomOffset(
+        imeBottom = imeBottom,
+        navigationBarBottom = navigationBarBottom,
+        miniPlayerClearance = miniPlayerClearance,
+        gap = spacing.md
+    )
     val searchBarHeight = 52.dp
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { paneWidthPx = it.width }
             .statusBarsPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -577,7 +643,7 @@ private fun SettingsListPane(
                 .background(brush = bottomFadeBrush)
         )
 
-        // Samsung-style Floating Search Pill pinned cleanly above system insets & MiniPlayer
+        // Samsung-style Floating Search Pill, raised above the mini player only where they overlap
         FloatingSettingsSearchBar(
             query = searchQuery,
             onQueryChange = onSearchQueryChange,
@@ -585,7 +651,15 @@ private fun SettingsListPane(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = spacing.lg)
-                .padding(bottom = floatingSearchBottomOffset)
+                .offset {
+                    val bottomOffset = resolveFloatingBarBottomOffset(
+                        imeBottom = imeBottom,
+                        navigationBarBottom = navigationBarBottom,
+                        miniPlayerClearance = animatedMiniPlayerClearance.value,
+                        gap = spacing.md
+                    )
+                    IntOffset(x = 0, y = -bottomOffset.roundToPx())
+                }
                 .height(searchBarHeight)
         )
     }
@@ -945,12 +1019,21 @@ private fun SettingsDetailPane(
         MaterialTheme.colorScheme.background
     }
 
+    val sheetAnchor = remember { PaneSheetAnchor() }
+    // Without a list beside it the pane fills the content area, as an expanded one does.
+    SideEffect { sheetAnchor.isPaneExpanded = isDetailExpanded || !isTwoPane }
+
     Surface(
-        modifier = containerModifier,
+        modifier = containerModifier.onGloballyPositioned { coordinates ->
+            sheetAnchor.boundsInWindow = Rect(coordinates.positionInWindow(), coordinates.size.toSize())
+        },
         shape = containerShape,
         color = containerColor
     ) {
-        CompositionLocalProvider(LocalInsideFloatingPane provides isTwoPane) {
+        CompositionLocalProvider(
+            LocalInsideFloatingPane provides isTwoPane,
+            LocalPaneSheetAnchor provides sheetAnchor
+        ) {
             Column(modifier = Modifier.fillMaxSize()) {
             // Unified Google Play-inspired Detail Pane Header
             Row(

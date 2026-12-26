@@ -31,6 +31,7 @@ Mỗi file test suite sử dụng một tiền tố `TC-ID` độc lập và ph�
 > **Kiểm tra chéo số liệu:**
 > - Theo Loại: `113 FUNC + 51 PERF + 65 UX-EDGE = 229` (100% khớp).
 > - Theo Độ ưu tiên: `100 P0 + 112 P1 + 17 P2 = 229` (100% khớp).
+> - Test case của các bản sửa mới (đã chạy 26/12/2026, không tính vào 229 case): [`07-pending-fixes.md`](./07-pending-fixes.md).
 
 ---
 

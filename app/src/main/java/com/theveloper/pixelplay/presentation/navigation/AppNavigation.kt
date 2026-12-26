@@ -75,6 +75,7 @@ fun AppNavigation(
     paddingValues: PaddingValues,
     userPreferencesRepository: UserPreferencesRepository,
     onSearchBarActiveChange: (Boolean) -> Unit,
+    onMiniPlayerHiddenChange: (Boolean) -> Unit,
     onOpenSidebar: () -> Unit,
     initialLaunchTab: String? = null
 ) {
@@ -219,6 +220,7 @@ fun AppNavigation(
                     SettingsScreen(
                         navController = navController,
                         playerViewModel = playerViewModel,
+                        onMiniPlayerHiddenChange = onMiniPlayerHiddenChange,
                         onNavigationIconClick = dropUnlessResumed { navController.popBackStackSafely() }
                     )
                 }

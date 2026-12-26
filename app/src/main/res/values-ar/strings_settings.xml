@@ -110,6 +110,11 @@
     <string name="setcat_compact_mode_subtitle">إظهار الأيقونات فقط وتقليل ارتفاع شريط التنقل.</string>
     <string name="setcat_navbar_corner_title">نصف قطر زوايا شريط التنقل</string>
     <string name="setcat_navbar_corner_subtitle">ضبط درجة تدوير زوايا شريط التنقل.</string>
+    <string name="navbar_corner_pick_label">الزوايا المستديرة</string>
+    <string name="navbar_corner_top_left">أعلى اليسار</string>
+    <string name="navbar_corner_top_right">أعلى اليمين</string>
+    <string name="navbar_corner_bottom_left">أسفل اليسار</string>
+    <string name="navbar_corner_bottom_right">أسفل اليمين</string>
     <string name="setcat_lyrics_screen">شاشة كلمات الأغاني</string>
     <string name="setcat_immersive_lyrics_title">كلمات غامرة وملء الشاشة</string>
     <string name="setcat_immersive_lyrics_subtitle">إخفاء عناصر التحكم تلقائياً وتكبير حجم الخط.</string>

@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Ajustar radio de esquinas</string>
     <string name="navbar_adjust_subtitle">Haz coincidir las esquinas de la barra de navegación con las esquinas físicas de tu dispositivo para un aspecto impecable.</string>
     <string name="navbar_corner_radius_label">Radio de esquina</string>
+    <string name="navbar_corner_pick_label">Esquinas redondeadas</string>
+    <string name="navbar_corner_top_left">Superior izquierda</string>
+    <string name="navbar_corner_top_right">Superior derecha</string>
+    <string name="navbar_corner_bottom_left">Inferior izquierda</string>
+    <string name="navbar_corner_bottom_right">Inferior derecha</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

@@ -655,6 +655,7 @@ internal fun UnifiedPlayerCastLayer(
     val isRemotePlaybackActive by playerViewModel.isRemotePlaybackActive.collectAsStateWithLifecycle()
     val isCastConnecting by playerViewModel.isCastConnecting.collectAsStateWithLifecycle()
     val localDeviceVolume by playerViewModel.localDeviceVolume.collectAsStateWithLifecycle()
+    val localDeviceVolumeLevels = remember(playerViewModel) { playerViewModel.localDeviceVolumeLevels }
     val initialIsPlaying = remember(playerViewModel) {
         playerViewModel.stablePlayerState.value.isPlaying
     }
@@ -690,6 +691,7 @@ internal fun UnifiedPlayerCastLayer(
         isRemotePlaybackActive = isRemotePlaybackActive,
         isCastConnecting = isCastConnecting,
         localDeviceVolume = localDeviceVolume,
+        localDeviceVolumeLevels = localDeviceVolumeLevels,
         isPlaying = isPlaying
     )
     val actions = remember(playerViewModel) {

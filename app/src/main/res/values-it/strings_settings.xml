@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Regola raggio angoli</string>
     <string name="navbar_adjust_subtitle">Abbina gli angoli della barra di navigazione con quelli del tuo dispositivo per un aspetto senza soluzione di continuità.</string>
     <string name="navbar_corner_radius_label">Raggio angoli</string>
+    <string name="navbar_corner_pick_label">Angoli arrotondati</string>
+    <string name="navbar_corner_top_left">In alto a sinistra</string>
+    <string name="navbar_corner_top_right">In alto a destra</string>
+    <string name="navbar_corner_bottom_left">In basso a sinistra</string>
+    <string name="navbar_corner_bottom_right">In basso a destra</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

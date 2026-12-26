@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">调整圆角半径</string>
     <string name="navbar_adjust_subtitle">使导航栏形状的圆角与设备的物理圆角相匹配，以获得无缝的外观。</string>
     <string name="navbar_corner_radius_label">圆角半径</string>
+    <string name="navbar_corner_pick_label">圆角位置</string>
+    <string name="navbar_corner_top_left">左上</string>
+    <string name="navbar_corner_top_right">右上</string>
+    <string name="navbar_corner_bottom_left">左下</string>
+    <string name="navbar_corner_bottom_right">右下</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

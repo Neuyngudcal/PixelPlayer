@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Köşe Yarıçapını Ayarla</string>
     <string name="navbar_adjust_subtitle">Kusursuz bir görünüm için gezinme çubuğunun köşelerini cihazınızın fiziksel köşeleriyle eşleştirin.</string>
     <string name="navbar_corner_radius_label">Köşe Yarıçapı</string>
+    <string name="navbar_corner_pick_label">Yuvarlatılacak köşeler</string>
+    <string name="navbar_corner_top_left">Sol üst</string>
+    <string name="navbar_corner_top_right">Sağ üst</string>
+    <string name="navbar_corner_bottom_left">Sol alt</string>
+    <string name="navbar_corner_bottom_right">Sağ alt</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

@@ -91,6 +91,12 @@ class EqualizerViewModel @Inject constructor(
     private val _systemVolume = MutableStateFlow(0f)
     val systemVolume: StateFlow<Float> = _systemVolume.asStateFlow()
 
+    /** Number of media volume levels above silence, or 0 when unknown. */
+    val systemVolumeLevels: Int
+        get() = runCatching {
+            audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+        }.getOrDefault(0)
+
     private var persistBandLevelsJob: Job? = null
     private var selectPresetJob: Job? = null
     private var persistBassBoostJob: Job? = null
@@ -119,7 +125,8 @@ class EqualizerViewModel @Inject constructor(
                 val max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
                 val target = (percent * max).roundToInt().coerceIn(0, max)
                 audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, target, 0) // flag 0 to not show system UI
-                _systemVolume.value = percent
+                // Show the level that was really set, not the value between two levels.
+                _systemVolume.value = if (max > 0) target.toFloat() / max else percent
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Failed to set system volume")
             }

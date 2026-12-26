@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">모서리 반경 조정</string>
     <string name="navbar_adjust_subtitle">자연스러운 디자인을 위해 기기의 실제 모서리에 맞게 내비게이션 바 모서리 반경을 조정하세요.</string>
     <string name="navbar_corner_radius_label">모서리 반경</string>
+    <string name="navbar_corner_pick_label">둥글게 할 모서리</string>
+    <string name="navbar_corner_top_left">왼쪽 위</string>
+    <string name="navbar_corner_top_right">오른쪽 위</string>
+    <string name="navbar_corner_bottom_left">왼쪽 아래</string>
+    <string name="navbar_corner_bottom_right">오른쪽 아래</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

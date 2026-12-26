@@ -105,7 +105,7 @@
   3. Xoay thiết bị từ Portrait sang Landscape (hoặc gập/mở Foldable) khi bàn phím đang mở và `searchQuery` khác rỗng.
   4. Ẩn bàn phím và kiểm tra khoảng cách giữa thanh tìm kiếm nổi với `MiniPlayer` và `navigationBars`.
 - **Kết quả kỳ vọng:**
-  - `floatingSearchBottomOffset = bottomInsets + miniPlayerClearance + spacing.md` đẩy thanh tìm kiếm nổi nằm hoàn toàn phía trên IME khi mở phím và phía trên `MiniPlayer` khi đóng phím, không bị đè hoặc cắt góc.
+  - `resolveFloatingBarBottomOffset` đặt thanh tìm kiếm nổi ngay trên IME khi mở phím. Khi đóng phím, thanh chỉ nhích lên trên `MiniPlayer` nếu hai thanh thật sự chồng nhau (`miniPlayerOverlapsListPane`), không bị đè hoặc cắt góc.
   - Danh sách `LazyColumn` có `bottom` padding đủ lớn (`floatingSearchBottomOffset + searchBarHeight + spacing.lg`) nên item cuối vẫn đọc/chạm được, không bị `bottomFadeBrush` che khuất thao tác.
   - Sau khi xoay màn hình / thay đổi cấu hình, `searchQuery` (`rememberSaveable`) được giữ nguyên, không văng về danh sách trống hay mất kết quả.
 - **Gợi ý quay video & đo hiệu năng (R2):**

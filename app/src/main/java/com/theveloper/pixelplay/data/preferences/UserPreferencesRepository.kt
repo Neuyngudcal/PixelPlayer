@@ -153,6 +153,8 @@ class UserPreferencesRepository @Inject constructor(
         val DAILY_MIX_SONG_IDS = stringPreferencesKey("daily_mix_song_ids")
         val YOUR_MIX_SONG_IDS = stringPreferencesKey("your_mix_song_ids")
         val NAV_BAR_CORNER_RADIUS = intPreferencesKey("nav_bar_corner_radius")
+        val NAV_BAR_ROUNDED_CORNERS_FLOATING = stringSetPreferencesKey("nav_bar_rounded_corners_floating")
+        val NAV_BAR_ROUNDED_CORNERS_FULL_WIDTH = stringSetPreferencesKey("nav_bar_rounded_corners_full_width")
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
         val NAV_BAR_COMPACT_MODE = booleanPreferencesKey("nav_bar_compact_mode")
         val CAROUSEL_STYLE = stringPreferencesKey("carousel_style")
@@ -1018,6 +1020,35 @@ suspend fun markDirectoryRulesVersionApplied(version: Int) {
 
     suspend fun setNavBarCornerRadius(radius: Int) {
         dataStore.edit { it[PreferencesKeys.NAV_BAR_CORNER_RADIUS] = sanitizeNavBarCornerRadius(radius) }
+    }
+
+    private fun navBarRoundedCornersKey(navBarStyle: String): Preferences.Key<Set<String>> =
+        if (navBarStyle == NavBarStyle.FULL_WIDTH) {
+            PreferencesKeys.NAV_BAR_ROUNDED_CORNERS_FULL_WIDTH
+        } else {
+            PreferencesKeys.NAV_BAR_ROUNDED_CORNERS_FLOATING
+        }
+
+    /** Corners rounded for the current nav bar style. Each style keeps its own choice. */
+    val navBarRoundedCornersFlow: Flow<Set<NavBarCorner>> =
+        pref { preferences ->
+            val style = preferences[PreferencesKeys.NAV_BAR_STYLE] ?: NavBarStyle.DEFAULT
+            preferences[navBarRoundedCornersKey(style)]?.let(NavBarCorner::fromStorageKeys)
+                ?: defaultNavBarCorners(style)
+        }
+
+    /** Saves the radius and the rounded corners of the current nav bar style together. */
+    suspend fun setNavBarCorners(radius: Int, roundedCorners: Set<NavBarCorner>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NAV_BAR_CORNER_RADIUS] = sanitizeNavBarCornerRadius(radius)
+            val style = preferences[PreferencesKeys.NAV_BAR_STYLE] ?: NavBarStyle.DEFAULT
+            val key = navBarRoundedCornersKey(style)
+            if (roundedCorners == defaultNavBarCorners(style)) {
+                preferences.remove(key)
+            } else {
+                preferences[key] = roundedCorners.mapTo(mutableSetOf()) { it.storageKey }
+            }
+        }
     }
 
     val navBarStyleFlow: Flow<String> =

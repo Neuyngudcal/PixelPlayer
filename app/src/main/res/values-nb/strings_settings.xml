@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Juster hjørneradius</string>
     <string name="navbar_adjust_subtitle">Match NavBar-hjørnene med enhetens fysiske hjørner for et sømløst utseende.</string>
     <string name="navbar_corner_radius_label">Hjørneradius</string>
+    <string name="navbar_corner_pick_label">Avrundede hjørner</string>
+    <string name="navbar_corner_top_left">Øverst til venstre</string>
+    <string name="navbar_corner_top_right">Øverst til høyre</string>
+    <string name="navbar_corner_bottom_left">Nederst til venstre</string>
+    <string name="navbar_corner_bottom_right">Nederst til høyre</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

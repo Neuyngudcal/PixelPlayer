@@ -253,6 +253,11 @@
     <string name="navbar_adjust_title">Sesuaikan Radius Sudut</string>
     <string name="navbar_adjust_subtitle">Cocokkan sudut bentuk navbar dengan sudut fisik perangkat Anda untuk tampilan yang mulus.</string>
     <string name="navbar_corner_radius_label">Radius Sudut</string>
+    <string name="navbar_corner_pick_label">Sudut membulat</string>
+    <string name="navbar_corner_top_left">Kiri atas</string>
+    <string name="navbar_corner_top_right">Kanan atas</string>
+    <string name="navbar_corner_bottom_left">Kiri bawah</string>
+    <string name="navbar_corner_bottom_right">Kanan bawah</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

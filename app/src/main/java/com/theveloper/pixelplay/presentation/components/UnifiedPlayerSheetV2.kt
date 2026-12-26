@@ -963,6 +963,7 @@ fun UnifiedPlayerSheetV2(
                                 playerContentExpansionFraction = playerContentExpansionFraction,
                                 albumColorScheme = albumColorScheme,
                                 bottomSheetOpenFractionProvider = bottomSheetOpenFractionProvider,
+                                queueOpenFractionProvider = sheetOverlayState.queueVisualOpenFractionProvider,
                                 fullPlayerVisualState = fullPlayerVisualState,
                                 containerHeight = containerHeight,
                                 currentQueueSourceName = currentQueueSourceName,

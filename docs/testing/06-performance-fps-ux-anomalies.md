@@ -557,6 +557,7 @@
 ---
 
 ### TC-PRF-025: `SettingsAdaptiveScreen` Resize Two-Pane (`VerticalDragHandle` & `onToggleExpand`) đồng thời với `SIDE_DOCKED` & `PixelPlayNavigationRail`
+> **Đã đổi (đã thử ở `TC-NEW-014`):** thanh bên trái không còn nút kéo ra, luôn rộng `80.dp`. Bỏ qua bước 2 (phần mở rộng thanh) và bước 5 (phần thu/mở thanh).
 - **Màn hình / Tính năng:** Bố cục thích ứng 2 cột trên Tablet (`NavigableListDetailPaneScaffold` + `VerticalDragHandle` + `SIDE_DOCKED` Player + `PixelPlayNavigationRail`) — `SettingsAdaptiveScreen.kt`, `MainActivity.kt`, `PixelPlayNavigationRail.kt` (Route: `Screen.Settings`)
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`

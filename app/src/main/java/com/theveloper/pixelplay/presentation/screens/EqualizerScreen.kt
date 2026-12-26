@@ -149,6 +149,7 @@ import com.theveloper.pixelplay.presentation.components.CustomPresetsSheet
 import com.theveloper.pixelplay.presentation.components.ReorderPresetsSheet
 import com.theveloper.pixelplay.presentation.components.SavePresetDialog
 import com.theveloper.pixelplay.presentation.components.RenamePresetDialog
+import com.theveloper.pixelplay.presentation.components.volumeSliderSteps
 import com.theveloper.pixelplay.data.preferences.EqualizerViewMode
 import androidx.compose.material.icons.rounded.ViewQuilt
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -435,8 +436,10 @@ fun EqualizerScreen(
             // Volume Control
             item(key = "volume_control") {
                 val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
+                val volumeLevels = remember(equalizerViewModel) { equalizerViewModel.systemVolumeLevels }
                 VolumeControlCard(
                     volume = volume,
+                    volumeLevels = volumeLevels,
                     onVolumeChange = { equalizerViewModel.setSystemVolume(it) }
                 )
             }
@@ -1591,7 +1594,8 @@ private fun IndividualEffectRow(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun VolumeControlCard(
-    volume: Float, 
+    volume: Float,
+    volumeLevels: Int,
     onVolumeChange: (Float) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
@@ -1640,11 +1644,13 @@ private fun VolumeControlCard(
                             }
                             onVolumeChange(newValue)
                         },
+                        steps = volumeSliderSteps(volumeLevels),
                         modifier = Modifier.fillMaxWidth(),
                         track = { sliderState ->
                             SliderDefaults.Track(
                                 sliderState = sliderState,
-                                modifier = Modifier.height(36.dp)
+                                modifier = Modifier.height(36.dp),
+                                drawTick = { _, _ -> }
                             )
                         }
                     )

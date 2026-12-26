@@ -53,14 +53,6 @@ data class PixelPlayWindowInfo(
     val useNavigationRail: Boolean
         get() = hasNavigationRailOverride ?: (widthTier.ordinal >= WindowWidthTier.MEDIUM.ordinal)
 
-    /** Allow expanding the Navigation Rail into a Wide Navigation Rail (220dp) on Large+ screens. */
-    val supportsExpandableWideRail: Boolean
-        get() = hostWidthTier.ordinal >= WindowWidthTier.LARGE.ordinal
-
-    /** Default to expanded Wide Navigation Rail on ExtraLarge (e.g. Samsung DeX external displays). */
-    val startWithExpandedWideRail: Boolean
-        get() = hostWidthTier == WindowWidthTier.EXTRA_LARGE
-
     /** Show 2-pane Samsung x Google Play Settings List-Detail layout. */
     val useTwoPaneSettings: Boolean
         get() = if (useNavigationRail) widthDp >= 580 else widthDp >= 720
@@ -221,3 +213,21 @@ fun rememberPixelPlayWindowInfo(): PixelPlayWindowInfo {
 }
 
 val LocalPixelPlayWindowInfo = compositionLocalOf { PixelPlayWindowInfo() }
+
+/** Gap between each side of the main content area and the collapsed mini player centered in it. */
+val LocalMiniPlayerSideMargin = compositionLocalOf { 0.dp }
+
+/** Whether the collapsed mini player covers part of a start-edge list pane of [listPaneWidth]. */
+internal fun miniPlayerOverlapsListPane(listPaneWidth: Dp, miniPlayerSideMargin: Dp): Boolean =
+    listPaneWidth > miniPlayerSideMargin
+
+/**
+ * Bottom offset of a bar that floats above the system bars, the mini player and the keyboard. The
+ * keyboard covers the mini player, so only the taller of the two counts.
+ */
+internal fun resolveFloatingBarBottomOffset(
+    imeBottom: Dp,
+    navigationBarBottom: Dp,
+    miniPlayerClearance: Dp,
+    gap: Dp
+): Dp = maxOf(imeBottom, navigationBarBottom + miniPlayerClearance.coerceAtLeast(0.dp)) + gap

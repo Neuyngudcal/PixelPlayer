@@ -53,7 +53,9 @@ import com.theveloper.pixelplay.data.preferences.CarouselStyle
 import com.theveloper.pixelplay.data.preferences.CollagePattern
 import com.theveloper.pixelplay.data.preferences.LibraryNavigationMode
 import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
+import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.data.preferences.FullPlayerLoadingTweaks
 import com.theveloper.pixelplay.data.preferences.AiPreferencesRepository
 import com.theveloper.pixelplay.data.preferences.AlbumArtPaletteStyle
@@ -86,6 +88,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -112,6 +115,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -482,6 +486,13 @@ class PlayerViewModel @Inject constructor(
 
     val navBarCornerRadius: StateFlow<Int> = userPreferencesRepository.navBarCornerRadiusFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 32)
 
+    val navBarRoundedCorners: StateFlow<Set<NavBarCorner>> = userPreferencesRepository.navBarRoundedCornersFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = defaultNavBarCorners(NavBarStyle.DEFAULT)
+        )
+
     val navBarStyle: StateFlow<String> = userPreferencesRepository.navBarStyleFlow
         .stateIn(
             scope = viewModelScope,
@@ -648,8 +659,10 @@ class PlayerViewModel @Inject constructor(
     val albumNavigationRequests = _albumNavigationRequests.asSharedFlow()
     private val _artistNavigationRequests = MutableSharedFlow<Long>(extraBufferCapacity = 1)
     val artistNavigationRequests = _artistNavigationRequests.asSharedFlow()
-    private val _searchNavDoubleTapEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val searchNavDoubleTapEvents = _searchNavDoubleTapEvents.asSharedFlow()
+    // A channel keeps the tap until the search screen is there to take it: on its first visit the
+    // screen starts collecting after the double tap was reported.
+    private val _searchNavDoubleTapEvents = Channel<Unit>(Channel.CONFLATED)
+    val searchNavDoubleTapEvents = _searchNavDoubleTapEvents.receiveAsFlow()
     
     // New event for scrolling to a specific index in the songs list
     private val _scrollToIndexEvent = MutableSharedFlow<Int>(extraBufferCapacity = 1)
@@ -733,6 +746,7 @@ class PlayerViewModel @Inject constructor(
     val bluetoothAudioDevices: StateFlow<List<String>> = connectivityStateHolder.bluetoothAudioDevices
     val connectingBluetoothAddress: StateFlow<String?> = connectivityStateHolder.connectingBluetoothAddress
     val localDeviceVolume: StateFlow<Float> = connectivityStateHolder.localDeviceVolume
+    val localDeviceVolumeLevels: Int get() = connectivityStateHolder.localDeviceVolumeLevels
 
 
 
@@ -1070,7 +1084,7 @@ class PlayerViewModel @Inject constructor(
     )
 
     fun onSearchNavIconDoubleTapped() {
-        _searchNavDoubleTapEvents.tryEmit(Unit)
+        _searchNavDoubleTapEvents.trySend(Unit)
     }
 
 

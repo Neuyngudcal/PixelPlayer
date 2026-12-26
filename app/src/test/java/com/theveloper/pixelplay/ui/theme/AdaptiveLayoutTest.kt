@@ -17,7 +17,6 @@ class AdaptiveLayoutTest {
         assertThat(info.isCompactWidth).isTrue()
         assertThat(info.isTabletLayout).isFalse()
         assertThat(info.useNavigationRail).isFalse()
-        assertThat(info.supportsExpandableWideRail).isFalse()
         assertThat(info.useTwoPaneSettings).isFalse()
         assertThat(info.useTwoPaneDetail).isFalse()
         assertThat(info.useTwoColumnPlayer).isFalse()
@@ -33,7 +32,6 @@ class AdaptiveLayoutTest {
 
         assertThat(info.widthTier).isEqualTo(WindowWidthTier.MEDIUM)
         assertThat(info.useNavigationRail).isTrue()
-        assertThat(info.supportsExpandableWideRail).isFalse()
         assertThat(info.useTwoPaneSettings).isTrue()
         assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnPlayer).isFalse()
@@ -48,7 +46,6 @@ class AdaptiveLayoutTest {
 
         assertThat(info.widthTier).isEqualTo(WindowWidthTier.EXPANDED)
         assertThat(info.useNavigationRail).isTrue()
-        assertThat(info.supportsExpandableWideRail).isFalse()
         assertThat(info.useTwoPaneSettings).isTrue()
         assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnHome).isTrue()
@@ -62,14 +59,12 @@ class AdaptiveLayoutTest {
     }
 
     @Test
-    fun `galaxy tab s10 ultra landscape 1480x924 resolves to Large expandable rail and full two-column suite`() {
+    fun `galaxy tab s10 ultra landscape 1480x924 resolves to Large rail and full two-column suite`() {
         val info = computePixelPlayWindowInfo(widthDp = 1480, heightDp = 924)
         val spacing = spacingForWidthTier(info.widthTier)
 
         assertThat(info.widthTier).isEqualTo(WindowWidthTier.LARGE)
         assertThat(info.useNavigationRail).isTrue()
-        assertThat(info.supportsExpandableWideRail).isTrue()
-        assertThat(info.startWithExpandedWideRail).isFalse()
         assertThat(info.useTwoPaneSettings).isTrue()
         assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnPlayer).isTrue()
@@ -84,14 +79,12 @@ class AdaptiveLayoutTest {
     }
 
     @Test
-    fun `samsung dex external monitor 1920x1080 resolves to ExtraLarge with expanded wide rail`() {
+    fun `samsung dex external monitor 1920x1080 resolves to ExtraLarge`() {
         val info = computePixelPlayWindowInfo(widthDp = 1920, heightDp = 1080)
         val spacing = spacingForWidthTier(info.widthTier)
 
         assertThat(info.widthTier).isEqualTo(WindowWidthTier.EXTRA_LARGE)
         assertThat(info.useNavigationRail).isTrue()
-        assertThat(info.supportsExpandableWideRail).isTrue()
-        assertThat(info.startWithExpandedWideRail).isTrue()
         assertThat(info.useTwoPaneSettings).isTrue()
         assertThat(info.useTwoPaneDetail).isTrue()
         assertThat(info.useTwoColumnPlayer).isTrue()
@@ -111,5 +104,33 @@ class AdaptiveLayoutTest {
         assertThat(single.bottomEnd).isEqualTo(last.bottomEnd)
         assertThat(first.bottomStart).isEqualTo(middle.topStart)
         assertThat(last.topEnd).isEqualTo(middle.bottomEnd)
+    }
+
+    @Test
+    fun `centered mini player only covers a list pane that reaches it`() {
+        // Tablet landscape: a 320 dp list ends before a mini player that starts at 420 dp.
+        assertThat(miniPlayerOverlapsListPane(listPaneWidth = 320.dp, miniPlayerSideMargin = 420.dp)).isFalse()
+        // Tablet portrait, or a list pane dragged wider.
+        assertThat(miniPlayerOverlapsListPane(listPaneWidth = 296.dp, miniPlayerSideMargin = 142.dp)).isTrue()
+        // Phone.
+        assertThat(miniPlayerOverlapsListPane(listPaneWidth = 411.dp, miniPlayerSideMargin = 16.dp)).isTrue()
+        // Only touching edges.
+        assertThat(miniPlayerOverlapsListPane(listPaneWidth = 320.dp, miniPlayerSideMargin = 320.dp)).isFalse()
+    }
+
+    @Test
+    fun `floating bar clears the taller of the keyboard and the mini player`() {
+        fun offset(ime: Dp, clearance: Dp) = resolveFloatingBarBottomOffset(
+            imeBottom = ime,
+            navigationBarBottom = 24.dp,
+            miniPlayerClearance = clearance,
+            gap = 12.dp
+        )
+
+        assertThat(offset(ime = 0.dp, clearance = 0.dp)).isEqualTo(36.dp)
+        assertThat(offset(ime = 0.dp, clearance = 76.dp)).isEqualTo(112.dp)
+        assertThat(offset(ime = 300.dp, clearance = 76.dp)).isEqualTo(312.dp)
+        // A spring can overshoot below zero on its way out.
+        assertThat(offset(ime = 0.dp, clearance = (-3).dp)).isEqualTo(36.dp)
     }
 }

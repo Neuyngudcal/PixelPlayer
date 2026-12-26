@@ -46,12 +46,14 @@ fun SettingsScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     onNavigationIconClick: () -> Unit,
+    onMiniPlayerHiddenChange: (Boolean) -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     SettingsAdaptiveScreen(
         navController = navController,
         playerViewModel = playerViewModel,
         onNavigationIconClick = onNavigationIconClick,
+        onMiniPlayerHiddenChange = onMiniPlayerHiddenChange,
         settingsViewModel = settingsViewModel
     )
 }

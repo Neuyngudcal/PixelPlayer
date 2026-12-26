@@ -439,7 +439,8 @@ fun SetupScreen(
         }
         NavBarCornerRadiusContent(
             initialRadius = uiState.navBarCornerRadius.toFloat(),
-            onRadiusChange = { setupViewModel.setNavBarCornerRadius(it) },
+            initialRoundedCorners = uiState.navBarRoundedCorners,
+            onCornersChange = { radius, corners -> setupViewModel.setNavBarCorners(radius, corners) },
             onDone = { showCornerRadiusOverlay = false },
             onBack = { showCornerRadiusOverlay = false },
             isFullWidth = uiState.navBarStyle == "full_width"

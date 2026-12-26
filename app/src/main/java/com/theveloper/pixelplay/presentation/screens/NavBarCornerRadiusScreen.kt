@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,29 +59,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import android.view.HapticFeedbackConstants
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.theveloper.pixelplay.data.preferences.MAX_NAV_BAR_CORNER_RADIUS
 import com.theveloper.pixelplay.data.preferences.MIN_NAV_BAR_CORNER_RADIUS
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
+import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.NavBarDefaultMinBottomPadding
+import com.theveloper.pixelplay.presentation.components.ToggleSegmentButton
+import com.theveloper.pixelplay.presentation.components.navBarCornerShape
 import com.theveloper.pixelplay.presentation.components.resolveNavBarBottomPadding
+import com.theveloper.pixelplay.presentation.components.resolveNavBarCornerRadii
 import com.theveloper.pixelplay.presentation.components.resolveNavBarHorizontalPadding
 import com.theveloper.pixelplay.presentation.components.resolveNavBarSurfaceHeight
 import com.theveloper.pixelplay.presentation.components.sanitizeNavigationBarBottomInset
+import com.theveloper.pixelplay.presentation.utils.LocalAppHapticsConfig
+import com.theveloper.pixelplay.presentation.utils.performAppHapticFeedback
 import com.theveloper.pixelplay.presentation.viewmodel.SettingsViewModel
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -98,7 +114,8 @@ fun NavBarCornerRadiusScreen(
 
     NavBarCornerRadiusContent(
         initialRadius = uiState.navBarCornerRadius.toFloat(),
-        onRadiusChange = { settingsViewModel.setNavBarCornerRadius(it) },
+        initialRoundedCorners = uiState.navBarRoundedCorners,
+        onCornersChange = { radius, corners -> settingsViewModel.setNavBarCorners(radius, corners) },
         onDone = backAction,
         onBack = backAction,
         isFullWidth = isFullWidth,
@@ -112,7 +129,8 @@ fun NavBarCornerRadiusScreen(
 @Composable
 fun NavBarCornerRadiusContent(
     initialRadius: Float,
-    onRadiusChange: (Int) -> Unit,
+    initialRoundedCorners: Set<NavBarCorner>,
+    onCornersChange: (radius: Int, roundedCorners: Set<NavBarCorner>) -> Unit,
     onDone: () -> Unit,
     onBack: () -> Unit,
     isFullWidth: Boolean,
@@ -125,18 +143,22 @@ fun NavBarCornerRadiusContent(
 
     val defaultRadiusFloat = DEFAULT_NAV_BAR_CORNER_RADIUS.toFloat().safeRadius()
     var sliderValue by remember { mutableFloatStateOf(initialRadius.safeRadius()) }
-    var hasBeenAdjusted by remember { mutableStateOf(sliderValue != defaultRadiusFloat) }
+    val previewStyle = if (isFullWidth) NavBarStyle.FULL_WIDTH else NavBarStyle.DEFAULT
+    val defaultCorners = remember(previewStyle) { defaultNavBarCorners(previewStyle) }
+    var roundedCorners by remember { mutableStateOf(initialRoundedCorners) }
+    val hasBeenAdjusted = sliderValue != defaultRadiusFloat || roundedCorners != defaultCorners
 
     val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
+    val hapticsConfig = LocalAppHapticsConfig.current
 
     // Sync if initial value changes externally (though unlikely in this flow, good practice)
     LaunchedEffect(initialRadius) {
         sliderValue = initialRadius.safeRadius()
     }
 
-    // Update hasBeenAdjusted when sliderValue changes relative to default
-    LaunchedEffect(sliderValue) {
-        hasBeenAdjusted = sliderValue != defaultRadiusFloat
+    LaunchedEffect(initialRoundedCorners) {
+        roundedCorners = initialRoundedCorners
     }
 
     val insideFloatingPane = LocalInsideFloatingPane.current
@@ -168,8 +190,9 @@ fun NavBarCornerRadiusContent(
                 actions = {
                     Button(
                         onClick = {
-                            onRadiusChange(
-                                sliderValue.toInt().coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS)
+                            onCornersChange(
+                                sliderValue.toInt().coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS),
+                                roundedCorners
                             )
                             onDone()
                         },
@@ -230,6 +253,16 @@ fun NavBarCornerRadiusContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                if (LocalPixelPlayWindowInfo.current.useNavigationRail) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.settings_navbar_tablet_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
@@ -272,6 +305,7 @@ fun NavBarCornerRadiusContent(
                                         .clip(CircleShape)
                                         .clickable(role = Role.Button) {
                                             sliderValue = defaultRadiusFloat
+                                            roundedCorners = defaultCorners
                                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         },
                                     contentAlignment = Alignment.Center
@@ -299,6 +333,20 @@ fun NavBarCornerRadiusContent(
                             }
                         }
 
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        NavBarCornerPicker(
+                            roundedCorners = roundedCorners,
+                            onToggleCorner = { corner ->
+                                view.performAppHapticFeedback(hapticsConfig, HapticFeedbackConstants.KEYBOARD_TAP)
+                                roundedCorners = if (corner in roundedCorners) {
+                                    roundedCorners - corner
+                                } else {
+                                    roundedCorners + corner
+                                }
+                            }
+                        )
+
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Row(
@@ -315,6 +363,7 @@ fun NavBarCornerRadiusContent(
                             Box(modifier = Modifier.weight(1f)) {
                                 Slider(
                                     value = sliderValue,
+                                    enabled = roundedCorners.isNotEmpty(),
                                     onValueChange = {
                                         if (sliderValue != it) {
                                             if (it.toInt() != sliderValue.toInt()) {
@@ -355,7 +404,6 @@ fun NavBarCornerRadiusContent(
                 }
 
                 // Live Preview matching the real bottom bar geometry, corners, and colors
-                val previewStyle = if (isFullWidth) NavBarStyle.FULL_WIDTH else NavBarStyle.DEFAULT
                 val sanitizedInset = sanitizeNavigationBarBottomInset(paddingValues.calculateBottomPadding())
                 val previewHorizontalPadding = resolveNavBarHorizontalPadding(previewStyle, sanitizedInset)
                 val previewBottomPadding = if (useTransparentContainer) {
@@ -370,28 +418,16 @@ fun NavBarCornerRadiusContent(
                     compactMode = isCompactMode
                 )
                 val previewCornerInt = sliderValue.roundToInt()
-                val previewTopCorner = if (isFullWidth) previewCornerInt.dp else 10.dp
-                val previewBottomCorner = if (isFullWidth) 0.dp else previewCornerInt.dp
-                val previewShape = remember(useSmoothCorners, isFullWidth, previewCornerInt) {
-                    if (useSmoothCorners) {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = previewTopCorner,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusTR = previewTopCorner,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusBL = previewBottomCorner,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBR = previewBottomCorner,
-                            smoothnessAsPercentBR = 60
-                        )
-                    } else {
-                        RoundedCornerShape(
-                            topStart = previewTopCorner,
-                            topEnd = previewTopCorner,
-                            bottomEnd = previewBottomCorner,
-                            bottomStart = previewBottomCorner
-                        )
-                    }
+                val previewShape = remember(useSmoothCorners, previewStyle, previewCornerInt, roundedCorners) {
+                    navBarCornerShape(
+                        radii = resolveNavBarCornerRadii(
+                            navBarStyle = previewStyle,
+                            radius = previewCornerInt.dp,
+                            roundedCorners = roundedCorners,
+                            joinedToMiniPlayer = true
+                        ),
+                        useSmoothCorners = useSmoothCorners
+                    )
                 }
 
                 Surface(
@@ -447,6 +483,67 @@ fun NavBarCornerRadiusContent(
         }
     }
 }
+
+/** Lets the user choose which corners get the radius, laid out like the corners of the bar. */
+@Composable
+private fun NavBarCornerPicker(
+    roundedCorners: Set<NavBarCorner>,
+    onToggleCorner: (NavBarCorner) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.navbar_corner_pick_label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        // The corners are physical, so the left column stays on the left in RTL languages.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            NavBarCornerPickerRows.forEach { rowCorners ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowCorners.forEach { (corner, labelRes) ->
+                        val isRounded = corner in roundedCorners
+                        ToggleSegmentButton(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .semantics {
+                                    role = Role.Checkbox
+                                    toggleableState = ToggleableState(isRounded)
+                                },
+                            active = isRounded,
+                            activeColor = MaterialTheme.colorScheme.primary,
+                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                            inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            activeCornerRadius = 50.dp,
+                            onClick = { onToggleCorner(corner) },
+                            text = stringResource(labelRes),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val NavBarCornerPickerRows = listOf(
+    listOf(
+        NavBarCorner.TOP_LEFT to R.string.navbar_corner_top_left,
+        NavBarCorner.TOP_RIGHT to R.string.navbar_corner_top_right
+    ),
+    listOf(
+        NavBarCorner.BOTTOM_LEFT to R.string.navbar_corner_bottom_left,
+        NavBarCorner.BOTTOM_RIGHT to R.string.navbar_corner_bottom_right
+    )
+)
 
 @Composable
 private fun PreviewNavBarItem(

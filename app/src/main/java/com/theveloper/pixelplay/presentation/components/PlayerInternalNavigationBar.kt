@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,15 +20,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.theveloper.pixelplay.BottomNavItem
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
-import com.theveloper.pixelplay.presentation.components.scoped.CustomNavigationBarItem
+import com.theveloper.pixelplay.presentation.components.scoped.AnimatedNavigationItem
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
@@ -169,44 +165,7 @@ private fun PlayerInternalNavigationItemsRow(
         var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
-            val selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-            val selectedTextColor = MaterialTheme.colorScheme.onSurface
-            val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.secondaryContainer
-
-            val unselectedIconResId = item.iconResId
-            val selectedIconResId = item.selectedIconResId?.takeIf { it != 0 } ?: item.iconResId
             val localizedLabel = stringResource(id = item.labelResId)
-            val iconLambda: @Composable () -> Unit = remember(unselectedIconResId, localizedLabel) {
-                {
-                    Icon(
-                        painter = painterResource(id = unselectedIconResId),
-                        contentDescription = localizedLabel
-                    )
-                }
-            }
-            val selectedIconLambda: @Composable () -> Unit = remember(selectedIconResId, localizedLabel) {
-                {
-                    Icon(
-                        painter = painterResource(id = selectedIconResId),
-                        contentDescription = localizedLabel
-                    )
-                }
-            }
-            val labelLambda: (@Composable () -> Unit)? = if (compactMode) {
-                null
-            } else {
-                remember(localizedLabel) {
-                    {
-                        Text(
-                            text = localizedLabel,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
             val onClickLambda: () -> Unit = remember(item.screen.route, navController, scope) {
                 click@{
                     if (!latestNavigationEnabled) {
@@ -249,21 +208,16 @@ private fun PlayerInternalNavigationItemsRow(
                     }
                 }
             }
-            CustomNavigationBarItem(
-                modifier = Modifier.weight(1f),
+            AnimatedNavigationItem(
+                icon = item.icon,
+                label = localizedLabel,
                 selected = isSelected,
                 onClick = onClickLambda,
                 enabled = isInteractive,
-                icon = iconLambda,
-                selectedIcon = selectedIconLambda,
-                label = labelLambda,
-                contentDescription = localizedLabel,
-                alwaysShowLabel = true,
-                selectedIconColor = selectedIconColor,
-                unselectedIconColor = unselectedColor,
-                selectedTextColor = selectedTextColor,
-                unselectedTextColor = unselectedColor,
-                indicatorColor = indicatorColorFromTheme
+                showLabel = !compactMode,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
             )
         }
     }

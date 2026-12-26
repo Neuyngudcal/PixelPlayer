@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +67,7 @@ import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderConfig
 import com.theveloper.pixelplay.data.network.lyrics.LyricsProviderType
 import com.theveloper.pixelplay.data.repository.LyricsSearchResult
 import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayDialog
+import com.theveloper.pixelplay.presentation.components.player.PlayerCardOverlayMaxWidth
 import com.theveloper.pixelplay.presentation.viewmodel.LyricsSearchUiState
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import com.theveloper.pixelplay.utils.ProviderText
@@ -194,6 +196,7 @@ fun FetchLyricsDialog(
             Surface(
                 modifier = Modifier
                     .padding(24.dp)
+                    .widthIn(max = PlayerCardOverlayMaxWidth)
                     .fillMaxWidth(),
                 shape = ShapeCache.smooth32, // Forma muy redondeada (Expressive)
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,

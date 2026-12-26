@@ -46,6 +46,9 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 
+/** Keeps overlays readable on tablets, where the player card can span the whole screen. */
+internal val PlayerCardOverlayMaxWidth = 560.dp
+
 /**
  * M3E in-card modal bottom sheet container that constrains presentation strictly inside the
  * parent Music Player card bounds (used in [NowPlayingLayoutMode.SIDE_DOCKED_PORTRAIT]) instead of
@@ -130,7 +133,7 @@ fun PlayerCardOverlaySheet(
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .widthIn(max = 560.dp)
+                .widthIn(max = PlayerCardOverlayMaxWidth)
                 .fillMaxWidth()
                 .heightIn(max = maxSheetHeight)
                 .graphicsLayer {
@@ -278,6 +281,7 @@ fun PlayerCardOverlayDialog(
         Surface(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 20.dp)
+                .widthIn(max = PlayerCardOverlayMaxWidth)
                 .fillMaxWidth()
                 .heightIn(max = maxDialogHeight)
                 .graphicsLayer {

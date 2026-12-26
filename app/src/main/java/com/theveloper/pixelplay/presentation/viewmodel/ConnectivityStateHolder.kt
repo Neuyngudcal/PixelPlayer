@@ -138,6 +138,18 @@ class ConnectivityStateHolder @Inject constructor(
         _localDeviceVolume.value = ((current - min).toFloat() / span.toFloat()).coerceIn(0f, 1f)
     }
 
+    /** Number of media volume levels above silence. */
+    val localDeviceVolumeLevels: Int
+        get() {
+            val max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                audioManager.getStreamMinVolume(android.media.AudioManager.STREAM_MUSIC)
+            } else {
+                0
+            }
+            return (max - min).coerceAtLeast(1)
+        }
+
     fun setLocalDeviceVolume(fraction: Float) {
         val clamped = fraction.coerceIn(0f, 1f)
         val max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)

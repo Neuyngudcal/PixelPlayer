@@ -134,6 +134,7 @@ class PlayerViewModelTest {
         coEvery { mockUserPreferencesRepository.artistsSortOptionFlow } returns flowOf("ArtistNameAZ")
         coEvery { mockUserPreferencesRepository.likedSongsSortOptionFlow } returns flowOf("LikedSongTitleAZ")
         coEvery { mockUserPreferencesRepository.navBarCornerRadiusFlow } returns flowOf(32)
+        coEvery { mockUserPreferencesRepository.navBarRoundedCornersFlow } returns flowOf(emptySet())
         coEvery { mockUserPreferencesRepository.navBarStyleFlow } returns flowOf("Default")
         coEvery { mockUserPreferencesRepository.libraryNavigationModeFlow } returns flowOf("TabRow")
         coEvery { mockUserPreferencesRepository.carouselStyleFlow } returns flowOf("NoPeek")
@@ -658,6 +659,20 @@ class PlayerViewModelTest {
     @Nested
     @DisplayName("Search History")
     inner class SearchHistoryTests {
+
+        @Test
+        fun `a double tap on Search waits for a screen that opens later and is delivered once`() = runTest {
+            playerViewModel.onSearchNavIconDoubleTapped()
+
+            playerViewModel.searchNavDoubleTapEvents.test {
+                awaitItem()
+                cancelAndIgnoreRemainingEvents()
+            }
+            playerViewModel.searchNavDoubleTapEvents.test {
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 
         @Test
         fun `test_loadSearchHistory_updatesUiState`() = runTest {

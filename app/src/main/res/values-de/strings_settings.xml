@@ -257,6 +257,11 @@
     <string name="navbar_adjust_title">Eckenradius anpassen</string>
     <string name="navbar_adjust_subtitle">NavBar-Ecken an die Geräteecken anpassen – für ein stimmiges Aussehen.</string>
     <string name="navbar_corner_radius_label">Eckenradius</string>
+    <string name="navbar_corner_pick_label">Abgerundete Ecken</string>
+    <string name="navbar_corner_top_left">Oben links</string>
+    <string name="navbar_corner_top_right">Oben rechts</string>
+    <string name="navbar_corner_bottom_left">Unten links</string>
+    <string name="navbar_corner_bottom_right">Unten rechts</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

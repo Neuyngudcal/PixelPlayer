@@ -63,6 +63,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
     albumColorScheme: ColorScheme,
     bottomSheetOpenFractionProvider: () -> Float,
+    queueOpenFractionProvider: () -> Float,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
     currentQueueSourceName: String,
@@ -142,8 +143,9 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 LocalSolidPlayerControls provides (lyricsPrefs.playerButtonStyle == PlayerButtonStyle.SOLID),
                 LocalMulticolorPlaybackButtons provides lyricsPrefs.multicolorPlaybackButtons
             ) {
-                val fullPlayerScaleProvider = remember(bottomSheetOpenFractionProvider) {
-                    { lerp(1f, 0.95f, bottomSheetOpenFractionProvider().coerceIn(0f, 1f)) }
+                // Only the queue pushes the player back. It stays still behind the device sheet.
+                val fullPlayerScaleProvider = remember(queueOpenFractionProvider) {
+                    { lerp(1f, 0.95f, queueOpenFractionProvider().coerceIn(0f, 1f)) }
                 }
 
                 val fullPlayerZIndex by remember {

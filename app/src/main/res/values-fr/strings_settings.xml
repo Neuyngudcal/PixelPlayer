@@ -253,6 +253,11 @@
     <string name="navbar_adjust_title">Ajuster le rayon des angles</string>
     <string name="navbar_adjust_subtitle">Faites correspondre les angles de la barre de navigation avec les angles physiques de votre appareil pour un rendu uniforme.</string>
     <string name="navbar_corner_radius_label">Rayon des angles</string>
+    <string name="navbar_corner_pick_label">Angles arrondis</string>
+    <string name="navbar_corner_top_left">En haut à gauche</string>
+    <string name="navbar_corner_top_right">En haut à droite</string>
+    <string name="navbar_corner_bottom_left">En bas à gauche</string>
+    <string name="navbar_corner_bottom_right">En bas à droite</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->

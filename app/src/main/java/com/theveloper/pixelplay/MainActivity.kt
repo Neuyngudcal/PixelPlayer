@@ -22,7 +22,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.annotation.CallSuper
 import androidx.compose.animation.AnimatedContent
@@ -39,7 +38,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -115,6 +113,7 @@ import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.theveloper.pixelplay.data.preferences.AppThemeMode
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.data.preferences.sanitizeNavBarCornerRadius
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
@@ -129,11 +128,14 @@ import com.theveloper.pixelplay.presentation.components.DismissUndoBar
 import com.theveloper.pixelplay.presentation.components.DrawerDestination
 import com.theveloper.pixelplay.presentation.components.MiniPlayerBottomSpacer
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
-import com.theveloper.pixelplay.presentation.components.NavigationRailCollapsedWidth
-import com.theveloper.pixelplay.presentation.components.NavigationRailExpandedWidth
+import com.theveloper.pixelplay.presentation.components.NavigationRailWidth
 import com.theveloper.pixelplay.presentation.components.PixelPlayNavigationRail
+import com.theveloper.pixelplay.presentation.components.scoped.NavIcon
 import com.theveloper.pixelplay.presentation.components.PlayerInternalNavigationBar
+import com.theveloper.pixelplay.presentation.components.NavBarCornerRadii
 import com.theveloper.pixelplay.presentation.components.UnifiedPlayerSheetV2
+import com.theveloper.pixelplay.presentation.components.navBarCornerShape
+import com.theveloper.pixelplay.presentation.components.resolveNavBarCornerRadii
 import com.theveloper.pixelplay.presentation.components.calculatePlayerSheetCollapsedTargetY
 import com.theveloper.pixelplay.presentation.components.resolveNavBarBottomPadding
 import com.theveloper.pixelplay.presentation.components.resolveNavBarHorizontalPadding
@@ -144,8 +146,10 @@ import com.theveloper.pixelplay.presentation.navigation.AppNavigation
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.screens.SetupScreen
 import com.theveloper.pixelplay.presentation.viewmodel.MainViewModel
+import com.theveloper.pixelplay.presentation.viewmodel.PlayerSheetState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.sharedPlayerViewModel
+import com.theveloper.pixelplay.ui.theme.LocalMiniPlayerSideMargin
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.PixelPlayTheme
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
@@ -159,7 +163,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.theveloper.pixelplay.presentation.utils.AppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.LocalAppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.NoOpHapticFeedback
@@ -173,8 +176,7 @@ import kotlinx.coroutines.flow.map
 data class BottomNavItem(
     val label: String,
     @StringRes val labelResId: Int,
-    @DrawableRes val iconResId: Int,
-    @DrawableRes val selectedIconResId: Int? = null,
+    val icon: NavIcon,
     val screen: Screen
 )
 
@@ -627,42 +629,28 @@ class MainActivity : ComponentActivity() {
                 showPlayerContentInitially
         val sideDockedReservedWidth =
             sheetBoundsSpec.sideDockedWidth + sheetBoundsSpec.sideDockedEndMargin
-        // Keep structural window info & Wide Rail eligibility invariant across sheet expand/collapse
+        // Keep structural window info invariant across sheet expand/collapse
         // so opening or closing the Side-Docked Card never recomposes LocalPixelPlayWindowInfo,
-        // never collapses the Navigation Rail mid-morph, and never tears down multi-pane screens.
+        // and never tears down multi-pane screens.
         val sideDockedReservedDp = if (isSideDockedModeActive) {
             sideDockedReservedWidth.value.roundToInt()
         } else {
             0
         }
-        val canKeepExpandedWideRail = windowInfo.supportsExpandableWideRail &&
-            (!isSideDockedModeActive ||
-                (windowInfo.widthDp - NavigationRailExpandedWidth.value.roundToInt() - sideDockedReservedDp) >= 760)
-        var isRailExpanded by rememberSaveable(windowInfo.startWithExpandedWideRail) {
-            mutableStateOf(windowInfo.startWithExpandedWideRail)
-        }
-        val effectiveRailExpanded = isRailExpanded && canKeepExpandedWideRail
-        val targetRailWidthDp = when {
-            !useNavigationRail -> 0
-            effectiveRailExpanded -> NavigationRailExpandedWidth.value.roundToInt()
-            else -> NavigationRailCollapsedWidth.value.roundToInt()
-        }
-        val animatedRailWidth by animateDpAsState(
-            targetValue = targetRailWidthDp.dp,
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-            label = "MainNavigationRailWidth"
-        )
+        val railWidthDp = if (useNavigationRail) NavigationRailWidth.value.roundToInt() else 0
 
         val commonNavItems = remember {
             persistentListOf(
-                BottomNavItem("Home", R.string.nav_bar_home, R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
-                BottomNavItem("Search", R.string.nav_bar_search, R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search),
-                BottomNavItem("Library", R.string.nav_bar_library, R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
+                BottomNavItem("Home", R.string.nav_bar_home, NavIcon.HOME, Screen.Home),
+                BottomNavItem("Search", R.string.nav_bar_search, NavIcon.SEARCH, Screen.Search),
+                BottomNavItem("Library", R.string.nav_bar_library, NavIcon.LIBRARY, Screen.Library)
             )
         }
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         var isSearchBarActive by remember { mutableStateOf(false) }
+        // Set by screens that are not a route of their own, such as a pane of the tablet settings.
+        var isMiniPlayerHiddenByScreen by remember { mutableStateOf(false) }
 
         val routesWithHiddenNavigationBar = remember {
             setOf(
@@ -718,6 +706,7 @@ class MainActivity : ComponentActivity() {
         val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
         val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
         val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
+        val navBarRoundedCorners by playerViewModel.navBarRoundedCorners.collectAsStateWithLifecycle()
         val useSmoothCorners by playerViewModel.useSmoothCorners.collectAsStateWithLifecycle()
         val isMiniPlayerDismissing by playerViewModel.isMiniPlayerDismissing.collectAsStateWithLifecycle()
         val hapticsEnabled by playerViewModel.hapticsEnabled.collectAsStateWithLifecycle()
@@ -801,16 +790,32 @@ class MainActivity : ComponentActivity() {
                         val showPlayerContentArea = showPlayerContentInitially
                         val navBarElevation = 3.dp
 
-                        val animatedNavBarCornerRadius = animateDpAsState(
-                            targetValue = navBarCornerRadius.dp,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            label = "NavBarCornerRadius"
+                        val navBarCornerRadii = resolveNavBarCornerRadii(
+                            navBarStyle = navBarStyle,
+                            radius = navBarCornerRadius.dp,
+                            roundedCorners = navBarRoundedCorners,
+                            joinedToMiniPlayer = showPlayerContentArea && !isMiniPlayerDismissing
                         )
-
-                        val animatedDefaultTopCornerRadius = animateDpAsState(
-                            targetValue = if (showPlayerContentArea && !isMiniPlayerDismissing) 10.dp else navBarCornerRadius.dp,
-                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                            label = "NavBarDefaultTopCornerRadius"
+                        val navBarCornerSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+                        val animatedTopLeftRadius = animateDpAsState(
+                            targetValue = navBarCornerRadii.topLeft,
+                            animationSpec = navBarCornerSpec,
+                            label = "NavBarTopLeftRadius"
+                        )
+                        val animatedTopRightRadius = animateDpAsState(
+                            targetValue = navBarCornerRadii.topRight,
+                            animationSpec = navBarCornerSpec,
+                            label = "NavBarTopRightRadius"
+                        )
+                        val animatedBottomLeftRadius = animateDpAsState(
+                            targetValue = navBarCornerRadii.bottomLeft,
+                            animationSpec = navBarCornerSpec,
+                            label = "NavBarBottomLeftRadius"
+                        )
+                        val animatedBottomRightRadius = animateDpAsState(
+                            targetValue = navBarCornerRadii.bottomRight,
+                            animationSpec = navBarCornerSpec,
+                            label = "NavBarBottomRightRadius"
                         )
 
                         val density = LocalDensity.current
@@ -879,16 +884,19 @@ class MainActivity : ComponentActivity() {
                                         translationY = (navBarHeightPx + bottomBarPaddingPx + shadowOverflowPx) * hideFraction
                                         alpha = 1f
 
-                                        val topDp = when (navBarStyle) {
-                                            NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                            NavBarStyle.FULL_WIDTH -> lerp(animatedNavBarCornerRadius.value, 26.dp, safeFraction)
-                                            else -> animatedNavBarCornerRadius.value
+                                        fun topRadiusPx(corner: NavBarCorner, radius: Dp): Float {
+                                            val followsSheet = navBarStyle == NavBarStyle.FULL_WIDTH &&
+                                                corner in navBarRoundedCorners
+                                            return (if (followsSheet) lerp(radius, 26.dp, safeFraction) else radius).toPx()
                                         }
-                                        val bottomDp = when (navBarStyle) {
-                                            NavBarStyle.FULL_WIDTH -> 0.dp
-                                            else -> animatedNavBarCornerRadius.value
-                                        }
-                                        shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
+                                        shape = navBarShapeCache.get(
+                                            density = this,
+                                            topLeftPx = topRadiusPx(NavBarCorner.TOP_LEFT, animatedTopLeftRadius.value),
+                                            topRightPx = topRadiusPx(NavBarCorner.TOP_RIGHT, animatedTopRightRadius.value),
+                                            bottomLeftPx = animatedBottomLeftRadius.value.toPx(),
+                                            bottomRightPx = animatedBottomRightRadius.value.toPx(),
+                                            smooth = useSmoothCorners
+                                        )
                                         clip = true
                                         shadowElevation = navBarElevationPx
                                     },
@@ -921,12 +929,12 @@ class MainActivity : ComponentActivity() {
                         val (collapsedStartPadding, collapsedEndPadding) = remember(
                             useNavigationRail,
                             containerWidth,
-                            targetRailWidthDp,
+                            railWidthDp,
                             windowInfo.miniPlayerMaxWidth,
                             horizontalPadding
                         ) {
                             if (useNavigationRail) {
-                                val safeRailWidth = targetRailWidthDp.dp.coerceAtLeast(0.dp)
+                                val safeRailWidth = railWidthDp.dp.coerceAtLeast(0.dp)
                                 val contentWidth = (containerWidth - safeRailWidth).coerceAtLeast(0.dp)
                                 val maxMiniWidth = if (windowInfo.miniPlayerMaxWidth != Dp.Unspecified) {
                                     windowInfo.miniPlayerMaxWidth
@@ -945,8 +953,24 @@ class MainActivity : ComponentActivity() {
                         }
 
                         val routesWithHiddenMiniPlayer = remember { setOf(Screen.NavBarCrRad.route) }
-                        val shouldHideMiniPlayer by remember(currentRoute) {
-                            derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }
+                        val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
+                        val isMiniPlayerHideRequested by remember(currentRoute, playerSheetState) {
+                            derivedStateOf {
+                                currentRoute in routesWithHiddenMiniPlayer ||
+                                    // An open player next to the screen is not in the way: keep it.
+                                    isMiniPlayerHiddenByScreen &&
+                                    playerSheetState.value == PlayerSheetState.COLLAPSED &&
+                                    playerViewModel.playerContentExpansionFraction.value < 0.01f
+                            }
+                        }
+                        val miniPlayerHideProgress = animateFloatAsState(
+                            targetValue = if (isMiniPlayerHideRequested) 1f else 0f,
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                            label = "MiniPlayerHideProgress"
+                        )
+                        // Remove the sheet only after it has faded out, and bring it back before it fades in.
+                        val shouldHideMiniPlayer by remember(isMiniPlayerHideRequested) {
+                            derivedStateOf { isMiniPlayerHideRequested && miniPlayerHideProgress.value >= 0.99f }
                         }
 
                         val miniPlayerH = with(density) { MiniPlayerHeight.toPx() }
@@ -1006,12 +1030,12 @@ class MainActivity : ComponentActivity() {
                         }
                         val effectiveLeftPaneWindowInfo = remember(
                             windowInfo,
-                            targetRailWidthDp,
+                            railWidthDp,
                             sideDockedReservedDp
                         ) {
                             computeEffectiveContentWindowInfo(
                                 windowInfo = windowInfo,
-                                navigationRailWidthDp = targetRailWidthDp,
+                                navigationRailWidthDp = railWidthDp,
                                 sideDockedReservedWidthDp = sideDockedReservedDp
                             )
                         }
@@ -1073,11 +1097,7 @@ class MainActivity : ComponentActivity() {
                                         PixelPlayNavigationRail(
                                             navController = navController,
                                             currentRoute = currentRoute,
-                                            isExpanded = effectiveRailExpanded,
-                                            supportsExpandToggle = canKeepExpandedWideRail,
-                                            onToggleExpanded = { isRailExpanded = !isRailExpanded },
-                                            onSearchDoubleTap = onSearchIconDoubleTap,
-                                            railWidth = animatedRailWidth
+                                            onSearchDoubleTap = onSearchIconDoubleTap
                                         )
                                     }
                                 }
@@ -1104,7 +1124,8 @@ class MainActivity : ComponentActivity() {
                                             }
                                     ) {
                                         CompositionLocalProvider(
-                                            LocalPixelPlayWindowInfo provides effectiveLeftPaneWindowInfo
+                                            LocalPixelPlayWindowInfo provides effectiveLeftPaneWindowInfo,
+                                            LocalMiniPlayerSideMargin provides collapsedEndPadding
                                         ) {
                                             AppNavigation(
                                                 playerViewModel = playerViewModel,
@@ -1112,12 +1133,9 @@ class MainActivity : ComponentActivity() {
                                                 paddingValues = if (useNavigationRail) PaddingValues(0.dp) else innerPadding,
                                                 userPreferencesRepository = userPreferencesRepository,
                                                 onSearchBarActiveChange = { isSearchBarActive = it },
+                                                onMiniPlayerHiddenChange = { isMiniPlayerHiddenByScreen = it },
                                                 onOpenSidebar = {
-                                                    if (useNavigationRail) {
-                                                        if (canKeepExpandedWideRail) {
-                                                            isRailExpanded = !isRailExpanded
-                                                        }
-                                                    } else {
+                                                    if (!useNavigationRail) {
                                                         scope.launch { drawerState.open() }
                                                     }
                                                 },
@@ -1156,21 +1174,27 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        UnifiedPlayerSheetV2(
-                            playerViewModel = playerViewModel,
-                            sheetCollapsedTargetY = sheetCollapsedTargetY,
-                            collapsedStateHorizontalPadding = horizontalPadding,
-                            collapsedStartHorizontalPadding = collapsedStartPadding,
-                            collapsedEndHorizontalPadding = collapsedEndPadding,
-                            containerWidth = containerWidth,
-                            hideMiniPlayer = shouldHideMiniPlayer,
-                            containerHeight = containerHeight,
-                            navController = navController,
-                            isNavBarHidden = isNavBarEffectivelyHidden,
-                            tabletDisplayMode = tabletDisplayMode,
-                            onTabletDisplayModeChange = { tabletDisplayMode = it },
-                            fullScreenFractionProvider = fullScreenFractionProvider
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = 1f - miniPlayerHideProgress.value.coerceIn(0f, 1f) }
+                        ) {
+                            UnifiedPlayerSheetV2(
+                                playerViewModel = playerViewModel,
+                                sheetCollapsedTargetY = sheetCollapsedTargetY,
+                                collapsedStateHorizontalPadding = horizontalPadding,
+                                collapsedStartHorizontalPadding = collapsedStartPadding,
+                                collapsedEndHorizontalPadding = collapsedEndPadding,
+                                containerWidth = containerWidth,
+                                hideMiniPlayer = shouldHideMiniPlayer,
+                                containerHeight = containerHeight,
+                                navController = navController,
+                                isNavBarHidden = isNavBarEffectivelyHidden,
+                                tabletDisplayMode = tabletDisplayMode,
+                                onTabletDisplayModeChange = { tabletDisplayMode = it },
+                                fullScreenFractionProvider = fullScreenFractionProvider
+                            )
+                        }
 
                         val dismissUndoBarSlice by remember {
                             playerViewModel.playerUiState
@@ -1345,38 +1369,46 @@ private class BlurEffectCache {
 }
 
 /**
- * Returns a cached Shape instance for a quantized (top, bottom) radius pair.
+ * Returns a cached Shape instance for quantized corner radii.
  * Because the instance identity is stable while the radii don't move past a
  * sub-pixel threshold, the graphics layer reuses its cached Outline between
  * frames and only re-clips when the radius actually changes.
  */
 private class NavBarShapeCache {
-    private var lastTopPx: Float = Float.NaN
-    private var lastBottomPx: Float = Float.NaN
+    private val lastRadiiPx = FloatArray(4) { Float.NaN }
     private var lastSmooth: Boolean = true
     private var cached: androidx.compose.ui.graphics.Shape = RectangleShape
 
     fun get(
         density: androidx.compose.ui.unit.Density,
-        topPx: Float,
-        bottomPx: Float,
+        topLeftPx: Float,
+        topRightPx: Float,
+        bottomLeftPx: Float,
+        bottomRightPx: Float,
         smooth: Boolean
     ): androidx.compose.ui.graphics.Shape {
-        if (smooth == lastSmooth &&
-            !lastTopPx.isNaN() &&
-            kotlin.math.abs(topPx - lastTopPx) < 0.5f &&
-            kotlin.math.abs(bottomPx - lastBottomPx) < 0.5f
-        ) {
-            return cached
-        }
-        lastTopPx = topPx
-        lastBottomPx = bottomPx
+        // A NaN from the first call never counts as unchanged.
+        val isUnchanged = smooth == lastSmooth &&
+            kotlin.math.abs(topLeftPx - lastRadiiPx[0]) < 0.5f &&
+            kotlin.math.abs(topRightPx - lastRadiiPx[1]) < 0.5f &&
+            kotlin.math.abs(bottomLeftPx - lastRadiiPx[2]) < 0.5f &&
+            kotlin.math.abs(bottomRightPx - lastRadiiPx[3]) < 0.5f
+        if (isUnchanged) return cached
+
+        lastRadiiPx[0] = topLeftPx
+        lastRadiiPx[1] = topRightPx
+        lastRadiiPx[2] = bottomLeftPx
+        lastRadiiPx[3] = bottomRightPx
         lastSmooth = smooth
         cached = with(density) {
             DynamicSmoothCornerShape(
                 useSmoothCorners = smooth,
-                topRadius = topPx.toDp(),
-                bottomRadius = bottomPx.toDp()
+                radii = NavBarCornerRadii(
+                    topLeft = topLeftPx.toDp(),
+                    topRight = topRightPx.toDp(),
+                    bottomLeft = bottomLeftPx.toDp(),
+                    bottomRight = bottomRightPx.toDp()
+                )
             )
         }
         return cached
@@ -1384,16 +1416,12 @@ private class NavBarShapeCache {
 }
 
 /**
- * Fixed-radius corner shape. Swaps AbsoluteSmoothCornerShape for a plain
- * RoundedCornerShape when smooth corners are disabled in settings. The radius
- * values are identical in both branches, so the animated radius behavior is
- * unchanged regardless of which delegate is active. The resulting Outline is
- * cached per (size, layoutDirection) so repeated draws are cheap.
+ * Fixed-radius corner shape. The Outline is cached per (size, layoutDirection)
+ * so repeated draws are cheap.
  */
 private class DynamicSmoothCornerShape(
     private val useSmoothCorners: Boolean,
-    private val topRadius: androidx.compose.ui.unit.Dp,
-    private val bottomRadius: androidx.compose.ui.unit.Dp
+    private val radii: NavBarCornerRadii
 ) : androidx.compose.ui.graphics.Shape {
 
     private var cachedSize: androidx.compose.ui.geometry.Size =
@@ -1410,27 +1438,7 @@ private class DynamicSmoothCornerShape(
             if (cachedSize == size && cachedLayoutDirection == layoutDirection) return it
         }
 
-        val delegate: androidx.compose.ui.graphics.Shape = if (useSmoothCorners) {
-            AbsoluteSmoothCornerShape(
-                cornerRadiusTL = topRadius,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusTR = topRadius,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBL = bottomRadius,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBR = bottomRadius,
-                smoothnessAsPercentBR = 60
-            )
-        } else {
-            RoundedCornerShape(
-                topStart = topRadius,
-                topEnd = topRadius,
-                bottomEnd = bottomRadius,
-                bottomStart = bottomRadius
-            )
-        }
-
-        return delegate.createOutline(size, layoutDirection, density).also {
+        return navBarCornerShape(radii, useSmoothCorners).createOutline(size, layoutDirection, density).also {
             cachedSize = size
             cachedLayoutDirection = layoutDirection
             cachedOutline = it

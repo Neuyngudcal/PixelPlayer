@@ -284,6 +284,11 @@
     <string name="navbar_adjust_title">Chỉnh độ bo góc</string>
     <string name="navbar_adjust_subtitle">Điều chỉnh độ bo tròn thanh điều hướng sao cho khớp với góc bo màn hình thiết bị.</string>
     <string name="navbar_corner_radius_label">Độ bo góc</string>
+    <string name="navbar_corner_pick_label">Góc được bo</string>
+    <string name="navbar_corner_top_left">Trên trái</string>
+    <string name="navbar_corner_top_right">Trên phải</string>
+    <string name="navbar_corner_bottom_left">Dưới trái</string>
+    <string name="navbar_corner_bottom_right">Dưới phải</string>
     <string name="navbar_corner_dp_format">%1$d dp</string>
 
     <!-- Playback category -->
@@ -709,8 +714,6 @@
     <string name="settings_pause_on_volume_zero_desc">Tự động tạm dừng nhạc khi giảm âm lượng xuống mức 0</string>
 
     <!-- Adaptive Tablet Navigation & Settings 2-Pane -->
-    <string name="nav_rail_expand">Mở rộng thanh điều hướng</string>
-    <string name="nav_rail_collapse">Thu gọn thanh điều hướng</string>
     <string name="settings_search_placeholder">Tìm kiếm cài đặt</string>
     <string name="settings_search_no_results">Không tìm thấy cài đặt phù hợp</string>
     <string name="settings_search_no_results_hint">Hãy thử từ khóa khác hoặc duyệt theo từng danh mục.</string>

@@ -17,7 +17,10 @@ import com.theveloper.pixelplay.data.backup.model.RestorePlan
 import com.theveloper.pixelplay.data.backup.model.RestoreResult
 import com.theveloper.pixelplay.data.preferences.AppThemeMode
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
+import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
+import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.data.repository.MusicRepository
 import com.theveloper.pixelplay.data.worker.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,6 +45,7 @@ data class SetupUiState(
     val libraryNavigationMode: String = "tab_row",
     val navBarStyle: String = "default",
     val navBarCornerRadius: Int = 28,
+    val navBarRoundedCorners: Set<NavBarCorner> = defaultNavBarCorners(NavBarStyle.DEFAULT),
     val alarmsPermissionGranted: Boolean = false,
     val appThemeMode: String = AppThemeMode.DARK,
     val isInspectingBackup: Boolean = false,
@@ -123,6 +127,12 @@ class SetupViewModel @Inject constructor(
                         appThemeMode = update.appThemeMode
                     )
                 }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.navBarRoundedCornersFlow.collect { corners ->
+                _uiState.update { it.copy(navBarRoundedCorners = corners) }
             }
         }
 
@@ -243,9 +253,9 @@ class SetupViewModel @Inject constructor(
         }
     }
 
-    fun setNavBarCornerRadius(radius: Int) {
+    fun setNavBarCorners(radius: Int, roundedCorners: Set<NavBarCorner>) {
         viewModelScope.launch {
-            userPreferencesRepository.setNavBarCornerRadius(radius)
+            userPreferencesRepository.setNavBarCorners(radius, roundedCorners)
         }
     }
 

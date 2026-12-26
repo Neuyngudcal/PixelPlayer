@@ -2,7 +2,9 @@ package com.theveloper.pixelplay.presentation.components
 
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
+import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.navigation.isMainRootRoute
 import com.theveloper.pixelplay.ui.theme.WindowWidthTier
@@ -173,5 +175,37 @@ class NavigationBarAndRailPolicyTest {
         assertThat(TabletPaneTokens.CornerRadius).isEqualTo(PixelPlayGroupShapes.PaneContainerRadius)
         assertThat(TabletPaneTokens.EndMargin).isEqualTo(16.dp)
         assertThat(TabletPaneTokens.PaneGap).isEqualTo(16.dp)
+    }
+
+    @Test
+    fun `floating nav bar keeps its look with the default corners`() {
+        val corners = defaultNavBarCorners(NavBarStyle.DEFAULT)
+
+        assertThat(resolveNavBarCornerRadii(NavBarStyle.DEFAULT, 32.dp, corners, joinedToMiniPlayer = true))
+            .isEqualTo(NavBarCornerRadii(10.dp, 10.dp, 32.dp, 32.dp))
+        assertThat(resolveNavBarCornerRadii(NavBarStyle.DEFAULT, 32.dp, corners, joinedToMiniPlayer = false))
+            .isEqualTo(NavBarCornerRadii(32.dp, 32.dp, 32.dp, 32.dp))
+    }
+
+    @Test
+    fun `full width nav bar keeps its look with the default corners`() {
+        val corners = defaultNavBarCorners(NavBarStyle.FULL_WIDTH)
+
+        listOf(true, false).forEach { joined ->
+            assertThat(resolveNavBarCornerRadii(NavBarStyle.FULL_WIDTH, 32.dp, corners, joined))
+                .isEqualTo(NavBarCornerRadii(32.dp, 32.dp, 0.dp, 0.dp))
+        }
+    }
+
+    @Test
+    fun `only the chosen nav bar corners get the radius`() {
+        val leftEdge = setOf(NavBarCorner.TOP_LEFT, NavBarCorner.BOTTOM_LEFT)
+
+        assertThat(resolveNavBarCornerRadii(NavBarStyle.DEFAULT, 40.dp, leftEdge, joinedToMiniPlayer = false))
+            .isEqualTo(NavBarCornerRadii(40.dp, 10.dp, 40.dp, 10.dp))
+        assertThat(resolveNavBarCornerRadii(NavBarStyle.FULL_WIDTH, 40.dp, leftEdge, joinedToMiniPlayer = false))
+            .isEqualTo(NavBarCornerRadii(40.dp, 0.dp, 40.dp, 0.dp))
+        assertThat(resolveNavBarCornerRadii(NavBarStyle.FULL_WIDTH, 40.dp, emptySet(), joinedToMiniPlayer = false))
+            .isEqualTo(NavBarCornerRadii(0.dp, 0.dp, 0.dp, 0.dp))
     }
 }

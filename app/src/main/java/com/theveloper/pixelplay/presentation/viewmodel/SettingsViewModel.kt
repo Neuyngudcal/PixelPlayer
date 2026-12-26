@@ -44,7 +44,9 @@ import javax.inject.Inject
 
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
+import com.theveloper.pixelplay.data.preferences.NavBarCorner
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
+import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.data.ai.GeminiModel
 import com.theveloper.pixelplay.data.ai.provider.AiClientFactory
 import com.theveloper.pixelplay.data.ai.provider.AiProvider
@@ -65,6 +67,7 @@ data class SettingsUiState(
     val systemContrastLevel: Double = 0.0,
     val mockGenresEnabled: Boolean = false,
     val navBarCornerRadius: Int = DEFAULT_NAV_BAR_CORNER_RADIUS,
+    val navBarRoundedCorners: Set<NavBarCorner> = defaultNavBarCorners(NavBarStyle.DEFAULT),
     val navBarStyle: String = NavBarStyle.DEFAULT,
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
@@ -154,7 +157,8 @@ private sealed interface SettingsUiUpdate {
         val libraryNavigationMode: String,
         val carouselStyle: String,
         val launchTab: String,
-        val showPlayerFileInfo: Boolean
+        val showPlayerFileInfo: Boolean,
+        val navBarRoundedCorners: Set<NavBarCorner>
     ) : SettingsUiUpdate
     
     data class Group2(
@@ -624,8 +628,10 @@ class SettingsViewModel @Inject constructor(
                 userPreferencesRepository.libraryNavigationModeFlow,
                 userPreferencesRepository.carouselStyleFlow,
                 userPreferencesRepository.launchTabFlow,
-                userPreferencesRepository.showPlayerFileInfoFlow
+                userPreferencesRepository.showPlayerFileInfoFlow,
+                userPreferencesRepository.navBarRoundedCornersFlow
             ) { values ->
+                @Suppress("UNCHECKED_CAST")
                 SettingsUiUpdate.Group1(
                     appThemeMode = values[0] as String,
                     playerThemePreference = values[1] as String,
@@ -639,7 +645,8 @@ class SettingsViewModel @Inject constructor(
                     libraryNavigationMode = values[9] as String,
                     carouselStyle = values[10] as String,
                     launchTab = values[11] as String,
-                    showPlayerFileInfo = values[12] as Boolean
+                    showPlayerFileInfo = values[12] as Boolean,
+                    navBarRoundedCorners = values[13] as Set<NavBarCorner>
                 )
             }.collect { update ->
                 _uiState.update { state ->
@@ -651,6 +658,7 @@ class SettingsViewModel @Inject constructor(
                         systemContrastLevel = update.systemContrastLevel,
                         mockGenresEnabled = update.mockGenresEnabled,
                         navBarCornerRadius = update.navBarCornerRadius,
+                        navBarRoundedCorners = update.navBarRoundedCorners,
                         navBarStyle = update.navBarStyle,
                         navBarCompactMode = update.navBarCompactMode,
                         libraryNavigationMode = update.libraryNavigationMode,
@@ -1360,8 +1368,8 @@ class SettingsViewModel @Inject constructor(
     }
 
 
-    fun setNavBarCornerRadius(radius: Int) {
-        viewModelScope.launch { userPreferencesRepository.setNavBarCornerRadius(radius) }
+    fun setNavBarCorners(radius: Int, roundedCorners: Set<NavBarCorner>) {
+        viewModelScope.launch { userPreferencesRepository.setNavBarCorners(radius, roundedCorners) }
     }
     /**
      * Triggers a test crash to verify the crash handler is working correctly.

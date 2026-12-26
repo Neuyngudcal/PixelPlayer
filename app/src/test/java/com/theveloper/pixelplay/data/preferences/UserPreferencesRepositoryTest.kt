@@ -241,4 +241,43 @@ class UserPreferencesRepositoryTest {
             tempDir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun `nav bar rounded corners are kept for each nav bar style`() = runTest {
+        val tempDir = Files.createTempDirectory("user-preferences-repository-test")
+        try {
+            val repository = UserPreferencesRepository(
+                dataStore = PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
+                ),
+                json = Json
+            )
+            val floatingChoice = setOf(NavBarCorner.TOP_LEFT, NavBarCorner.BOTTOM_LEFT)
+
+            assertEquals(defaultNavBarCorners(NavBarStyle.DEFAULT), repository.navBarRoundedCornersFlow.first())
+
+            repository.setNavBarCorners(radius = 40, roundedCorners = floatingChoice)
+            assertEquals(40, repository.navBarCornerRadiusFlow.first())
+            assertEquals(floatingChoice, repository.navBarRoundedCornersFlow.first())
+
+            repository.setNavBarStyle(NavBarStyle.FULL_WIDTH)
+            assertEquals(defaultNavBarCorners(NavBarStyle.FULL_WIDTH), repository.navBarRoundedCornersFlow.first())
+            repository.setNavBarCorners(radius = 40, roundedCorners = emptySet())
+            assertEquals(emptySet<NavBarCorner>(), repository.navBarRoundedCornersFlow.first())
+
+            repository.setNavBarStyle(NavBarStyle.DEFAULT)
+            assertEquals(floatingChoice, repository.navBarRoundedCornersFlow.first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `unknown nav bar corners are ignored`() {
+        assertEquals(
+            setOf(NavBarCorner.TOP_RIGHT),
+            NavBarCorner.fromStorageKeys(setOf("top_right", "center"))
+        )
+    }
 }

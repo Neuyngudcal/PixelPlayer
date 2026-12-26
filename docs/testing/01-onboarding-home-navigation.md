@@ -336,6 +336,7 @@
   - **Đo đạc / Công cụ:** `Layout Inspector` xác nhận `clearAndSetSemantics { hideFromAccessibility() }` được áp dụng khi bar bị ẩn/che bởi player.
 
 ### TC-NAV-017: Tablet/Landscape `PixelPlayNavigationRail` — 5 Root Destinations & Mở rộng/Thu gọn (`80dp ↔ 220dp`)
+> **Đã đổi (đã thử ở `TC-NEW-014`):** thanh bên trái không còn nút kéo ra, luôn rộng `80.dp`. Bỏ qua bước 4 và các kết quả về chế độ `220.dp`; cũng không còn đường chia giữa các mục.
 - **Màn hình / Tính năng:** Thanh điều hướng bên Tablet — `MainActivity.kt` (`MainUI`), `PixelPlayNavigationRail.kt`, `AdaptiveLayout.kt`
 - **Loại:** `FUNC`
 - **Độ ưu tiên:** `P0`
@@ -435,6 +436,7 @@
   - **Đo đạc / Công cụ:** `adb shell dumpsys gfxinfo com.theveloper.pixelplay framestats > TC-NAV-021_gfxinfo.txt`, `Perfetto` (`TC-NAV-021.perfetto-trace`).
 
 ### TC-NAV-022: Hiệu năng morph mở/thu `PixelPlayNavigationRail` (`80dp ↔ 220dp`) khi đang phát nhạc với `SIDE_DOCKED` Player
+> **Đã đổi (đã thử ở `TC-NEW-014`):** thanh bên trái không còn nút kéo ra, luôn rộng `80.dp`. Case này không còn áp dụng.
 - **Màn hình / Tính năng:** Animation đồng thời Rail Width & Left Pane — `MainActivity.kt` (`animatedRailWidth`, `sideDockedFractionProvider`), `PixelPlayNavigationRail.kt`
 - **Loại:** `PERF`
 - **Độ ưu tiên:** `P1`
@@ -455,6 +457,7 @@
   - **Đo đạc / Công cụ:** `adb shell dumpsys gfxinfo com.theveloper.pixelplay framestats > TC-NAV-022_gfxinfo.txt`, `Perfetto` (`TC-NAV-022.perfetto-trace`), kèm `DebugPerformanceReport_TC-NAV-022.json`.
 
 ### TC-NAV-023: Ràng buộc `canKeepExpandedWideRail` trên Tablet hẹp / Split-screen & Xoay màn hình khi chuyển Shell
+> **Đã đổi (đã thử ở `TC-NEW-014`):** thanh bên trái không còn nút kéo ra, luôn rộng `80.dp`. Bỏ qua bước 1 và kết quả về `canKeepExpandedWideRail`; bước 2 và 3 vẫn áp dụng.
 - **Màn hình / Tính năng:** Chuyển đổi Shell động theo kích thước cửa sổ — `MainActivity.kt` (`canKeepExpandedWideRail`, `useNavigationRail`), `AdaptiveLayout.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`

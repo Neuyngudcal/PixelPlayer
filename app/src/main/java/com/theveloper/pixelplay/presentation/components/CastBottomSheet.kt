@@ -195,6 +195,7 @@ data class CastSheetControllerState(
     val isRemotePlaybackActive: Boolean = false,
     val isCastConnecting: Boolean = false,
     val localDeviceVolume: Float = 1f,
+    val localDeviceVolumeLevels: Int = 0,
     val isPlaying: Boolean = false
 )
 
@@ -371,6 +372,7 @@ fun CastBottomSheet(
             isConnecting = isCastConnecting,
             volume = routeVolume.toFloat().coerceAtLeast(0f),
             volumeRange = 0f..remoteRoute.volumeMax.toFloat().coerceAtLeast(1f),
+            volumeLevels = remoteRoute.volumeMax,
             connectionLabel = if (isCastConnecting) stringResource(R.string.cast_connecting) else stringResource(R.string.cast_connected)
         )
     } else {
@@ -391,6 +393,7 @@ fun CastBottomSheet(
             isConnecting = false,
             volume = localDeviceVolume,
             volumeRange = 0f..1f,
+            volumeLevels = controllerState.localDeviceVolumeLevels,
             connectionLabel = if (isPlaying) stringResource(R.string.cast_playing) else stringResource(R.string.cast_paused),
             isBluetooth = isBluetoothAudio,
             batteryPercent = activeBluetoothDevice?.batteryPercent
@@ -585,6 +588,8 @@ private data class ActiveDeviceUi(
     val isConnecting: Boolean,
     val volume: Float,
     val volumeRange: ClosedFloatingPointRange<Float>,
+    /** Volume levels above silence, or 0 when unknown. */
+    val volumeLevels: Int = 0,
     val connectionLabel: String,
     val isBluetooth: Boolean = false,
     val batteryPercent: Int? = null
@@ -901,8 +906,10 @@ private fun CastSheetContent(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // The tabs below keep their height on a short screen, the pages take what is left.
             Box(
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
                     .heightIn(max = maxPagerHeight)
                     .animateContentSize(
@@ -1079,7 +1086,7 @@ private fun CastControlsTabContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (isContainedInCard) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = if (isContainedInCard) 16.dp else 20.dp),
         verticalArrangement = Arrangement.spacedBy(if (isContainedInCard) 12.dp else 16.dp),
     ) {
@@ -1445,7 +1452,7 @@ private fun ActiveDeviceHero(
                         color = heroContentColor
                     )
                     Text(
-                        text = buildVolumeLabel(sliderValue, device.volumeRange.endInclusive),
+                        text = volumeLabel(sliderValue, device.volumeRange.endInclusive),
                         style = MaterialTheme.typography.labelMedium,
                         color = heroContentColor
                     )
@@ -1456,11 +1463,8 @@ private fun ActiveDeviceHero(
                     onValueChange = { newValue ->
                         isDraggingSlider = true
                         sliderValue = newValue
-                        val quantized = if (device.volumeRange.endInclusive <= 1f) {
-                            (newValue * 20).toInt()
-                        } else {
-                            newValue.toInt()
-                        }
+                        val hapticLevels = device.volumeLevels.takeIf { it > 0 } ?: 20
+                        val quantized = (newValue / device.volumeRange.endInclusive * hapticLevels).roundToInt()
                         if (quantized != lastStep) {
                             lastStep = quantized
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1472,6 +1476,7 @@ private fun ActiveDeviceHero(
                         isDraggingSlider = false
                     },
                     valueRange = device.volumeRange,
+                    steps = volumeSliderSteps(device.volumeLevels),
                     track = { sliderState ->
                         SliderDefaults.Track(
                             sliderState = sliderState,
@@ -1482,7 +1487,8 @@ private fun ActiveDeviceHero(
                                 activeTrackColor = heroContentColor,
                                 inactiveTrackColor = heroContentColor.copy(alpha = 0.2f),
                                 thumbColor = heroContentColor
-                            )
+                            ),
+                            drawTick = { _, _ -> }
                         )
                     },
                     thumb = { sliderState ->
@@ -1502,14 +1508,6 @@ private fun ActiveDeviceHero(
                 )
             }
         }
-    }
-}
-
-private fun buildVolumeLabel(value: Float, max: Float): String {
-    return if (max <= 1f) {
-        "${(value * 100).toInt()}%"
-    } else {
-        "${value.toInt()} / ${max.toInt()}"
     }
 }
 
