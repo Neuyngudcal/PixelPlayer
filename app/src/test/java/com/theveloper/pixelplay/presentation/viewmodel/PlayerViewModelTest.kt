@@ -347,6 +347,19 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `deleting a song keeps the queue name`() = runTest {
+        testDispatcher.scheduler.runCurrent()
+        queueSourceNameHolder.restore("Library")
+        testDispatcher.scheduler.runCurrent()
+
+        playerViewModel.removeSong(Song.emptySong().copy(id = "42"))
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals("Library", playerViewModel.playerUiState.value.currentQueueSourceName)
+        assertEquals("Library", queueSourceNameHolder.current)
+    }
+
+    @Test
     fun `default queue name is not reported as a started queue`() {
         testDispatcher.scheduler.runCurrent()
 

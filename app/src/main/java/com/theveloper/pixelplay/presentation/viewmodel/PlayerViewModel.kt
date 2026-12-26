@@ -2380,8 +2380,7 @@ class PlayerViewModel @Inject constructor(
         playbackStateHolder.setCurrentPosition(0L)
         _playerUiState.update { currentState ->
             currentState.copy(
-                currentPlaybackQueue = currentState.currentPlaybackQueue.removeSongById(song.id),
-                currentQueueSourceName = ""
+                currentPlaybackQueue = currentState.currentPlaybackQueue.removeSongById(song.id)
             )
         }
         _isSheetVisible.value = false
