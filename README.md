@@ -1,7 +1,10 @@
 # PixelPlayer 🎵
 
 <p align="center">
-  <img src="assets/PixelPlayer.svg" alt="App Icon" height="250"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/PixelPlayer-dark.svg">
+    <img src="assets/PixelPlayer.svg" alt="App Icon" height="250"/>
+  </picture>
 </p>
 <p align="center">
   <strong>A beautiful, feature-rich music player for Android</strong><br>

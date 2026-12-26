@@ -22,6 +22,7 @@ import com.theveloper.pixelplay.utils.AlbumArtCacheManager
 import com.theveloper.pixelplay.utils.AlbumArtUtils
 import com.theveloper.pixelplay.utils.CrashHandler
 import com.theveloper.pixelplay.utils.AppLocaleManager
+import com.theveloper.pixelplay.utils.LauncherIconSync
 import com.theveloper.pixelplay.utils.MediaMetadataRetrieverPool
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -128,6 +129,17 @@ class PixelPlayApplication : Application(), ImageLoaderFactory, Configuration.Pr
             }.getOrNull()
             if (savedLimit != null) {
                 AlbumArtCacheManager.configuredCacheLimitMb = savedLimit.toLong()
+            }
+        }
+
+        startupScope.launch { LauncherIconSync.sync(this@PixelPlayApplication) }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        startupScope.launch {
+            if (LauncherIconSync.isOutdated(this@PixelPlayApplication)) {
+                LauncherIconSync.sync(this@PixelPlayApplication)
             }
         }
     }

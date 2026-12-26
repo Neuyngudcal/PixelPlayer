@@ -1,9 +1,9 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-014`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-016`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
 >
-> **Kết quả:** 14/14 case đạt, trong đó 4 case còn bước chưa chạy được (`TC-NEW-004`, `TC-NEW-009`, `TC-NEW-011`, `TC-NEW-013`) và `TC-NEW-014` chưa thử DeX; xem [Kết quả chạy](#kết-quả-chạy-26122026) ở cuối file.
+> **Kết quả:** 14/14 case đạt, trong đó 4 case còn bước chưa chạy được (`TC-NEW-004`, `TC-NEW-009`, `TC-NEW-011`, `TC-NEW-013`) và `TC-NEW-014` chưa thử DeX; xem [Kết quả chạy](#kết-quả-chạy-26122026) ở cuối file. Hai case icon `TC-NEW-015`, `TC-NEW-016` chạy riêng, kết quả ghi trong từng case.
 >
 > **Test tự động:** toàn bộ 678 test của `:app` đạt, 0 lỗi, 0 bỏ qua. Các lớp đi kèm đợt sửa này: `NavigationBarAndRailPolicyTest`, `AdaptiveLayoutTest`, `UserPreferencesRepositoryTest`, `PlayerViewModelTest`, `EqualizerViewModelTest`, `VolumeSliderPolicyTest`, `PaneBottomSheetTest`, `AnimatedNavIconTest`.
 
@@ -18,6 +18,7 @@
 | Bảng chọn trong Cài đặt bám theo card cài đặt | `TC-NEW-010`, `TC-NEW-011` |
 | Thanh điều hướng chuyển mục với ô chọn bung ngang và biểu tượng biến hình | `TC-NEW-012`, `TC-NEW-013` |
 | Thanh bên trái luôn thu gọn, các mục nằm giữa (bỏ nút kéo ra) | `TC-NEW-014` |
+| Icon ứng dụng mới, đổi theo giao diện sáng/tối | `TC-NEW-015`, `TC-NEW-016` |
 
 ---
 
@@ -346,6 +347,58 @@
 - **Gợi ý quay video & đo hiệu năng (R2):**
   - **Quay video:** Lưu `TC-NEW-014.mp4`.
   - **Đo đạc / Công cụ:** `Layout Inspector` đo bề rộng thanh và khoảng cách trên/dưới của nhóm mục.
+
+---
+
+### TC-NEW-015: Icon launcher, themed icon và splash theo giao diện sáng/tối của hệ thống
+- **Màn hình / Tính năng:** Icon ứng dụng — `mipmap-anydpi-v26/ic_launcher.xml`, `mipmap-*/ic_launcher_foreground.png`, `mipmap-night-*/ic_launcher_foreground.png`, `ic_launcher_colors.xml` trong `values` và `values-night`; `LauncherIconSync`, `LauncherIconWorker`
+- **Loại:** `FUNC`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt` trên One UI (Android 17) và Pixel Launcher (Android 16); chưa thử launcher khác
+- **Điều kiện tiên quyết:**
+  - Đã cài app và mở ít nhất một lần, hệ thống ở chế độ sáng, themed icon và Tiết kiệm pin đang tắt.
+- **Các bước thực hiện:**
+  1. Xem icon trong danh sách ứng dụng, force-stop app rồi mở lại để xem splash.
+  2. Chuyển hệ thống sang tối (`adb shell cmd uimode night yes`), lặp lại bước 1.
+  3. Cài lại app khi hệ thống đang tối, xem lại icon.
+  4. Bật themed icon (Android 13 trở lên), xem icon trên màn hình chính ở cả hai chế độ.
+  5. Đóng hẳn app (`adb shell am kill <package>`, không dùng force-stop), đổi sáng/tối bằng tay vài lượt, xem icon.
+  6. Đóng hẳn app, đặt lịch dark mode, chờ qua giờ bật: một lần khi đang sạc, một lần khi máy ngủ rồi bật màn hình.
+  7. Bật Tiết kiệm pin, đóng hẳn app, đổi sáng/tối, rồi tắt Tiết kiệm pin.
+- **Kết quả kỳ vọng:**
+  - Sáng: nền trắng, nốt nhạc xanh đậm. Tối: nền xanh đậm, nốt nhạc trắng. Hình không bị mặt nạ của launcher cắt.
+  - Splash hiện nốt nhạc mới, đọc rõ ở cả hai chế độ.
+  - Themed icon là hình một màu, theo màu hình nền.
+  - Bước 5: icon đổi sau vài giây. Bước 6: icon đổi khoảng một phút sau giờ hẹn; nếu máy đang ngủ thì đổi vài giây sau khi bật màn hình.
+  - Bước 7: Android hoãn tác vụ nền nên icon giữ bản cũ, và đổi sau khi tắt Tiết kiệm pin hoặc mở app.
+  - Sau force-stop, icon chỉ đổi lại khi mở app.
+- **Kết quả (26/12/2026):**
+  - Máy ảo Android 16, Pixel Launcher: bước 1–4 đạt. Bước 5: 4/4 lượt, khoảng 2,6 giây. Bước 6: đang sạc đổi 66 giây sau giờ hẹn; đang ngủ đổi 4,6 giây sau khi bật màn hình. Bước 7: bị giữ khi bật, đổi 1,8 giây sau khi tắt.
+  - Máy tính bảng Samsung Android 17, One UI, bản debug: đổi khi app mở đạt. Bước 5: 4/4 lượt, 1,6–5,5 giây.
+  - Chưa thử: bước 6 trên One UI, lịch theo hoàng hôn, trường hợp force-stop, HyperOS, ColorOS, Wear OS, bản release.
+- **Gợi ý quay video & đo hiệu năng (R2):**
+  - **Quay video:** Chụp danh sách ứng dụng và splash ở hai chế độ, lưu `TC-NEW-015.png`.
+
+---
+
+### TC-NEW-016: Logo trong app và icon thông báo mới
+- **Màn hình / Tính năng:** `AboutScreen.kt`, `AlbumPlaceholder` trong `FullPlayerContent.kt`, thông báo của `MusicService.kt`, `WatchTransferForegroundService.kt`, `MediaFileHttpServerService.kt`; đều dùng `drawable/pixelplayer_mark.xml`
+- **Loại:** `FUNC`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: màn Giới thiệu và thông báo phát nhạc đạt; các chỗ còn lại chưa thử
+- **Điều kiện tiên quyết:**
+  - Có ít nhất một bài hát, đã cấp quyền thông báo.
+- **Các bước thực hiện:**
+  1. Đặt hệ thống ở chế độ tối, chọn giao diện Sáng trong app, mở màn Giới thiệu.
+  2. Đặt hệ thống ở chế độ sáng, chọn giao diện Tối trong app, mở lại màn Giới thiệu.
+  3. Phát nhạc, xem icon nhỏ trong thông báo.
+  4. Phát tới thiết bị Cast và chuyển bài sang đồng hồ, xem icon của hai thông báo đó.
+- **Kết quả kỳ vọng:**
+  - Logo ở màn Giới thiệu theo giao diện chọn trong app, không theo hệ thống.
+  - Icon thông báo là nốt nhạc mới, một màu, không thành ô vuông đặc.
+- **Kết quả (26/12/2026, máy ảo Android 16):** bước 1 và 3 đạt. Chưa thử bước 2, bước 4 và ảnh chờ album.
+- **Gợi ý quay video & đo hiệu năng (R2):**
+  - **Quay video:** Chụp màn Giới thiệu ở hai tổ hợp và khay thông báo khi đang phát, lưu `TC-NEW-016.png`.
 
 ---
 
