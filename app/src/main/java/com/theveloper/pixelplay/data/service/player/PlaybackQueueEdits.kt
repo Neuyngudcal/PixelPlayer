@@ -60,6 +60,13 @@ internal fun Player.removeQueueItem(mediaId: String, preferredIndex: Int? = null
     return removed
 }
 
+/** Removes every copy of the song with [mediaId], for example when its file is deleted. */
+internal fun Player.removeAllCopies(mediaId: String) {
+    for (index in mediaItemCount - 1 downTo 0) {
+        if (getMediaItemAt(index).mediaId == mediaId) removeMediaItem(index)
+    }
+}
+
 /**
  * Moves an item, unless [fromIndex] does not hold [expectedMediaId]: the caller's list is then out
  * of step with the player, and the move would hit another song.

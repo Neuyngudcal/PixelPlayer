@@ -68,6 +68,18 @@ class DualPlayerEngineWindowedQueueTest {
     }
 
     @Test
+    fun removeAllCopies_removesTheSongInsideAndOutsideTheWindow() {
+        val master = FakeQueuePlayer(window, index = 100)
+        val engine = windowedEngine(master)
+        engine.editFullQueue { it.addMediaItem(501, item("song-20")) }
+
+        engine.editFullQueue { it.removeAllCopies("song-20") }
+
+        assertThat(engine.queueIds()).isEqualTo(fullIds - "song-20")
+        assertThat(master.currentId).isEqualTo("song-500")
+    }
+
+    @Test
     fun undoRemove_putsTheSongBackAtItsFullQueuePosition() {
         val engine = windowedEngine(FakeQueuePlayer(window, index = 100))
 

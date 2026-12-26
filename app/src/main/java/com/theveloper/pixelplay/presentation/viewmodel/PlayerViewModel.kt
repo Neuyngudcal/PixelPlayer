@@ -70,7 +70,7 @@ import com.theveloper.pixelplay.data.service.player.CastPlayer
 import com.theveloper.pixelplay.data.service.http.MediaFileHttpServerService
 import com.theveloper.pixelplay.data.service.player.DualPlayerEngine
 import com.theveloper.pixelplay.data.service.player.moveQueueItem
-import com.theveloper.pixelplay.data.service.player.removeQueueItem
+import com.theveloper.pixelplay.data.service.player.removeAllCopies
 import com.theveloper.pixelplay.data.service.player.QueueSourceNameHolder
 import com.theveloper.pixelplay.data.worker.SyncManager
 import com.theveloper.pixelplay.utils.ValidatedLyricsImport
@@ -146,11 +146,9 @@ internal fun ImmutableList<Song>.replaceSong(updatedSong: Song): ImmutableList<S
     return asPersistentPlaybackQueue().set(index, updatedSong)
 }
 
-private fun ImmutableList<Song>.removeSongById(songId: String): ImmutableList<Song> {
-    val index = indexOfFirst { it.id == songId }
-    if (index == -1) return this
-    return asPersistentPlaybackQueue().removeAt(index)
-}
+/** Removes every copy: the same song can be queued twice. */
+internal fun ImmutableList<Song>.removeSongById(songId: String): ImmutableList<Song> =
+    if (none { it.id == songId }) this else filterNot { it.id == songId }.toPersistentList()
 
 private fun ImmutableList<Song>.moveSong(fromIndex: Int, toIndex: Int): ImmutableList<Song> {
     if (fromIndex == toIndex || fromIndex !in indices || toIndex !in indices) return this
@@ -2392,7 +2390,7 @@ class PlayerViewModel @Inject constructor(
 
     private fun removeFromMediaControllerQueue(songId: String) {
         if (mediaController == null) return
-        dualPlayerEngine.editFullQueue { player -> player.removeQueueItem(songId) }
+        dualPlayerEngine.editFullQueue { player -> player.removeAllCopies(songId) }
     }
 
     /**
