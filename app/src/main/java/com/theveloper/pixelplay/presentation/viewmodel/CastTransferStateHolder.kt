@@ -19,6 +19,7 @@ import com.google.android.gms.cast.framework.SessionManager
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.service.cast.CastQueueItems
 import com.theveloper.pixelplay.data.service.cast.CastQueueWindow
 import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
 import com.theveloper.pixelplay.data.service.http.CastSessionSecurity
@@ -115,6 +116,7 @@ class CastTransferStateHolder @Inject constructor(
     private var lastRemoteItemId: Int? = null
 
     private var pendingRemoteSongId: String? = null
+    private var pendingRemoteQueueIndex: Int? = null
     private var pendingRemoteSongMarkedAt: Long = 0L
     private var pendingMismatchStatusRequestCount: Int = 0
     private var lastPendingMismatchStatusRequestAt: Long = 0L
@@ -327,9 +329,7 @@ class CastTransferStateHolder @Inject constructor(
                 pendingAgeMs > 3500L || (pendingMismatchStatusRequestCount >= 12 && pendingAgeMs > 1800L)
             if (!shouldAcceptRemoteState) {
                 if (pendingAgeMs >= 700L && now - lastPendingForceJumpAt >= 900L && pendingForceJumpAttempts < 1) {
-                    val pendingItemId = mediaStatus.queueItems
-                        .firstOrNull { it.customData?.optString("songId") == pendingId }
-                        ?.itemId
+                    val pendingItemId = findRemoteItemId(pendingId, pendingRemoteQueueIndex)
                     if (pendingItemId != null && pendingItemId != currentItemId) {
                         pendingForceJumpAttempts += 1
                         lastPendingForceJumpAt = now
@@ -457,6 +457,9 @@ class CastTransferStateHolder @Inject constructor(
             }
         }
 
+        val currentQueueIndex = remoteQueueItems(remoteMediaClient)?.queueIndexOf(currentItemId)
+            ?.takeIf { queueForUi.getOrNull(it)?.id == currentSongId }
+
         // Update current song
         val reportedSong = currentSongId?.let { id ->
             songMap[id] ?: knownQueue.firstOrNull { it.id == id }
@@ -507,6 +510,7 @@ class CastTransferStateHolder @Inject constructor(
                  it.copy(
                      totalDuration = effectiveDurationMs,
                      currentSong = currentSongFallback,
+                     currentMediaItemIndex = currentQueueIndex ?: it.currentMediaItemIndex,
                      lyrics = if (songChanged) null else it.lyrics,
                      isLoadingLyrics = if (songChanged && currentSongFallback != null) true else it.isLoadingLyrics,
                      isPlaying = isPlaying,
@@ -536,7 +540,7 @@ class CastTransferStateHolder @Inject constructor(
         }
 
         MediaFileHttpServerService.setStreaming(remotePlayback.playWhenReady)
-        refillRemoteQueue(remoteMediaClient, currentSongId, mediaStatus.queueRepeatMode)
+        refillRemoteQueue(remoteMediaClient, currentSongId, currentQueueIndex, mediaStatus.queueRepeatMode)
     }
 
     /** Sends the part of [queue] around [startIndex]; [refillRemoteQueue] sends the rest as it plays. */
@@ -574,9 +578,43 @@ class CastTransferStateHolder @Inject constructor(
         )
     }
 
+    /** The items on the Cast device paired with [lastRemoteQueue], or null while a queue is loading. */
+    private fun remoteQueueItems(remoteMediaClient: RemoteMediaClient): CastQueueItems? {
+        if (loadingRemoteQueue != null) return null
+        val queue = lastRemoteQueue
+        val window = remoteQueueWindow
+        return CastQueueItems(
+            sentIndices = window?.positions?.map(window::indexAt) ?: queue.indices.toList(),
+            itemIds = remoteMediaClient.mediaQueue.itemIds.toList(),
+            reportedSongIds = remoteMediaClient.mediaStatus?.queueItems.orEmpty()
+                .mapNotNull { item -> item.customData?.optString("songId")?.let { item.itemId to it } }
+                .toMap(),
+            songIdAt = { index -> queue.getOrNull(index)?.id }
+        )
+    }
+
+    /**
+     * The item to jump to for [songId], or null when the Cast device does not report it. When the
+     * song is queued twice, [queueIndex] tells which copy: null then means that it can't be told
+     * apart, and a jump could play the other copy.
+     */
+    fun findRemoteItemId(songId: String, queueIndex: Int?): Int? {
+        val remoteMediaClient = castStateHolder.castSession.value?.remoteMediaClient ?: return null
+        val queue = loadingRemoteQueue ?: lastRemoteQueue
+        val itemId = if (queueIndex != null && queue.count { it.id == songId } > 1) {
+            remoteQueueItems(remoteMediaClient)?.itemIdAt(queueIndex)
+        } else {
+            remoteMediaClient.mediaStatus?.queueItems
+                ?.firstOrNull { it.customData?.optString("songId") == songId }
+                ?.itemId
+        }
+        return itemId?.takeIf { it > 0 }
+    }
+
     private fun refillRemoteQueue(
         remoteMediaClient: RemoteMediaClient,
         currentSongId: String?,
+        currentQueueIndex: Int?,
         repeatMode: Int
     ) {
         val window = remoteQueueWindow ?: return
@@ -585,7 +623,7 @@ class CastTransferStateHolder @Inject constructor(
         val castPlayer = castStateHolder.castPlayer ?: return
         val serverAddress = MediaFileHttpServerService.serverAddress ?: return
 
-        window.moveTo(currentSongId)
+        window.moveTo(currentSongId, currentQueueIndex)
         val repeatsQueue = repeatMode == MediaStatus.REPEAT_MODE_REPEAT_ALL ||
             repeatMode == MediaStatus.REPEAT_MODE_REPEAT_ALL_AND_SHUFFLE
         val appended = window.nextAppend(repeatsQueue)
@@ -644,7 +682,8 @@ class CastTransferStateHolder @Inject constructor(
             val wasPlaying = localPlayer.isPlaying || localPlayer.playWhenReady
             lastKnownRemoteIsPlaying = wasPlaying
             lastRemotePlaybackShouldResume = wasPlaying
-            val currentSongIndex = localPlayer.currentMediaItemIndex
+            // After a crossfade the player holds only a window of a long queue; the queue here is the full one.
+            val currentSongIndex = dualPlayerEngine.toFullQueueIndex(localPlayer.currentMediaItemIndex)
             val safeStartIndex = currentSongIndex.takeIf { it in currentQueue.indices } ?: 0
             val currentPosition = localPlayer.currentPosition
             
@@ -748,7 +787,7 @@ class CastTransferStateHolder @Inject constructor(
                         lastRemotePlaybackShouldResume = wasPlaying
                         playbackStateHolder.startProgressUpdates()
                         session.remoteMediaClient?.requestStatus()
-                        currentQueue.getOrNull(safeStartIndex)?.id?.let(::launchAlignToTarget)
+                        currentQueue.getOrNull(safeStartIndex)?.id?.let { launchAlignToTarget(it, safeStartIndex) }
 
                         castStateHolder.setRemotePlaybackActive(true)
                         castStateHolder.setCastConnecting(false)
@@ -970,7 +1009,9 @@ class CastTransferStateHolder @Inject constructor(
             return
         }
 
-        val startIndex = queue.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
+        val startIndex = playbackStateHolder.stablePlayerState.value.currentMediaItemIndex
+            .takeIf { queue.getOrNull(it)?.id == startSong.id }
+            ?: queue.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
         val resumePosition = streamPosition
             .takeIf { it > 0L }
             ?: lastRemoteStreamPosition.takeIf { it > 0L }
@@ -1001,7 +1042,7 @@ class CastTransferStateHolder @Inject constructor(
                     lastRemotePlaybackShouldResume = true
                     playbackStateHolder.startProgressUpdates()
                     session.remoteMediaClient?.requestStatus()
-                    launchAlignToTarget(startSong.id)
+                    launchAlignToTarget(startSong.id, startIndex)
                 } else {
                     Timber.tag(CAST_LOG_TAG).w(
                         "Failed to reload stuck Cast item. songId=%s detail=%s",
@@ -1186,6 +1227,7 @@ class CastTransferStateHolder @Inject constructor(
             lastKnownStatus = lastKnownStatus,
             lastRemoteQueue = lastRemoteQueue,
             lastRemoteSongId = lastRemoteSongId,
+            lastQueueIndex = playbackStateHolder.stablePlayerState.value.currentMediaItemIndex,
             lastRemoteStreamPosition = lastRemoteStreamPosition,
             lastRemoteRepeatMode = lastRemoteRepeatMode,
             wasPlaying = wasPlaying,
@@ -1241,7 +1283,9 @@ class CastTransferStateHolder @Inject constructor(
 
                 // Reusing local queue logic simplification: always rebuild for safety/completeness
                 val rebuildResult = withContext(Dispatchers.Default) {
-                    val startIndex = queueData.finalQueue.indexOfFirst { it.id == queueData.targetSongId }.coerceAtLeast(0)
+                    val startIndex = transferSnapshot.lastQueueIndex
+                        .takeIf { queueData.finalQueue.getOrNull(it)?.id == queueData.targetSongId }
+                        ?: queueData.finalQueue.indexOfFirst { it.id == queueData.targetSongId }.coerceAtLeast(0)
                     val mediaItems = queueData.finalQueue.map { song -> MediaItemBuilder.build(song) }
                     RebuildArtifacts(startIndex, mediaItems, queueData.finalQueue.getOrNull(startIndex))
                 }
@@ -1403,16 +1447,19 @@ class CastTransferStateHolder @Inject constructor(
         return@withLock false
     }
 
+    /** @param startSongIndex tells which copy to start with when the song is queued twice. */
     suspend fun playRemoteQueue(
         songsToPlay: List<Song>,
         startSong: Song,
-        isShuffleEnabled: Boolean
+        isShuffleEnabled: Boolean,
+        startSongIndex: Int? = null
     ): Boolean {
         val castDeviceIpHint = resolveCastDeviceIp(castStateHolder.castSession.value)
         if (!ensureHttpServerRunning(castDeviceIpHint)) return false
 
         val serverAddress = MediaFileHttpServerService.serverAddress ?: return false
-        val startIndex = songsToPlay.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
+        val startIndex = startSongIndex?.takeIf { songsToPlay.getOrNull(it)?.id == startSong.id }
+            ?: songsToPlay.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
 
         val repeatMode = playbackStateHolder.stablePlayerState.value.repeatMode
         val castRepeatMode = if (isShuffleEnabled) {
@@ -1426,7 +1473,7 @@ class CastTransferStateHolder @Inject constructor(
         }
 
         val previousStableSong = playbackStateHolder.stablePlayerState.value.currentSong
-        markPendingRemoteSong(startSong)
+        markPendingRemoteSong(startSong, startIndex)
 
         val castPlayer = castStateHolder.castPlayer
         if (castPlayer != null) {
@@ -1494,7 +1541,7 @@ class CastTransferStateHolder @Inject constructor(
                         castStateHolder.setRemotePlaybackActive(true)
                         playbackStateHolder.startProgressUpdates()
                         castStateHolder.castSession.value?.remoteMediaClient?.requestStatus()
-                        launchAlignToTarget(startSong.id)
+                        launchAlignToTarget(startSong.id, startIndex)
                     }
                     completionDeferred.complete(success)
                 }
@@ -1504,8 +1551,9 @@ class CastTransferStateHolder @Inject constructor(
         return false
     }
 
-     fun markPendingRemoteSong(song: Song) {
+     fun markPendingRemoteSong(song: Song, queueIndex: Int? = null) {
         pendingRemoteSongId = song.id
+        pendingRemoteQueueIndex = queueIndex
         pendingRemoteSongMarkedAt = SystemClock.elapsedRealtime()
         pendingMismatchStatusRequestCount = 0
         lastPendingMismatchStatusRequestAt = 0L
@@ -1520,6 +1568,7 @@ class CastTransferStateHolder @Inject constructor(
         playbackStateHolder.updateStablePlayerState { state ->
             state.copy(
                 currentSong = song,
+                currentMediaItemIndex = queueIndex ?: state.currentMediaItemIndex,
                 lyrics = if (songChanged) null else state.lyrics,
                 isLoadingLyrics = if (songChanged) true else state.isLoadingLyrics
             )
@@ -1545,14 +1594,14 @@ class CastTransferStateHolder @Inject constructor(
         playbackStateHolder.setCurrentPosition(0L)
     }
 
-    private fun launchAlignToTarget(targetSongId: String) {
+    private fun launchAlignToTarget(targetSongId: String, targetQueueIndex: Int) {
         alignToTargetJob?.cancel()
         alignToTargetJob = scope?.launch {
-            alignRemotePlaybackToSong(targetSongId)
+            alignRemotePlaybackToSong(targetSongId, targetQueueIndex)
         }
     }
 
-    private suspend fun alignRemotePlaybackToSong(targetSongId: String) {
+    private suspend fun alignRemotePlaybackToSong(targetSongId: String, targetQueueIndex: Int) {
         val remoteClient = castStateHolder.castSession.value?.remoteMediaClient ?: return
         var lastObservedSongId: String? = null
         repeat(2) { attempt ->
@@ -1578,9 +1627,7 @@ class CastTransferStateHolder @Inject constructor(
                 return
             }
 
-            val targetItemId = status.queueItems
-                .firstOrNull { it.customData?.optString("songId") == targetSongId }
-                ?.itemId
+            val targetItemId = findRemoteItemId(targetSongId, targetQueueIndex)
 
             if (targetItemId != null && targetItemId != status.currentItemId) {
                 Log.w(
@@ -1667,6 +1714,7 @@ class CastTransferStateHolder @Inject constructor(
         val lastKnownStatus: MediaStatus?,
         val lastRemoteQueue: List<Song>,
         val lastRemoteSongId: String?,
+        val lastQueueIndex: Int,
         val lastRemoteStreamPosition: Long,
         val lastRemoteRepeatMode: Int,
         val wasPlaying: Boolean,

@@ -13,6 +13,7 @@ import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.service.cast.CastRemotePlaybackState
+import com.theveloper.pixelplay.data.service.cast.indexOfSameCopy
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.UserPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
@@ -335,7 +336,8 @@ class PlaybackDispatchStateHolder @Inject constructor(
             val lastRemoteQueue = castTransferStateHolder.lastRemoteQueue
             val contextMatchesRemoteSnapshot =
                 hasRemoteQueueItems(remoteMediaClient) && lastRemoteQueue.matchesSongOrder(desiredQueue)
-            val targetIndexInDesiredQueue = desiredQueue.indexOfFirst { it.id == song.id }
+            val targetQueueIndex = indexInQueue?.takeIf { desiredQueue.getOrNull(it)?.id == song.id }
+            val isAnyCopyFine = targetQueueIndex == null || desiredQueue.count { it.id == song.id } == 1
 
             val currentRemoteId = mediaStatus
                 ?.let { status ->
@@ -344,23 +346,18 @@ class PlaybackDispatchStateHolder @Inject constructor(
                         ?.takeIf { it.isNotBlank() }
                 } ?: castTransferStateHolder.lastRemoteSongId
 
-            val itemIdFromStatus = mediaStatus
-                ?.queueItems
-                ?.firstOrNull { it.customData?.optString("songId") == song.id }
-                ?.itemId
-
-            val targetItemId = itemIdFromStatus?.takeIf { it > 0 }
-            val canJumpInCurrentRemoteQueue = contextMatchesRemoteSnapshot && targetIndexInDesiredQueue >= 0 && targetItemId != null
+            val targetItemId = castTransferStateHolder.findRemoteItemId(song.id, targetQueueIndex)
+            val canJumpInCurrentRemoteQueue = contextMatchesRemoteSnapshot && targetItemId != null
 
             when {
                 canJumpInCurrentRemoteQueue -> {
                     // Same queue context: jump directly for immediate, deterministic song changes.
                     remoteQueueLoadJob?.cancel()
-                    castTransferStateHolder.markPendingRemoteSong(song)
+                    castTransferStateHolder.markPendingRemoteSong(song, targetQueueIndex)
                     val itemId = requireNotNull(targetItemId)
                     castStateHolder.castPlayer?.jumpToItem(itemId, 0L)
                 }
-                contextMatchesRemoteSnapshot && currentRemoteId == song.id -> {
+                contextMatchesRemoteSnapshot && isAnyCopyFine && currentRemoteId == song.id -> {
                     // Already on target.
                     remoteQueueLoadJob?.cancel()
                     castTransferStateHolder.markPendingRemoteSong(song)
@@ -376,7 +373,15 @@ class PlaybackDispatchStateHolder @Inject constructor(
                         val loaded = castTransferStateHolder.playRemoteQueue(
                             songsToPlay = hydratedQueue,
                             startSong = hydratedStartSong,
-                            isShuffleEnabled = playbackStateHolder.stablePlayerState.value.isShuffleEnabled
+                            isShuffleEnabled = playbackStateHolder.stablePlayerState.value.isShuffleEnabled,
+                            startSongIndex = targetQueueIndex?.let { index ->
+                                indexOfSameCopy(
+                                    songId = song.id,
+                                    source = desiredQueue.map(Song::id),
+                                    sourceIndex = index,
+                                    target = hydratedQueue.map(Song::id)
+                                )
+                            }
                         )
                         if (!loaded) {
                             Timber.tag(CAST_LOG_TAG).w(

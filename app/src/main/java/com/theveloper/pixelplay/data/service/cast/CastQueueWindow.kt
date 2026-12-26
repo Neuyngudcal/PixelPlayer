@@ -24,10 +24,13 @@ internal class CastQueueWindow(private val songIds: List<String>, startIndex: In
 
     fun indexAt(position: Int): Int = position % size
 
-    /** Follows the song reported by the Cast device; the nearest one when the queue has it twice. */
-    fun moveTo(songId: String) {
+    /**
+     * Follows the song reported by the Cast device. When the queue has it twice, this is the one at
+     * [queueIndex], or the nearest one when that is not known.
+     */
+    fun moveTo(songId: String, queueIndex: Int? = null) {
         current = positions
-            .filter { songIds[indexAt(it)] == songId }
+            .filter { songIds[indexAt(it)] == songId && (queueIndex == null || indexAt(it) == queueIndex) }
             .minByOrNull { abs(it - current) }
             ?: return
     }

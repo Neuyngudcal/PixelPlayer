@@ -32,6 +32,18 @@ class CastQueueWindowTest {
     }
 
     @Test
+    fun `the known copy of a song that is queued twice is followed`() {
+        val queue = songs(5_000).toMutableList().also { it[2_012] = "2001" }
+        val window = CastQueueWindow(queue, startIndex = 2_000)
+
+        window.moveTo("2001")
+        assertThat(window.nextAppend(repeatsQueue = false)).isNull()
+
+        window.moveTo("2001", queueIndex = 2_012)
+        assertThat(window.nextAppend(repeatsQueue = false)).isEqualTo(2_021..2_040)
+    }
+
+    @Test
     fun `going back adds the songs before the window`() {
         val window = CastQueueWindow(songs(5_000), startIndex = 10)
         assertThat(window.nextPrepend()).isNull()
