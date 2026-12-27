@@ -94,7 +94,7 @@ fun WavyMusicSlider(
 
     val thumbInteractionFraction by animateFloatAsState(
         targetValue = if (isInteracting) 1f else 0f,
-        animationSpec = tween(250, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "ThumbInteractionAnim"
     )
 
@@ -103,7 +103,7 @@ fun WavyMusicSlider(
 
     val animatedWaveAmplitude by animateDpAsState(
         targetValue = if (shouldShowWave) waveAmplitudeWhenPlaying else 0.dp,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "WaveAmplitudeAnim"
     )
 

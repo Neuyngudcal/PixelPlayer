@@ -5,7 +5,6 @@ import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -90,6 +89,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.TransitionViewModel
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import java.util.concurrent.TimeUnit
 import androidx.compose.ui.res.stringResource
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,8 +241,8 @@ fun EditTransitionScreen(
                 item {
                     AnimatedVisibility(
                         visible = isCrossfadeEnabled,
-                        enter = expandVertically(tween(300)) + fadeIn(tween(300)),
-                        exit = shrinkVertically(tween(300)) + fadeOut(tween(300))
+                        enter = expandVertically(AppMotion.emphasized()) + fadeIn(AppMotion.emphasized()),
+                        exit = shrinkVertically(AppMotion.emphasized()) + fadeOut(AppMotion.emphasized())
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                             TransitionDurationSection(
@@ -409,7 +409,7 @@ private fun ExpressiveMorphingToggle(
 
         val indicatorOffset by animateDpAsState(
             targetValue = if (selectedIndex == 1) indicatorWidth else 0.dp,
-            animationSpec = tween(durationMillis = 300),
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
             label = "offset"
         )
 

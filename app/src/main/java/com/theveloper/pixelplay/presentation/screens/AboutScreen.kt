@@ -6,8 +6,6 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -99,6 +97,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private data class Contributor(
     val id: String,
@@ -206,7 +205,7 @@ fun AboutScreen(
 
             if (topBarHeight.value != targetValue) {
                 coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
+                    topBarHeight.animateTo(targetValue, AppMotion.headerSnap())
                 }
             }
         }

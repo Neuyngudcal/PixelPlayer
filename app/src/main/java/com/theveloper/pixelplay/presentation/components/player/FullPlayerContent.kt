@@ -11,8 +11,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,7 +19,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
@@ -130,6 +127,9 @@ import com.theveloper.pixelplay.presentation.components.collectQueueUndoBarState
 import com.theveloper.pixelplay.presentation.components.AutoScrollingTextOnDemand
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.LyricsSheet
+import com.theveloper.pixelplay.presentation.components.playerLayerExit
+import com.theveloper.pixelplay.presentation.components.playerLayerEnter
+import com.theveloper.pixelplay.presentation.components.coveredByLayerSpec
 import com.theveloper.pixelplay.presentation.components.lyricsSheetColors
 import com.theveloper.pixelplay.presentation.components.lyrics.KeepScreenOnEffect
 import com.theveloper.pixelplay.presentation.components.lyrics.LyricsProviderPrioritySheet
@@ -162,6 +162,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private const val PREVIOUS_TRACK_RESTART_THRESHOLD_MS = 10_000L
 private const val SKIP_COMMAND_GUARD_MS = 96L
@@ -871,14 +872,22 @@ internal fun FullPlayerContent(
         fullScreenFractionProvider = fullScreenFractionProvider
     )
 
+    val underLyricsAlpha = animateFloatAsState(
+        targetValue = if (showLyricsSheet) 0f else 1f,
+        animationSpec = coveredByLayerSpec(covered = showLyricsSheet),
+        label = "underLyricsAlpha"
+    )
+
     // The sheet surface behind this content draws the background and the ambient glow.
     Scaffold(
         containerColor = Color.Transparent,
-        modifier = Modifier.playerModeHandoffBounds(
-            bounds = modeHandoffBounds,
-            isFullscreenLayout = isFullscreenLayout,
-            fullScreenFractionProvider = fullScreenFractionProvider
-        ),
+        modifier = Modifier
+            .playerModeHandoffBounds(
+                bounds = modeHandoffBounds,
+                isFullscreenLayout = isFullscreenLayout,
+                fullScreenFractionProvider = fullScreenFractionProvider
+            )
+            .graphicsLayer { alpha = underLyricsAlpha.value },
         topBar = {
             val motionScheme = MaterialTheme.motionScheme
             AnimatedVisibility(
@@ -1265,42 +1274,8 @@ internal fun FullPlayerContent(
     }
     AnimatedVisibility(
         visible = showLyricsSheet,
-        enter = slideInVertically(
-            initialOffsetY = { it / 5 },
-            animationSpec = tween(
-                durationMillis = 500,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveDecelerateEasing
-            )
-        ) + scaleIn(
-            initialScale = 0.94f,
-            animationSpec = tween(
-                durationMillis = 500,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveDecelerateEasing
-            )
-        ) + fadeIn(
-            animationSpec = tween(
-                durationMillis = 300,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveDecelerateEasing
-            )
-        ),
-        exit = slideOutVertically(
-            targetOffsetY = { it / 5 },
-            animationSpec = tween(
-                durationMillis = 250,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveAccelerateEasing
-            )
-        ) + scaleOut(
-            targetScale = 0.94f,
-            animationSpec = tween(
-                durationMillis = 250,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveAccelerateEasing
-            )
-        ) + fadeOut(
-            animationSpec = tween(
-                durationMillis = 200,
-                easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveAccelerateEasing
-            )
-        )
+        enter = playerLayerEnter(),
+        exit = playerLayerExit()
     ) {
         LyricsSheet(
             stablePlayerStateFlow = playerViewModel.stablePlayerState,
@@ -1497,12 +1472,12 @@ private fun FullPlayerAlbumCoverSection(
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
     // Use a short deterministic tween instead of spring(StiffnessLow). The original
     // spring took ~1s to settle, producing ~60 frames of graphicsLayer invalidations
-    // that overlapped with any subsequent sheet-collapse gesture. A 260 ms tween
+    // that overlapped with any subsequent sheet-collapse gesture. A 300 ms tween
     // finishes well before the user can start the next gesture, keeping the album
     // art's "pause squish" visible but removing the long tail of frame work.
     val albumArtScale by animateFloatAsState(
         targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = AppMotion.emphasized(),
         label = "AlbumArtScale"
     )
 

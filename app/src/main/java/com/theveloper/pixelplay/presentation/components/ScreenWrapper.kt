@@ -7,7 +7,6 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDp
@@ -36,18 +35,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
-import com.theveloper.pixelplay.presentation.navigation.AOSP_TRANSITION_DURATION
 import com.theveloper.pixelplay.presentation.navigation.LocalNavAnimatedVisibilityScope
-import com.theveloper.pixelplay.presentation.navigation.M3EmphasizedEasing
 import com.theveloper.pixelplay.presentation.navigation.isMainRootRoute
+import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.PixelPlayStatusBarStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 
-
-// Dim/blur ramp in late (accelerate) so the screen behind stays readable at the start of a push.
-private val DepthEffectEasing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -123,7 +118,7 @@ fun ScreenWrapper(
     val animatedCornerRadius = if (transition != null) {
         val animatedValue by transition.animateFloat(
             // Same duration + easing as the AOSP slide/scale so the rounded corners never lag the motion.
-            transitionSpec = { tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing) },
+            transitionSpec = { tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingEmphasized) },
             label = "cornerRadius"
         ) { state ->
             if (shouldRunDepthEffects && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
@@ -136,7 +131,7 @@ fun ScreenWrapper(
     } else {
         val fallbackCornerRadius = remember { Animatable(targetRadius) }
         LaunchedEffect(targetRadius) {
-            fallbackCornerRadius.animateTo(targetRadius, animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing))
+            fallbackCornerRadius.animateTo(targetRadius, animationSpec = tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingEmphasized))
         }
         fallbackCornerRadius.value
     }
@@ -149,7 +144,7 @@ fun ScreenWrapper(
     }
     val animatedDimAlphaState = if (transition != null) {
         transition.animateFloat(
-            transitionSpec = { tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing) },
+            transitionSpec = { tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingLate) },
             label = "dimAlpha"
         ) { state ->
             if (shouldRunDepthEffects && shouldDim && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
@@ -161,7 +156,7 @@ fun ScreenWrapper(
     } else {
         val fallbackDimAlpha = remember { Animatable(targetDim) }
         LaunchedEffect(targetDim) {
-            fallbackDimAlpha.animateTo(targetDim, animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing))
+            fallbackDimAlpha.animateTo(targetDim, animationSpec = tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingLate))
         }
         fallbackDimAlpha.asState()
     }
@@ -170,7 +165,7 @@ fun ScreenWrapper(
     val targetBlur = if (shouldRunDepthEffects && shouldDim && !disableBlurAllOver) 24f else 0f
     val animatedBlurRadiusState = if (transition != null) {
         transition.animateDp(
-            transitionSpec = { tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing) },
+            transitionSpec = { tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingLate) },
             label = "blurRadius"
         ) { state ->
             if (shouldRunDepthEffects && shouldDim && !disableBlurAllOver && (state == EnterExitState.PostExit || state == EnterExitState.PreEnter)) {
@@ -182,7 +177,7 @@ fun ScreenWrapper(
     } else {
         val fallbackBlurRadius = remember { Animatable(targetBlur) }
         LaunchedEffect(targetBlur) {
-            fallbackBlurRadius.animateTo(targetBlur, animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = DepthEffectEasing))
+            fallbackBlurRadius.animateTo(targetBlur, animationSpec = tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingLate))
         }
         androidx.compose.runtime.remember {
             androidx.compose.runtime.derivedStateOf { fallbackBlurRadius.value.dp }

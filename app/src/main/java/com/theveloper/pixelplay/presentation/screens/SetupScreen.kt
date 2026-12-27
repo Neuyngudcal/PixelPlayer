@@ -1,6 +1,7 @@
 
 package com.theveloper.pixelplay.presentation.screens
 
+import androidx.compose.animation.animateContentSize
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -15,24 +16,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -162,6 +151,10 @@ import java.util.Locale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextOverflow
+import com.theveloper.pixelplay.presentation.components.contentStep
+import com.theveloper.pixelplay.presentation.components.contentSwitch
+import com.theveloper.pixelplay.presentation.components.iconSwap
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -1310,10 +1303,7 @@ fun LibraryHeaderPreview(isCompact: Boolean) {
         ) {
             AnimatedContent(
                 targetState = isCompact,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(400)) + scaleIn(initialScale = 0.95f))
-                        .togetherWith(fadeOut(animationSpec = tween(200)) + scaleOut(targetScale = 0.95f))
-                },
+                transitionSpec = { contentSwitch() },
                 label = "HeaderPreviewAnim"
             ) { compact ->
                 if (compact) {
@@ -1603,7 +1593,11 @@ fun PermissionPageLayout(
                 enabled = buttonEnabled,
                 contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp)
             ) {
-                AnimatedContent(targetState = granted, label = "ButtonAnim") { isGranted ->
+                AnimatedContent(
+                    targetState = granted,
+                    transitionSpec = { contentSwitch() },
+                    label = "ButtonAnim"
+                ) { isGranted ->
                     if (isGranted) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Check, null)
@@ -1963,10 +1957,7 @@ fun LibraryNavigationPillSetupShow(
                 AnimatedContent(
                     targetState = PillState(pageIndex = pageIndex, iconRes = iconRes, title = title),
                     transitionSpec = {
-                        val direction = targetState.pageIndex.compareTo(initialState.pageIndex).coerceIn(-1, 1)
-                        val slideIn = slideInHorizontally { fullWidth -> if (direction >= 0) fullWidth else -fullWidth } + fadeIn()
-                        val slideOut = slideOutHorizontally { fullWidth -> if (direction >= 0) -fullWidth else fullWidth } + fadeOut()
-                        slideIn.togetherWith(slideOut)
+                        contentStep(forward = targetState.pageIndex >= initialState.pageIndex)
                     },
                     label = "LibraryPillTitle"
                 ) { targetState ->
@@ -2056,10 +2047,10 @@ fun SetupBottomBar(
     isNextButtonEnabled: Boolean,
     isFinishButtonEnabled: Boolean
 ) {
+    val motionScheme = MaterialTheme.motionScheme
+
     // --- Animaciones para el Morphing y Rotación ---
-    val morphAnimationSpec = tween<Float>(durationMillis = 600, easing = FastOutSlowInEasing)
-    // Animación más lenta y sutil para la rotación
-    val rotationAnimationSpec = tween<Float>(durationMillis = 900, easing = FastOutSlowInEasing)
+    val morphAnimationSpec = AppMotion.emphasized<Float>(AppMotion.DURATION_HERO)
 
     // 1. Determina los porcentajes de las esquinas para la forma objetivo
     val targetShapeValues = when (pagerState.currentPage % 3) {
@@ -2077,7 +2068,7 @@ fun SetupBottomBar(
     // 3. Anima la rotación del botón para que gire 360 grados en cada cambio de página.
     val animatedRotation by animateFloatAsState(
         targetValue = pagerState.currentPage * 360f,
-        animationSpec = rotationAnimationSpec,
+        animationSpec = morphAnimationSpec,
         label = "Rotation"
     )
 
@@ -2108,13 +2099,7 @@ fun SetupBottomBar(
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 16.dp),
-                    transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInVertically { height -> height } + fadeIn()).togetherWith(slideOutVertically { height -> -height } + fadeOut())
-                        } else {
-                            (slideInVertically { height -> -height } + fadeIn()).togetherWith(slideOutVertically { height -> height } + fadeOut())
-                        }.using(SizeTransform(clip = false))
-                    },
+                    transitionSpec = { contentSwitch() },
                     label = "StepTextAnimation"
                 ) { targetPage ->
                     if (targetPage == 0) {
@@ -2182,12 +2167,7 @@ fun SetupBottomBar(
                     AnimatedContent(
                         modifier = Modifier.rotate(-animatedRotation),
                         targetState = pagerState.currentPage < pagerState.pageCount - 1,
-                        transitionSpec = {
-                            ContentTransform(
-                                targetContentEnter = fadeIn(animationSpec = tween(220, delayMillis = 90)) + scaleIn(initialScale = 0.9f, animationSpec = tween(220, delayMillis = 90)),
-                                initialContentExit = fadeOut(animationSpec = tween(90)) + scaleOut(targetScale = 0.9f, animationSpec = tween(90))
-                            ).using(SizeTransform(clip = false))
-                        },
+                        transitionSpec = { iconSwap(motionScheme) },
                         label = "AnimatedFabIcon"
                     ) { isNextPage ->
                         if (isNextPage) {
@@ -2382,10 +2362,7 @@ fun NavBarPreview(isDefault: Boolean) {
             ) {
                 AnimatedContent(
                     targetState = isDefault,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(400)) + slideInVertically { it })
-                            .togetherWith(fadeOut(animationSpec = tween(200)) + slideOutVertically { it })
-                    },
+                    transitionSpec = { contentSwitch() },
                     label = "NavbarPreviewAnim"
                 ) { default ->
                     if (default) {

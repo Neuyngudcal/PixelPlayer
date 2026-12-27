@@ -1,20 +1,15 @@
 package com.theveloper.pixelplay.presentation.components.subcomps
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -84,9 +79,13 @@ import com.theveloper.pixelplay.data.model.MusicFolder
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import java.io.File
 import androidx.compose.ui.res.stringResource
+import com.theveloper.pixelplay.presentation.components.contentSwitch
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 val defaultShape = RoundedCornerShape(26.dp) // Fallback shape
 val genHeight = 42.dp
+
+private data class ActionRowTab(val isFolders: Boolean, val isPlaylists: Boolean)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -119,8 +118,6 @@ fun LibraryActionRow(
     viewModeTooltipText: String = "",
     onViewModeToggleClick: () -> Unit = {}
 ) {
-    val shouldShowImport = isPlaylistTab && showImportButton
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -129,20 +126,14 @@ fun LibraryActionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AnimatedContent(
-            targetState = isFoldersTab,
+            // Carries the tab along, so the buttons that leave do not turn into those of the next tab.
+            targetState = ActionRowTab(isFolders = isFoldersTab, isPlaylists = isPlaylistTab),
+            contentKey = { tab -> tab.isFolders },
             label = "ActionRowContent",
-            transitionSpec = {
-                if (targetState) { // Transition to Folders (Breadcrumbs)
-                    slideInVertically { height -> height } + fadeIn() togetherWith
-                            slideOutVertically { height -> -height } + fadeOut()
-                } else { // Transition to other tabs (Buttons)
-                    slideInVertically { height -> -height } + fadeIn() togetherWith
-                            slideOutVertically { height -> height } + fadeOut()
-                }
-            },
+            transitionSpec = { contentSwitch(animateSize = false) },
             modifier = Modifier.weight(1f)
-        ) { isFolders ->
-            if (isFolders) {
+        ) { tab ->
+            if (tab.isFolders) {
                 Breadcrumbs(
                     currentFolder = currentFolder,
                     rootPath = folderRootPath,
@@ -151,6 +142,7 @@ fun LibraryActionRow(
                     onNavigateBack = onNavigateBack
                 )
             } else {
+                val shouldShowImport = tab.isPlaylists && showImportButton
                 val outerCorner = 26.dp
                 val innerCorner = 8.dp
 
@@ -195,13 +187,13 @@ fun LibraryActionRow(
                                 .clip(mainButtonShape)
                                 .indication(mainActionInteraction, ripple())
                         ) {
-                            val icon = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
-                            val text = if (isPlaylistTab) {
+                            val icon = if (tab.isPlaylists) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
+                            val text = if (tab.isPlaylists) {
                                 stringResource(R.string.library_action_new)
                             } else {
                                 stringResource(R.string.common_shuffle)
                             }
-                            val contentDesc = if (isPlaylistTab) {
+                            val contentDesc = if (tab.isPlaylists) {
                                 stringResource(R.string.library_cd_create_new_playlist)
                             } else {
                                 stringResource(R.string.common_shuffle_play)
@@ -233,18 +225,12 @@ fun LibraryActionRow(
                         enter = fadeIn() + expandHorizontally(
                             expandFrom = Alignment.Start,
                             clip = false, // <— evita el 「corte」 durante la expansión
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
+                            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                         ),
                         exit = fadeOut() + shrinkHorizontally(
                             shrinkTowards = Alignment.Start,
                             clip = false, // <— evita el 「corte」 durante la expansión
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
+                            animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
                         )
                     ) {
                         Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -66,7 +66,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 
 /** Wide, short cards, so a phone fits several rows on screen. */
 private const val GenreCardAspectRatio = 1.6f
@@ -245,12 +244,12 @@ private fun GenreCard(
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "genreCardSelectionScale"
     )
     val selectionBorderWidth by animateDpAsState(
         targetValue = if (isSelected) 2.5.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "genreCardSelectionBorder"
     )
 

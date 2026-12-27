@@ -28,12 +28,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -78,6 +75,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -151,6 +149,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.sharedPlayerViewModel
 import com.theveloper.pixelplay.ui.theme.LocalMiniPlayerSideMargin
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
+import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.ui.theme.PixelPlayTheme
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
 import com.theveloper.pixelplay.utils.CrashHandler
@@ -170,6 +169,8 @@ import com.theveloper.pixelplay.utils.CrashLogData
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import com.theveloper.pixelplay.presentation.navigation.topLevelFadeThroughEnter
+import com.theveloper.pixelplay.presentation.navigation.topLevelFadeThroughExit
 
 
 @Immutable
@@ -331,16 +332,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             AnimatedContent(
                                 targetState = showSetupScreen,
-                                transitionSpec = {
-                                    if (targetState) {
-                                        // Transition to Setup
-                                        fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400))
-                                    } else {
-                                        // Transition from Setup to Main App
-                                        scaleIn(initialScale = 0.95f, animationSpec = tween(450)) + fadeIn(animationSpec = tween(450)) togetherWith
-                                                slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(450)) + fadeOut(animationSpec = tween(450))
-                                    }
-                                },
+                                transitionSpec = { topLevelFadeThroughEnter() togetherWith topLevelFadeThroughExit() },
                                 label = "SetupTransition"
                             ) { shouldShowSetup ->
                                 if (shouldShowSetup) {
@@ -1129,6 +1121,9 @@ class MainActivity : ComponentActivity() {
                                                     placeable.placeRelative(0, 0)
                                                 }
                                             }
+                                            // Screens slide sideways when they change: keep them off the
+                                            // rail on one side and the Side-Docked player on the other.
+                                            .then(if (useNavigationRail) Modifier.clipToBounds() else Modifier)
                                     ) {
                                         CompositionLocalProvider(
                                             LocalPixelPlayWindowInfo provides effectiveLeftPaneWindowInfo,
@@ -1277,10 +1272,7 @@ class MainActivity : ComponentActivity() {
         // Animate progress smoothly instead of jumping in steps
         val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = syncProgress.progress,
-            animationSpec = androidx.compose.animation.core.spring(
-                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
-                stiffness = androidx.compose.animation.core.Spring.StiffnessLow
-            ),
+            animationSpec = AppMotion.emphasized(),
             label = "SyncProgressAnimation"
         )
         

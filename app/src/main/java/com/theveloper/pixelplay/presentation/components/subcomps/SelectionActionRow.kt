@@ -1,9 +1,6 @@
 package com.theveloper.pixelplay.presentation.components.subcomps
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -217,7 +214,7 @@ fun SelectionCountPill(
         visible = selectedCount > 0,
         enter = slideInVertically(
             initialOffsetY = { -it },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         ) + fadeIn() + scaleIn(initialScale = 0.8f),
         exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut() + scaleOut(targetScale = 0.8f),
         modifier = modifier

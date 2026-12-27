@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import com.theveloper.pixelplay.data.model.Album
+import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 
 /**
@@ -125,7 +126,7 @@ enum class AlbumHeroRole { GridCard, DetailHeader }
 private val AlbumGridCardArtworkShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 
 private val AlbumHeroBoundsTransform = BoundsTransform { _, _ ->
-    tween(durationMillis = CONTAINER_TRANSFORM_DURATION, easing = M3EmphasizedEasing)
+    tween(durationMillis = AppMotion.DURATION_HERO, easing = AppMotion.EasingEmphasized)
 }
 
 private fun albumHeroKey(albumId: Long): String = "album_hero_$albumId"
@@ -150,14 +151,14 @@ fun Modifier.albumHeroBounds(albumId: Long, role: AlbumHeroRole): Modifier {
             // it decodes); the incoming side shows up early. No blank frames, no long overlap.
             enter = fadeIn(
                 animationSpec = tween(
-                    durationMillis = CONTAINER_TRANSFORM_DURATION,
-                    easing = M3EmphasizedDecelerateEasing
+                    durationMillis = AppMotion.DURATION_HERO,
+                    easing = AppMotion.EasingEmphasizedDecelerate
                 )
             ),
             exit = fadeOut(
                 animationSpec = tween(
-                    durationMillis = CONTAINER_TRANSFORM_DURATION,
-                    easing = M3EmphasizedAccelerateEasing
+                    durationMillis = AppMotion.DURATION_HERO,
+                    easing = AppMotion.EasingEmphasizedAccelerate
                 )
             ),
             boundsTransform = AlbumHeroBoundsTransform,

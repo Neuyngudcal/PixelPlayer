@@ -5,8 +5,6 @@ import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,6 +102,7 @@ import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @Composable
 fun OfflineModelHubScreen(
@@ -186,7 +185,7 @@ fun OfflineModelHubScreen(
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
             val targetValue = if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
             if (topBarHeight.value != targetValue) {
-                coroutineScope.launch { topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium)) }
+                coroutineScope.launch { topBarHeight.animateTo(targetValue, AppMotion.headerSnap()) }
             }
         }
     }

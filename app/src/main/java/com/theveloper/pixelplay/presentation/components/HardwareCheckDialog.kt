@@ -79,6 +79,11 @@ fun HardwareCheckDialog(
         text = {
             AnimatedContent(
                 targetState = benchmarkState,
+                // Progress ticks update the running step in place.
+                contentKey = { state ->
+                    if (state is BenchmarkStepState.RunningStep) BenchmarkStepState.Idle::class else state::class
+                },
+                transitionSpec = { contentSwitch() },
                 label = "HardwareBenchmarkState"
             ) { state ->
                 Column(

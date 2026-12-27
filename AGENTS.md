@@ -87,9 +87,9 @@ Before writing or modifying ANY UI/UX code, you MUST mentally execute and verify
 5. **Non-Uniform Scale Guardrail:**
    - NEVER apply non-uniform `scaleY != scaleX` (`visualOvershootScaleY`) directly to a full-screen container holding square album art or circular buttons. Dampen any vertical squash/stretch by `(1f - expansionFraction)` so it only affects the collapsed MiniPlayer bar.
 6. **Screen Navigation Transition Patterns (official M3 transitions):**
-   - M3 screen transitions still use the easing + duration system, so `NavHost` transitions stay `tween` + emphasized easing from `presentation/navigation/Transitions.kt`. NEVER convert them to `*SpatialSpec()` springs. Common transitions must not bounce.
-   - **Forward / backward** (parent → child): `aospSharedAxis*`.
-   - **Top level** (navigation bar / rail destination switch): `topLevelFadeThroughEnter/Exit` (fade out fully, then fade in). NEVER a lateral slide between top-level destinations.
+   - M3 screen transitions still use the easing + duration system, so `NavHost` transitions stay `tween` + emphasized easing from `presentation/navigation/Transitions.kt`, with durations and easings from `AppMotion` (`ui/theme/AppMotion.kt`). NEVER convert them to `*SpatialSpec()` springs. Common transitions must not bounce.
+   - **Forward / backward** (parent → child): `aospSharedAxis*`. Back mirrors forward. While the finger drives predictive back, `backGesture*` keeps the page visible under it.
+   - **Top level** (any tap on the navigation bar / rail, also from a detail screen): `topLevelFadeThroughEnter/Exit` (fade out fully, then fade in). NEVER a lateral slide between top-level destinations.
    - **Lateral** (tabs, carousels): pager slide without fade.
    - **Container transform**: only for hero moments with shallow hierarchy (e.g. MiniPlayer ↔ FullPlayer, Library album grid card ↔ `AlbumDetail` header via `Modifier.albumHeroBounds` in `presentation/navigation/SharedHeroTransitions.kt`); not for deep hierarchies. Never call `sharedBounds` / `sharedElement` directly elsewhere.
    - **Clean fades**: fade old content out before fading new content in; avoid long cross-fades.

@@ -5,12 +5,6 @@ package com.theveloper.pixelplay.presentation.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,6 +93,7 @@ import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
 import com.theveloper.pixelplay.utils.StorageInfo
 import java.io.File
+import androidx.compose.foundation.lazy.LazyListState
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -140,10 +135,11 @@ fun FileExplorerDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "file_explorer_dialog"
             ) {
                 Surface(
@@ -202,7 +198,8 @@ fun FileExplorerContent(
     leadingContent: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val listState = rememberLazyListState()
+    // One per folder: while two folders switch, the one that leaves keeps its own scroll position.
+    val listState = remember(currentPath) { LazyListState() }
     val safeSelectedStorageIndex = remember(availableStorages, selectedStorageIndex) {
         if (availableStorages.isEmpty()) {
             0
@@ -370,18 +367,20 @@ fun FileExplorerContent(
                     .padding(horizontal = 18.dp)
             ) {
                 AnimatedContent(
-                    targetState = Triple(
-                        currentPath,
-                        directoryChildren,
-                        listOf(isLoading, isPriming, isReady, isCurrentDirectoryResolved)
+                    targetState = ExplorerPage(
+                        path = currentPath,
+                        children = directoryChildren,
+                        isLoading = showLoadingState,
+                        listState = listState
                     ),
+                    // Not the entries themselves: allowing or blocking one must not fade the whole list.
+                    contentKey = { page -> Triple(page.path, page.isLoading, page.children.isEmpty()) },
                     label = "directory_content",
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(200))
-                    }
-                ) { (_, children, _) ->
+                    transitionSpec = { contentSwitch() }
+                ) { page ->
+                    val children = page.children
                     when {
-                        showLoadingState -> ExplorerLoadingState(
+                        page.isLoading -> ExplorerLoadingState(
                             message = loadingMessage,
                             supportingText = loadingHint
                         )
@@ -401,10 +400,10 @@ fun FileExplorerContent(
                                     ),
                                 contentPadding = PaddingValues(
                                     bottom = 24.dp,
-                                    end = if (LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward)) 24.dp else 0.dp
+                                    end = if (LocalShowScrollbar.current && (page.listState.canScrollForward || page.listState.canScrollBackward)) 24.dp else 0.dp
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                                state = listState
+                                state = page.listState
                             ) {
                                 items(children, key = { it.file.absolutePath }) { directoryEntry ->
                                     val displayCount = directoryEntry.totalAudioCount
@@ -452,6 +451,13 @@ fun FileExplorerContent(
         }
     }
 }
+
+private data class ExplorerPage(
+    val path: File,
+    val children: List<DirectoryEntry>,
+    val isLoading: Boolean,
+    val listState: LazyListState
+)
 
 @Composable
 private fun ExplorerEmptyState(

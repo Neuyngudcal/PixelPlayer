@@ -3,7 +3,6 @@ package com.theveloper.pixelplay.presentation.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -262,13 +261,13 @@ fun ExpressiveScrollBar(
         
         val animatedWidth by animateDpAsState(
             targetValue = if (isInteracting) expandedIndicatorWidth else thickness,
-            animationSpec = tween(durationMillis = 200),
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "WidthAnimation"
         )
         
         val iconAlpha by animateFloatAsState(
             targetValue = if (isInteracting) 1f else 0f,
-            animationSpec = tween(durationMillis = 200),
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "IconAlpha"
         )
         val density = LocalDensity.current
@@ -476,10 +475,7 @@ fun ExpressiveScrollBar(
                         if (shouldSmoothJump) {
                             displayedProgress.animateTo(
                                 targetValue = targetProgress,
-                                animationSpec = tween(
-                                    durationMillis = 70,
-                                    easing = FastOutSlowInEasing
-                                )
+                                animationSpec = tween(70) // Motion: smooths single scroll steps, has to keep up with the list
                             )
                         } else {
                             displayedProgress.snapTo(targetProgress)
@@ -517,17 +513,17 @@ fun ExpressiveScrollBar(
 
         val dragLabelAlpha by animateFloatAsState(
             targetValue = if (showDragLabel) 1f else 0f,
-            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "DragLabelAlpha"
         )
         val dragLabelScale by animateFloatAsState(
             targetValue = if (showDragLabel) 1f else 0.82f,
-            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "DragLabelScale"
         )
         val dragLabelSlide by animateDpAsState(
             targetValue = if (showDragLabel) 0.dp else 8.dp,
-            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "DragLabelSlide"
         )
 

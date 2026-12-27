@@ -14,10 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,6 +105,8 @@ import coil.request.ImageRequest
 import coil.size.Size
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.ui.theme.AppMotion
+import androidx.compose.material3.MaterialTheme
 
 private const val UseSharedCollapsibleTopBarProbe = true
 
@@ -244,7 +243,7 @@ fun ArtistDetailScreen(
 
             if (topBarHeight.value != targetValue) {
                 coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
+                    topBarHeight.animateTo(targetValue, AppMotion.headerSnap())
                 }
             }
         }
@@ -378,9 +377,9 @@ fun ArtistDetailScreen(
                                         Box(
                                             modifier = Modifier
                                                 .animateItem(
-                                                    fadeInSpec = tween(durationMillis = 160),
-                                                    fadeOutSpec = tween(durationMillis = 120),
-                                                    placementSpec = tween(durationMillis = 180)
+                                                    fadeInSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
+                                                    fadeOutSpec = AppMotion.emphasized(AppMotion.DURATION_QUICK),
+                                                    placementSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
                                                 )
                                                 .fillMaxWidth()
                                                 .height(10.dp)
@@ -395,9 +394,9 @@ fun ArtistDetailScreen(
                                     ) { songIndex, song ->
                                         ArtistAlbumSectionSongItem(
                                             modifier = Modifier.animateItem(
-                                                fadeInSpec = tween(durationMillis = 180),
-                                                fadeOutSpec = tween(durationMillis = 120),
-                                                placementSpec = tween(durationMillis = 200)
+                                                fadeInSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
+                                                fadeOutSpec = AppMotion.emphasized(AppMotion.DURATION_QUICK),
+                                                placementSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
                                             ),
                                             song = song,
                                             songIndex = songIndex,
@@ -731,7 +730,7 @@ private fun CollapsibleAlbumSectionHeader(
 ) {
     val expandIconRotation by animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 260),
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "ArtistAlbumExpandRotation"
     )
     val subtitle = remember(section.year, section.songs.size) {

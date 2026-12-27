@@ -1,16 +1,13 @@
 package com.theveloper.pixelplay.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
 import android.Manifest
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
@@ -1550,10 +1547,7 @@ private fun EmptyDeviceState(
         ) {
             AnimatedContent(
                 targetState = mode,
-                transitionSpec = {
-                    fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) togetherWith
-                        fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
-                },
+                transitionSpec = { contentSwitch() },
                 contentAlignment = Alignment.Center,
                 label = "emptyDeviceScanningTransition"
             ) { currentMode ->
@@ -1684,7 +1678,7 @@ private fun CastDeviceRow(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 9000, easing = LinearEasing),
+                animation = tween(durationMillis = 9000, easing = LinearEasing), // Motion: endless loop
                 repeatMode = RepeatMode.Restart
             ),
             label = "deviceRotation"

@@ -4,7 +4,6 @@ package com.theveloper.pixelplay.presentation.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,8 @@ import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.ui.theme.ShapeCache
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.presentation.components.contentStep
+import com.theveloper.pixelplay.presentation.components.contentSwitch
 
 @Composable
 fun QuickFillDialog(
@@ -93,7 +94,11 @@ fun QuickFillContent(
         Column(modifier = Modifier.fillMaxSize()) {
             CenterAlignedTopAppBar(
                 title = {
-                    AnimatedContent(targetState = step, label = "Title") { s ->
+                    AnimatedContent(
+                        targetState = step,
+                        transitionSpec = { contentSwitch() },
+                        label = "Title"
+                    ) { s ->
                         Text(
                             if (s == 0) stringResource(R.string.quick_fill_select_songs)
                             else stringResource(R.string.quick_fill_choose_genre),
@@ -126,13 +131,8 @@ fun QuickFillContent(
 
             AnimatedContent(
                 targetState = step,
-                transitionSpec = {
-                    if (targetState > initialState) {
-                        slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
-                    } else {
-                        slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
-                    }
-                },
+                transitionSpec = { contentStep(forward = targetState > initialState) },
+                label = "Step",
                 modifier = Modifier.weight(1f)
             ) { s ->
                 if (s == 0) {

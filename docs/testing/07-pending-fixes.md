@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-019`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-024`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -21,6 +21,11 @@
 | Icon ứng dụng mới, đổi theo giao diện sáng/tối | `TC-NEW-015`, `TC-NEW-016` |
 | Lưới thể loại ở màn Tìm kiếm: số cột theo bề rộng màn hình, thẻ trượt theo tay khi kéo trình phát | `TC-NEW-017`, `TC-NEW-018` |
 | Lưới bài hát và album ở Thư viện: số cột theo chỗ trống thật; máy 10 inch dựng dọc mở trình phát toàn màn hình | `TC-NEW-019` |
+| Trang chủ: tiêu đề "Tuyển tập của bạn" đổi số dòng khi kéo trình phát, khối ảnh nghiêng bị xén đáy | `TC-NEW-020` |
+| Máy tính bảng: trang đang chuyển trượt đè lên thanh điều hướng và ló ra cạnh trình phát | `TC-NEW-021` |
+| Chuyển trang theo quy chuẩn mới (đợt 1): Quay lại đối xứng với mở, thanh điều hướng luôn mờ dần | `TC-NEW-022` |
+| Đổi nội dung trong màn theo quy chuẩn mới (đợt 2): tìm kiếm, tạo danh sách, thư mục, lời bài hát | `TC-NEW-023` |
+| Mọi thời lượng, lò xo của hiệu ứng lấy từ giá trị chung (đợt 3), có kiểm tra tự động | `TC-NEW-024` |
 
 ---
 
@@ -483,6 +488,7 @@
   4. Khi trình phát đang mở, đổi sang dạng danh sách rồi về dạng lưới, sau đó thu nhỏ trình phát.
   5. Lặp lại bước 1 đến 3 ở tab Album. Mở một album rồi quay lại.
   6. Lặp lại bước 1 và 2 với từng cỡ màn hình trong bảng dưới (máy ảo: `wm size`, `wm density 320`).
+  7. Kéo thật chậm `MiniPlayer` lên rồi xuống ở tab Bài hát và tab Album, nhìn mép dưới của ảnh bìa trên từng thẻ.
 - **Kết quả kỳ vọng:**
 
 | Cỡ màn hình (dp) | Số cột khi thu nhỏ | Số cột khi mở |
@@ -498,6 +504,7 @@
   - Khi kéo, từng thẻ trượt theo tay; không thẻ nào nhảy cóc hay biến mất.
   - Bước 3: mở rồi thu nhỏ mà không cuộn thì về đúng chỗ cũ.
   - Bước 4: danh sách không nhảy sang chỗ khác.
+  - Bước 7: ảnh bìa hoà liền vào nền thẻ, không lúc nào có vệt kẻ ngang ở mép dưới ảnh.
 - **Kết quả (27/12/2026, máy ảo Android, bản release, 12 bài hát):**
   - Bước 1, 2 (1280 x 800) và số cột ở mọi cỡ trong bảng, trừ 924 x 1480: đạt.
   - Bước 5: số cột đúng; chưa kéo chậm.
@@ -512,6 +519,67 @@
   - **Quay video:** Quay 120 fps bước 2 trên bản **release**, lưu `TC-NEW-019.mp4`.
   - **Đo đạc / Công cụ:** `dumpsys gfxinfo` khi mở và thu nhỏ trình phát ở Thư viện.
 - **Test tự động đi kèm:** `AdaptiveCardGridTest`, `NowPlayingLayoutPolicyTest`, `AdaptiveLayoutTest`.
+- **Kết quả (27/12/2026, máy ảo Android, bản release):**
+  - Bước 7: đạt ở 5 vị trí giữ tay trên mỗi tab, chỉ với 2 ảnh bìa mẫu.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 03:59):**
+  - Bước 7: đạt, giữ tay ở 3 vị trí trên mỗi tab, không thấy vệt ngang.
+  - Độ mượt ở tab Album (5 lượt): mở 120 fps, thu nhỏ 119 fps, khoảng hở dài nhất 18 ms.
+
+---
+
+### TC-NEW-020: Tiêu đề và cụm ảnh ở Trang chủ khi kéo trình phát
+- **Màn hình / Tính năng:** Trang chủ trên máy tính bảng, "Tuyển tập của bạn": `HomeScreen.kt`, `AlbumArtCollage.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Điều kiện tiên quyết:**
+  - Máy tính bảng để ngang, có một bài đang tạm dừng, trình phát dạng cột bên.
+- **Các bước thực hiện:**
+  1. Mở **Trang chủ**, trình phát đang mở. Ghi lại số dòng của tiêu đề.
+  2. Kéo thật chậm trình phát xuống hết, rồi kéo lên hết.
+  3. Nhìn đáy của 5 khối ảnh, lúc đứng yên và lúc đang kéo.
+  4. Đổi từng kiểu xếp ảnh trong **Cài đặt**, lặp lại bước 3.
+  5. Lặp lại bước 1 đến 3 khi dựng dọc máy, và bước 3 trên điện thoại.
+- **Kết quả kỳ vọng:**
+  - Tiêu đề giữ nguyên số dòng và chỗ ngắt dòng, chỉ lớn lên hoặc nhỏ lại đều theo tay.
+  - Dòng phụ, nút trộn bài và cụm ảnh trôi liền mạch, không nhảy.
+  - Không khối ảnh nào bị xén phẳng; cụm ảnh không đè lên phần bên cạnh.
+- **Kết quả (27/12/2026, máy ảo Android, bản release):**
+  - Bước 1 đến 3 (1480 x 924, tiếng Việt): đạt, tiêu đề luôn 2 dòng, đủ 5 khối ảnh.
+  - Bước 5: điện thoại 411 x 915 hiện đủ hình; chưa kéo khi dựng dọc máy tính bảng.
+  - Chưa thử: bước 4.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 03:59):**
+  - Bước 1 đến 3: đạt.
+  - Độ mượt ở Trang chủ (5 lượt): mở 121 fps, thu nhỏ 119 fps, khoảng hở dài nhất 20 ms.
+  - Chưa thử: bước 4, và bước 5 khi dựng dọc máy.
+
+---
+
+### TC-NEW-021: Chuyển trang không đè lên thanh điều hướng
+- **Màn hình / Tính năng:** Chuyển trang trên máy tính bảng: `MainActivity.kt`, `Transitions.kt`, `AppNavigation.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Điều kiện tiên quyết:**
+  - Máy tính bảng để ngang, có thanh điều hướng bên trái, trình phát dạng cột bên đang mở.
+- **Các bước thực hiện:**
+  1. Ở **Trang chủ** mở **Thống kê nghe nhạc**, rồi bấm nút quay lại.
+  2. Ở **Tìm kiếm** mở một thể loại, rồi quay lại. Làm tương tự với một album ở **Thư viện**.
+  3. Quay lại bằng cử chỉ vuốt cạnh, kéo chậm và dừng giữa chừng.
+  4. Đang ở trang chi tiết, bấm từng mục trên thanh điều hướng.
+  5. Lặp lại bước 1 đến 4 khi trình phát thu nhỏ, và bước 1, 2 trên điện thoại.
+- **Kết quả kỳ vọng:**
+  - Thanh điều hướng luôn hiện đủ, không trang nào vẽ đè lên.
+  - Không có gì ló ra ở mép phải trình phát.
+  - Trang cũ mờ hẳn rồi trang mới mới hiện rõ, hai trang không chồng chữ lên nhau.
+  - Trên điện thoại, hiệu ứng chuyển trang như cũ.
+- **Kết quả (27/12/2026, máy ảo Android, bản release):**
+  - Bước 1, bước 2 với thể loại (trình phát đang mở): đạt.
+  - Chưa thử: album ở bước 2, bước 3, bước 4, bước 5.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 03:59):**
+  - Bước 1, 2, 3: đạt.
+  - Bước 4: đạt với mục Trang chủ, bấm từ trang chi tiết album; các mục khác chưa thử.
+  - Chưa thử: bước 5.
 
 ---
 
@@ -538,3 +606,93 @@
 - `TC-NEW-014`: chưa thử DeX.
 
 **Ghi chú:** khi bàn phím mở trên tablet ngang, hộp tìm lời thủ công vẫn dùng được hai ô nhập và nút Search, nhưng các nút bên dưới bị bàn phím che cho tới khi đóng bàn phím.
+
+---
+
+### TC-NEW-022: Chuyển trang theo quy chuẩn mới (đợt 1)
+- **Màn hình / Tính năng:** Mọi lần chuyển trang: `AppMotion.kt`, `Transitions.kt`, `AppNavigation.kt`, `NavControllerExtensions.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: trên điện thoại còn thiếu phần vuốt cạnh
+- **Điều kiện tiên quyết:**
+  - Bản release. Bật điều hướng bằng cử chỉ. Có một bài đang tạm dừng.
+- **Các bước thực hiện:**
+  1. **Trang chủ** → **Thống kê nghe nhạc** → bấm nút Quay lại trên màn hình.
+  2. **Thư viện** → mở một album → bấm **Trang chủ** trên thanh điều hướng.
+  3. Mở một album, rồi lần lượt bấm **Tìm kiếm** và **Thư viện** trên thanh điều hướng.
+  4. Quay lại **Thư viện** đang mở album (mục vừa rời đi), rồi quay lại bằng nút và bằng cử chỉ.
+  5. Từ một trang chi tiết, vuốt cạnh thật chậm, dừng giữa chừng rồi huỷ. Vuốt lần nữa và thả để quay lại.
+  6. Bấm nhanh qua lại các mục trên thanh điều hướng.
+  7. Lặp lại trên điện thoại; thêm bước mở album từ lưới rồi quay lại.
+- **Kết quả kỳ vọng:**
+  - Bước 1: quay lại là ảnh gương của mở; trang cũ mờ hết rồi trang trước mới hiện, không trang nào trượt đè lên trang kia.
+  - Bước 2, 3: luôn mờ dần tại chỗ, không trượt ngang.
+  - Bước 4: vẫn trượt như một lần quay lại thật.
+  - Bước 5: trang bám theo tay suốt lúc kéo; huỷ thì về đúng chỗ cũ.
+  - Bước 6: không kẹt, không màn trắng.
+  - Bước 7: trên điện thoại ảnh bìa vẫn phóng ra và thu về đúng thẻ.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 04:35):**
+  - Bước 1 đến 6: đạt, không văng ứng dụng.
+  - Độ mượt: Trang chủ ↔ Thống kê 770 khung, giật 1,04 %; thanh điều hướng 1000 khung, giật 0,10 %.
+- **Kết quả (27/12/2026, máy ảo Android cỡ điện thoại, cùng bản):**
+  - Mở album từ lưới rồi quay lại, mở Cài đặt rồi quay lại, đổi mục trên thanh dưới: đạt.
+  - Chưa thử: vuốt cạnh để quay lại; điện thoại thật.
+
+---
+
+### TC-NEW-023: Đổi nội dung trong màn theo quy chuẩn mới (đợt 2)
+- **Màn hình / Tính năng:** `ContentTransitions.kt`; Tìm kiếm, Tạo danh sách phát, Điền nhanh thể loại, Thư mục, Lời bài hát, Thiết lập ban đầu, các hộp thoại phủ kín màn hình
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn phần Thiết lập ban đầu, Điền nhanh thể loại, bấm yêu thích và điện thoại
+- **Điều kiện tiên quyết:**
+  - Bản release. Có bài có lời chạy theo nhạc, bài chỉ có lời thường và bài không có lời. Có thư mục lồng nhau.
+- **Các bước thực hiện:**
+  1. **Tìm kiếm**: gõ từ khoá có kết quả, gõ tiếp thành từ khoá không có kết quả, rồi xoá hết.
+  2. **Thư viện** → **Danh sách phát** → tạo mới → đổi kiểu bìa → bấm sang bước chọn bài → quay lại → đóng.
+  3. Vừa mở lại ứng dụng: **Thư viện** → **Danh sách phát** → **Thư mục**; mở hai cấp thư mục rồi quay lại từng cấp.
+  4. Ở một thẻ bất kỳ trong **Thư viện**, giữ một bài để chọn, rồi bỏ chọn.
+  5. Mở bảng **Lời bài hát** cạnh trình phát và toàn màn hình; chuyển bài; bấm yêu thích khi đang xem lời; đổi giữa lời chạy và lời thường.
+  6. Đổi qua lại giữa **Hàng đợi** và **Lời bài hát** trong bảng cạnh trình phát.
+  7. Mở **Sửa thông tin bài hát** rồi đóng mà không lưu.
+  8. Trên máy mới cài: chạy hết phần **Thiết lập ban đầu**.
+- **Kết quả kỳ vọng:**
+  - Bước 1: không hiện "Không tìm thấy" khi còn đang gõ; nội dung cũ mờ hết rồi nội dung mới mới hiện.
+  - Bước 2: đổi bước thì hai trang trượt sát nhau theo hướng; tiêu đề và bìa mờ cũ hiện mới.
+  - Bước 3: mở và quay lại đối xứng; thư mục đang rời đi giữ nguyên danh sách của nó; không nháy "Không tìm thấy thư mục nào", nút "Mới" không đổi thành "Trộn bài" khi mờ đi.
+  - Bước 4, 6: mờ dần tại chỗ, không trượt.
+  - Bước 5: mở và đóng lời thì chữ không đè lên ảnh bìa; bài mới mở đúng dòng đang hát; bấm yêu thích không làm đầu trang nháy.
+  - Bước 7: hộp thoại trượt hẳn từ dưới lên và hạ xuống, không lẫn với màn phía sau, không giật.
+  - Bước 8: chữ "Bước n" mờ cũ hiện mới, nút tiếp theo đổi biểu tượng êm.
+- **Test tự động:** `SearchStateHolderTest`.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 05:03 đến 22:55):**
+  - Đạt: bước 1 đến 4, bước 6, bước 7; bước 5 trừ phần bấm yêu thích. Không văng ứng dụng.
+  - Lỗi thấy khi thử, đã sửa và thử lại đạt: nút "Mới" đổi thành "Trộn bài" khi mờ đi; thẻ Thư mục nháy "Không tìm thấy thư mục nào"; chữ lời đè lên ảnh bìa khi mở, đóng lời; hộp thoại phủ kín lẫn với màn phía sau lúc mở.
+  - Độ mượt: mở, đóng lời 778 khung, giật 1,03 %; thư mục 2786 khung, giật 0 %; hộp tạo danh sách phát 604 khung, giật 1,32 %.
+  - Chưa thử: bước 8, Điền nhanh thể loại, bấm yêu thích khi đang xem lời, điện thoại.
+
+---
+
+### TC-NEW-024: Hiệu ứng nhỏ dùng giá trị chung (đợt 3)
+- **Màn hình / Tính năng:** `AppMotion.kt`, `scripts/check-standards.sh` và mọi hiệu ứng nhỏ trong app
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn bước 7, chọn album ở bước 2 và điện thoại
+- **Điều kiện tiên quyết:**
+  - Bản release. Có album nhiều bài, hàng đợi có ít nhất 5 bài.
+- **Các bước thực hiện:**
+  1. Chạy `scripts/check-standards.sh`. Thêm thử `tween(250)`, `spring(...)` và một `AnimatedContent` thiếu `transitionSpec` rồi chạy lại.
+  2. **Thư viện**: giữ một bài, một album để chọn; kéo thanh cuộn bên phải; mở bảng sắp xếp và đổi chiều.
+  3. Mở trang nghệ sĩ: mở và đóng một album trong danh sách; kéo lưng chừng đầu trang rồi thả.
+  4. Hàng đợi: kéo đổi chỗ một bài, vuốt một bài sang trái rồi hoàn tác.
+  5. Trình phát: tạm dừng, phát lại, kéo thanh nhạc, xem lời đang chạy.
+  6. **Cài đặt**: bật và tắt một công tắc; kéo lưng chừng đầu trang rồi thả; bật và tắt ReplayGain.
+  7. **Cài đặt** → chuyển bài: bật và tắt chuyển tiếp mượt.
+- **Kết quả kỳ vọng:**
+  - Bước 1: lần đầu 0 lỗi; lần sau báo đúng ba lỗi vừa thêm.
+  - Bước 2 đến 7: mọi thứ chuyển động như trước hoặc gọn hơn, không vọt quá đích, không nháy, không văng.
+- **Kết quả (27/12/2026, Tab S10 Ultra, bản release dựng 23:17):**
+  - Đạt: bước 1; bước 2 với bài hát; bước 3, đầu trang co giãn thử ở màn Thống kê; bước 4; bước 5; bước 6. Không văng ứng dụng.
+  - Độ mượt: mở, đóng hàng đợi 2288 khung; lời bài hát 2306 khung; chọn bài 1556 khung; đổi thẻ Thư viện 1452 khung; tất cả giật 0 %.
+  - Chưa thử: bước 7, chọn album, điện thoại.
+  - Thấy khi thử, có từ trước đợt 3 và chưa sửa: trên máy tính bảng, mỗi lần trang nghệ sĩ hiện ra thì trình phát cạnh bên tự thu nhỏ (`collapsePlayerSheet()` trong `ArtistDetailScreen`).

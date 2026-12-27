@@ -12,8 +12,6 @@ import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.navigation.navigateSafelyReplacing
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +116,7 @@ import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private const val UseSharedCollapsibleTopBarProbe = true
 
@@ -330,7 +329,7 @@ fun AlbumDetailScreen(
                             coroutineScope.launch {
                                 topBarHeight.animateTo(
                                     targetValue,
-                                    spring(stiffness = Spring.StiffnessMedium)
+                                    AppMotion.headerSnap()
                                 )
                             }
                         }

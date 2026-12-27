@@ -28,17 +28,12 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,6 +180,11 @@ import com.theveloper.pixelplay.presentation.screens.settings.SettingsDetailDest
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
+import com.theveloper.pixelplay.presentation.components.DisableDialogWindowAnimation
+import com.theveloper.pixelplay.presentation.components.fullScreenDialogEnter
+import com.theveloper.pixelplay.presentation.components.fullScreenDialogExit
+import com.theveloper.pixelplay.presentation.components.iconSwap
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -402,7 +402,7 @@ fun SettingsCategoryScreen(
 
             if (topBarHeight.value != targetValue) {
                 coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
+                    topBarHeight.animateTo(targetValue, AppMotion.headerSnap())
                 }
             }
         }
@@ -883,8 +883,8 @@ fun SettingsCategoryScreen(
                             )
                             AnimatedVisibility(
                                 visible = uiState.replayGainEnabled,
-                                enter = expandVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 400f)) + fadeIn(animationSpec = spring(stiffness = 400f)),
-                                exit = shrinkVertically(animationSpec = spring(stiffness = 500f)) + fadeOut(animationSpec = spring(stiffness = 500f))
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut()
                             ) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.settings_gain_mode_title),
@@ -1680,7 +1680,7 @@ fun SettingsCategoryScreen(
             // Block interaction during transition
             var isTransitioning by remember { mutableStateOf(true) }
             LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(com.theveloper.pixelplay.presentation.navigation.AOSP_TRANSITION_DURATION.toLong())
+                kotlinx.coroutines.delay(com.theveloper.pixelplay.ui.theme.AppMotion.DURATION_PAGE.toLong())
                 isTransitioning = false
             }
 
@@ -2159,10 +2159,11 @@ private fun BackupSectionSelectionDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "backup_section_dialog"
             ) {
                 Surface(
@@ -2479,9 +2480,10 @@ private fun BackupSectionSelectableCard(
                     onCheckedChange = { onToggle() },
                     enabled = enabled,
                     thumbContent = {
+                        val motionScheme = MaterialTheme.motionScheme
                         AnimatedContent(
                             targetState = selected,
-                            transitionSpec = { fadeIn(tween(100)) togetherWith fadeOut(tween(100)) },
+                            transitionSpec = { iconSwap(motionScheme) },
                             label = "switch_thumb_icon"
                         ) { isSelected ->
                             Icon(
@@ -2547,7 +2549,7 @@ private fun BackupTransferProgressDialogHost(progress: BackupTransferProgressUpd
 private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.emphasized(),
         label = "BackupTransferProgress"
     )
     val progressPercent = (animatedProgress * 100f).roundToInt().coerceIn(0, 100)
@@ -2702,10 +2704,11 @@ private fun ImportFileSelectionDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "import_file_selection_dialog"
             ) {
                 Surface(

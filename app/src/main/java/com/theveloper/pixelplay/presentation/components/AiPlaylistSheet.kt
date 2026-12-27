@@ -4,13 +4,11 @@ package com.theveloper.pixelplay.presentation.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -111,7 +109,7 @@ fun AiPlaylistSheet(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = FastOutSlowInEasing),
+            animation = tween(3000, easing = FastOutSlowInEasing), // Motion: endless loop
             repeatMode = RepeatMode.Restart
         ),
         label = "rotation"
@@ -120,7 +118,7 @@ fun AiPlaylistSheet(
         initialValue = 1f,
         targetValue = 1.15f,
         animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = FastOutSlowInEasing),
+            animation = tween(800, easing = FastOutSlowInEasing), // Motion: endless loop
             repeatMode = RepeatMode.Reverse
         ),
         label = "scale"
@@ -132,20 +130,14 @@ fun AiPlaylistSheet(
     // Animated scale for the button - shrinks when pressed, bounces back when released
     val buttonScale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "buttonScale"
     )
     
     // Animated corner radius - more squared when pressed
     val buttonCornerRadius by animateDpAsState(
         targetValue = if (isPressed || isGenerating) 24.dp else 50.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "buttonCorner"
     )
     

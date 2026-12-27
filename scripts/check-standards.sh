@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Checks lines ADDED in the current change set against the project standards
-# (AGENTS.md §3, docs/standards/*). Existing legacy code is not reported.
+# (AGENTS.md §3, docs/standards/*). Existing legacy code is not reported, except for the motion rules:
+# those hold for the whole app, so they always check every file.
 #
 # Usage:
 #   scripts/check-standards.sh            # diff vs merge-base with origin/main (or HEAD), incl. uncommitted + untracked
 #   scripts/check-standards.sh <base-ref> # diff vs an explicit ref
 #
-# Suppress a finding on a specific line by adding `// Legacy: <reason>` to that same line.
+# Suppress a finding on a specific line by adding `// Legacy: <reason>` to that same line
+# (`// Motion: <reason>` for an endless loop, or motion that follows the music or a finger).
 # Exit code: 1 if any ERROR, 0 otherwise (WARNs do not fail).
 
 set -euo pipefail
@@ -34,8 +36,7 @@ added="$(
 )"
 
 if [[ -z "$added" ]]; then
-  echo "check-standards: no added Kotlin lines vs ${base:0:12}."
-  exit 0
+  echo "check-standards: no added Kotlin lines vs ${base:0:12}; checking the motion rules only."
 fi
 
 errors=0
@@ -82,6 +83,52 @@ check WARN  "isSystemInDarkTheme() in a component — use LocalPixelPlayDarkThem
 check WARN  "New AbsoluteSmoothCornerShape instance — prefer ShapeCache.smoothXX" 'AbsoluteSmoothCornerShape\(' "[^:]*/ui/theme/ShapeCache\.kt"
 check WARN  "Direct AsyncImage — use SmartImage" '\bAsyncImage\(' "[^:]*/SmartImage\.kt"
 check WARN  "Direct performHapticFeedback — use performAppHapticFeedback(LocalAppHapticsConfig.current, …)" '\.performHapticFeedback\(' "[^:]*/presentation/utils/AppHaptics\.kt"
+
+# --- Motion (whole app, not only added lines) -----------------------------------------------------
+# Every duration, easing and spring comes from AppMotion, MaterialTheme.motionScheme or a helper in
+# ContentTransitions.kt / Transitions.kt (docs/standards/UI_UX_STANDARDS.md §6). These files are exempt
+# because they define those values or follow a finger, a fling or the music.
+APP_SRC='app/src/main/java/com/theveloper/pixelplay'
+MOTION_EXEMPT="$APP_SRC/(ui/theme/AppMotion|presentation/components/(RoundedParallaxCarousell|lyrics/MornyeLyricsMotion|snapping/LazyListSnapper|scoped/(SheetMotionController|[A-Za-z]*GestureHandler)))\.kt"
+
+# check_motion <message> <regex>: one line each. `// Motion: <reason>` on the line allows it.
+check_motion() {
+  local message="$1" regex="$2" hits count
+  hits="$(git grep --untracked -nE -e "$regex" -- "$APP_SRC" |
+    grep -vE 'Motion:|Legacy:' | grep -vE '^[^:]*:[0-9]+:([[:space:]]*(//|/?\*)|import )' |
+    grep -vE "^(${MOTION_EXEMPT}):" || true)"
+  [[ -z "$hits" ]] && return 0
+  count="$(printf '%s\n' "$hits" | wc -l | tr -d ' ')"
+  echo "ERROR: ${message} (${count})"
+  printf '%s\n' "$hits" | head -n 10 | sed 's/^/    /'
+  errors=$((errors + count))
+}
+
+check_motion "Hand-written duration — use AppMotion.DURATION_* / AppMotion.emphasized()" '\btween(<[^(]*>)?\([[:space:]]*[0-9]|\b(durationMillis|delayMillis)[[:space:]]*=[[:space:]]*[0-9]'
+check_motion "Hand-written easing — use AppMotion.Easing*" '\bCubicBezierEasing\(|\b(FastOutSlowIn|LinearOutSlowIn|FastOutLinearIn)Easing\b'
+check_motion "Hand-written spring — use MaterialTheme.motionScheme.*Spec() or AppMotion.headerSnap()" '\bspring(<[^(]*>)?\(|\bdampingRatio[[:space:]]*=[[:space:]]*(Spring|[0-9])'
+check_motion "Crossfade overlaps old and new content — use AnimatedContent with contentSwitch()" '\bCrossfade\('
+
+# AnimatedContent without its own transitionSpec falls back to Compose's default, which overlaps.
+no_spec="$(git ls-files --cached --others --exclude-standard -- "$APP_SRC" | grep '\.kt$' | xargs awk '
+  function flush() { if (open && !found) print file ":" start ": AnimatedContent("; open = 0 }
+  FNR == 1 { flush(); file = FILENAME }
+  /^[[:space:]]*\/\// { next }
+  !open && /(^|[^A-Za-z.])AnimatedContent(<[^(]*>)?\(/ && !/Motion:|Legacy:|^import/ { open = 1; found = 0; depth = 0; start = FNR }
+  open {
+    if (/transitionSpec/) found = 1
+    line = $0; opened = gsub(/\(/, "", line); line = $0; closed = gsub(/\)/, "", line)
+    depth += opened - closed
+    if (depth <= 0) flush()
+  }
+  END { flush() }
+' || true)"
+if [[ -n "$no_spec" ]]; then
+  count="$(printf '%s\n' "$no_spec" | wc -l | tr -d ' ')"
+  echo "ERROR: AnimatedContent without transitionSpec — pick a helper from ContentTransitions.kt (${count})"
+  printf '%s\n' "$no_spec" | head -n 10 | sed 's/^/    /'
+  errors=$((errors + count))
+fi
 
 # --- Tests ---------------------------------------------------------------------------------------
 check ERROR "Mockito is not used — use MockK" 'import org\.mockito'

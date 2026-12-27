@@ -1745,17 +1745,17 @@ class PlayerViewModel @Inject constructor(
                 searchStateHolder.searchResults,
                 searchStateHolder.selectedSearchFilter,
                 searchStateHolder.searchHistory,
-            ) { results, filter, history ->
-                Triple(results, filter, history)
-            }.collect { (results, filter, history) ->
-                _playerUiState.update {
-                    it.copy(
+                searchStateHolder.searchFoundNothing,
+            ) { results, filter, history, foundNothing ->
+                { state: PlayerUiState ->
+                    state.copy(
                         searchResults = results,
+                        searchFoundNothing = foundNothing,
                         selectedSearchFilter = filter,
                         searchHistory = history,
                     )
                 }
-            }
+            }.collect { applySearch -> _playerUiState.update(applySearch) }
         }
 
         // Initialize AiStateHolder
@@ -1800,17 +1800,17 @@ class PlayerViewModel @Inject constructor(
                 libraryStateHolder.musicFolders,
                 libraryStateHolder.isLoadingLibrary,
                 libraryStateHolder.isLoadingCategories,
-            ) { folders, loadingLibrary, loadingCategories ->
-                Triple(folders, loadingLibrary, loadingCategories)
-            }.collect { (folders, loadingLibrary, loadingCategories) ->
-                _playerUiState.update {
-                    it.copy(
+                libraryStateHolder.areFoldersLoaded,
+            ) { folders, loadingLibrary, loadingCategories, foldersLoaded ->
+                { state: PlayerUiState ->
+                    state.copy(
                         musicFolders = folders,
+                        areFoldersLoaded = foldersLoaded,
                         isLoadingInitialSongs = loadingLibrary,
                         isLoadingLibraryCategories = loadingCategories,
                     )
                 }
-            }
+            }.collect { applyLibrary -> _playerUiState.update(applyLibrary) }
         }
 
         // Sync sort options and storage filter

@@ -105,6 +105,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private data class PlayerUiSheetSliceV2(
     val currentQueueSourceName: String = "",
@@ -376,10 +377,10 @@ fun UnifiedPlayerSheetV2(
                     visualOvershootScaleY.animateTo(
                         targetValue = 1f,
                         animationSpec = keyframes {
-                            durationMillis = 300
+                            durationMillis = AppMotion.DURATION_SWITCH
                             1.0f at 0
-                            1.02f at 100
-                            1.0f at 300
+                            1.02f at AppMotion.DURATION_SWITCH / 3
+                            1.0f at AppMotion.DURATION_SWITCH
                         }
                     )
                 } else if (shouldBounceCollapse && !visualOvershootScaleY.isRunning) {

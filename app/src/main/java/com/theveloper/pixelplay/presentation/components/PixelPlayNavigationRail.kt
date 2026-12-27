@@ -39,7 +39,6 @@ import com.theveloper.pixelplay.presentation.components.scoped.AnimatedNavigatio
 import com.theveloper.pixelplay.presentation.components.scoped.NavIcon
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.navigation.navigateToTopLevelSafely
-import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -138,13 +137,7 @@ fun PixelPlayNavigationRail(
             lastSearchTapTimestamp = now
 
             if (!isAtRoot) {
-                val popped = if (selectedDestination == PixelPlayRailDestination.SEARCH) {
-                    navController.popBackStackSafely(targetRoute, inclusive = false)
-                } else {
-                    false
-                }
-                val movedToSearch = popped || navController.navigateToTopLevelSafely(targetRoute)
-                if (!movedToSearch) {
+                if (!navController.navigateToTopLevelSafely(targetRoute)) {
                     lastSearchTapTimestamp = 0L
                     return
                 }
@@ -166,12 +159,8 @@ fun PixelPlayNavigationRail(
         lastSearchTapTimestamp = 0L
         if (isAtRoot) return
 
-        // If user is inside a child route of the same section (e.g. AlbumDetail inside Library),
-        // pop back to that section's root cleanly when possible.
-        if (selectedDestination == destination) {
-            val popped = navController.popBackStackSafely(targetRoute, inclusive = false)
-            if (popped) return
-        }
+        // Inside a child route of the same section (e.g. AlbumDetail inside Library) this pops back to
+        // that section's root.
         navController.navigateToTopLevelSafely(targetRoute)
     }
 

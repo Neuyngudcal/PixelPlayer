@@ -1,6 +1,5 @@
 package com.theveloper.pixelplay.presentation.components
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import com.theveloper.pixelplay.presentation.stats.displayNameRes
 import com.theveloper.pixelplay.utils.formatListeningDurationCompact
 import com.theveloper.pixelplay.utils.formatListeningDurationLong
 import com.theveloper.pixelplay.ui.theme.ShapeCache
+import androidx.compose.animation.AnimatedContent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,9 +108,12 @@ fun StatsOverviewCard(
                     }
                 }
 
-                Crossfade(
+                AnimatedContent(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-                    targetState = summary
+                    targetState = summary,
+                    contentKey = { it != null },
+                    transitionSpec = { contentSwitch() },
+                    label = "StatsOverviewContent"
                 ) { currentSummary ->
                     if (currentSummary == null) {
                         PlaceholderOverviewContent()

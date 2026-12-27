@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.ThemePreference
+import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.presentation.viewmodel.ColorSchemePair
 
 /**
@@ -148,7 +149,7 @@ internal fun rememberSheetThemeState(
                 targetValue = 1f,
                 animationSpec = tween(
                     durationMillis = com.theveloper.pixelplay.presentation.components.ANIMATION_DURATION_MS,
-                    easing = com.theveloper.pixelplay.presentation.components.M3ExpressiveEmphasizedEasing
+                    easing = AppMotion.EasingEmphasized
                 )
             )
         }

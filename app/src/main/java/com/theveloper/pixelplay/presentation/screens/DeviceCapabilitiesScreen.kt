@@ -7,8 +7,6 @@ import android.text.format.Formatter
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,6 +112,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -177,7 +176,7 @@ fun DeviceCapabilitiesScreen(
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
             val targetValue = if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
             if (topBarHeight.value != targetValue) {
-                coroutineScope.launch { topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium)) }
+                coroutineScope.launch { topBarHeight.animateTo(targetValue, AppMotion.headerSnap()) }
             }
         }
     }

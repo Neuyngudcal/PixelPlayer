@@ -3,9 +3,7 @@ package com.theveloper.pixelplay.presentation.components
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -287,12 +285,7 @@ private fun LibrarySheetSortDirectionCard(
         label = "sortDirectionTransition"
     )
     val containerColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
         label = "sortDirectionContainerColor"
     ) { descending ->
         when {
@@ -302,12 +295,7 @@ private fun LibrarySheetSortDirectionCard(
         }
     }
     val contentColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
         label = "sortDirectionContentColor"
     ) { descending ->
         when {
@@ -321,23 +309,13 @@ private fun LibrarySheetSortDirectionCard(
         label = "sortDirectionIconContainerColor"
     )
     val iconRotation by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.7f,
-                stiffness = Spring.StiffnessLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultSpatialSpec() },
         label = "sortDirectionIconRotation"
     ) { descending ->
         if (descending) 0f else 180f
     }
     val iconScale by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.62f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
         label = "sortDirectionIconScale"
     ) { descending ->
         if (descending) 1f else 1.08f

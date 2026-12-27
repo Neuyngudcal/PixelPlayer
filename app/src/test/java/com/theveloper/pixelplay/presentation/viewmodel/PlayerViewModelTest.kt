@@ -159,6 +159,7 @@ class PlayerViewModelTest {
         every { mockLibraryStateHolder.genres } returns MutableStateFlow(persistentListOf())
         every { mockLibraryStateHolder.albums } returns MutableStateFlow(persistentListOf())
         every { mockLibraryStateHolder.artists } returns MutableStateFlow(persistentListOf())
+        every { mockLibraryStateHolder.areFoldersLoaded } returns MutableStateFlow(true)
         every { mockLibraryStateHolder.musicFolders } returns MutableStateFlow(persistentListOf())
         every { mockLibraryStateHolder.currentSongSortOption } returns MutableStateFlow<SortOption>(SortOption.SongTitleAZ)
         every { mockLibraryStateHolder.currentAlbumSortOption } returns MutableStateFlow<SortOption>(SortOption.AlbumTitleAZ)
@@ -169,6 +170,7 @@ class PlayerViewModelTest {
 
         every { mockSearchStateHolder.searchHistory } returns _searchHistoryFlow
         every { mockSearchStateHolder.searchResults } returns _searchResultsFlow
+        every { mockSearchStateHolder.searchFoundNothing } returns MutableStateFlow(false)
         every { mockSearchStateHolder.selectedSearchFilter } returns _selectedSearchFilterFlow
         every { mockSearchStateHolder.loadSearchHistory(any()) } just runs
         every { mockSearchStateHolder.clearSearchHistory() } just runs

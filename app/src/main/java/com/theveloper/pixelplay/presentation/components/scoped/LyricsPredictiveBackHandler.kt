@@ -10,12 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @Composable
 fun LyricsPredictiveBackHandler(
     enabled: Boolean,
     onProgressChanged: (Float) -> Unit,
-    animationDurationMs: Int = 350,
+    animationDurationMs: Int = AppMotion.DURATION_PAGE,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()

@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -94,6 +93,7 @@ import com.theveloper.pixelplay.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import com.theveloper.pixelplay.presentation.components.contentSwitch
 
 /** What the lyrics menu of [TabletNowPlayingSidePanel] can do; the choices match the phone menu. */
 internal class SidePanelLyricsActions(
@@ -290,10 +290,7 @@ internal fun TabletNowPlayingSidePanel(
 
                 AnimatedContent(
                     targetState = activePanel,
-                    transitionSpec = {
-                        fadeIn(animationSpec = motionScheme.fastEffectsSpec()) togetherWith
-                            fadeOut(animationSpec = motionScheme.fastEffectsSpec())
-                    },
+                    transitionSpec = { contentSwitch() },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -476,9 +473,43 @@ private fun SidePanelTabPill(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InlineLyricsPanelContent(
+    lyrics: Lyrics?,
+    isLoadingLyrics: Boolean,
+    playbackPositionFlow: StateFlow<Long>,
+    isPlaying: Boolean,
+    lyricsSyncOffset: Int,
+    lyricsPrefs: LyricsUiPreferences,
+    colors: LyricsSheetColors,
+    immersiveMode: Boolean,
+    onSeekTo: (Long) -> Unit,
+    onFetchLyricsClick: () -> Unit
+) {
+    AnimatedContent(
+        targetState = lyrics to isLoadingLyrics,
+        transitionSpec = { contentSwitch() },
+        modifier = Modifier.fillMaxSize(),
+        label = "SidePanelLyricsState"
+    ) { (shownLyrics, isLoading) ->
+        InlineLyricsPanelBody(
+            lyrics = shownLyrics,
+            isLoadingLyrics = isLoading,
+            playbackPositionFlow = playbackPositionFlow,
+            isPlaying = isPlaying,
+            lyricsSyncOffset = lyricsSyncOffset,
+            lyricsPrefs = lyricsPrefs,
+            colors = colors,
+            immersiveMode = immersiveMode,
+            onSeekTo = onSeekTo,
+            onFetchLyricsClick = onFetchLyricsClick
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun InlineLyricsPanelBody(
     lyrics: Lyrics?,
     isLoadingLyrics: Boolean,
     playbackPositionFlow: StateFlow<Long>,

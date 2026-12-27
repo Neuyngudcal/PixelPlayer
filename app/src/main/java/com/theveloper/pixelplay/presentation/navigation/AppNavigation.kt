@@ -112,42 +112,43 @@ fun AppNavigation(
     val mainRootEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
         remember(useNavigationRailState) {
             {
-                mainRootEnterTransition(
-                    useNavigationRailState.value,
-                    fallback = aospSharedAxisEnter(),
-                    includeJumpFromPushedScreen = true
-                )
+                if (isTopLevelChange(useNavigationRailState.value, isPop = false)) {
+                    topLevelFadeThroughEnter()
+                } else {
+                    aospSharedAxisEnter()
+                }
             }
         }
     val mainRootExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
         remember(useNavigationRailState) {
             {
-                mainRootExitTransition(
-                    useNavigationRailState.value,
-                    fallback = if (isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value)) {
-                        containerTransformExit()
-                    } else {
-                        aospSharedAxisExit()
-                    }
-                )
+                when {
+                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformExit()
+                    isTopLevelChange(useNavigationRailState.value, isPop = false) -> topLevelFadeThroughExit()
+                    else -> aospSharedAxisExit()
+                }
             }
         }
     val mainRootPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-        remember(useNavigationRailState) {
+        remember(useNavigationRailState, navController) {
             {
-                mainRootEnterTransition(
-                    useNavigationRailState.value,
-                    fallback = if (isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value)) {
-                        containerTransformEnter()
-                    } else {
-                        aospSharedAxisPopEnter()
-                    }
-                )
+                when {
+                    // Also after a tap on the bar: the artwork morphs back into its card either way.
+                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformEnter()
+                    isTopLevelChange(useNavigationRailState.value, isPop = true) -> topLevelFadeThroughEnter()
+                    else -> backwardEnter(navController)
+                }
             }
         }
     val mainRootPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-        remember(useNavigationRailState) {
-            { mainRootExitTransition(useNavigationRailState.value, fallback = aospSharedAxisPopExit()) }
+        remember(useNavigationRailState, navController) {
+            {
+                if (isTopLevelChange(useNavigationRailState.value, isPop = true)) {
+                    topLevelFadeThroughExit()
+                } else {
+                    backwardExit(navController)
+                }
+            }
         }
 
     startDestination?.let { initialRoute ->
@@ -155,16 +156,34 @@ fun AppNavigation(
         NavHost(
             navController = navController,
             startDestination = initialRoute,
-            enterTransition = { aospSharedAxisEnter() },
+            enterTransition = {
+                if (isTopLevelChange(useNavigationRailState.value, isPop = false)) {
+                    topLevelFadeThroughEnter()
+                } else {
+                    aospSharedAxisEnter()
+                }
+            },
             exitTransition = {
-                if (isJumpToTopLevel(useNavigationRailState.value)) {
+                if (isTopLevelChange(useNavigationRailState.value, isPop = false)) {
                     topLevelFadeThroughExit()
                 } else {
                     aospSharedAxisExit()
                 }
             },
-            popEnterTransition = { aospSharedAxisPopEnter() },
-            popExitTransition = { aospSharedAxisPopExit() }
+            popEnterTransition = {
+                if (isTopLevelChange(useNavigationRailState.value, isPop = true)) {
+                    topLevelFadeThroughEnter()
+                } else {
+                    backwardEnter(navController)
+                }
+            },
+            popExitTransition = {
+                if (isTopLevelChange(useNavigationRailState.value, isPop = true)) {
+                    topLevelFadeThroughExit()
+                } else {
+                    backwardExit(navController)
+                }
+            }
         ) {
             composable(
                 Screen.Home.route,
@@ -334,17 +353,17 @@ fun AppNavigation(
                 route = Screen.AlbumDetail.route,
                 arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
                 enterTransition = {
-                    if (isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value)) {
-                        containerTransformEnter()
-                    } else {
-                        aospSharedAxisEnter()
+                    when {
+                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformEnter()
+                        isTopLevelChange(useNavigationRailState.value, isPop = false) -> topLevelFadeThroughEnter()
+                        else -> aospSharedAxisEnter()
                     }
                 },
                 popExitTransition = {
-                    if (isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value)) {
-                        containerTransformExit()
-                    } else {
-                        aospSharedAxisPopExit()
+                    when {
+                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformExit()
+                        isTopLevelChange(useNavigationRailState.value, isPop = true) -> topLevelFadeThroughExit()
+                        else -> backwardExit(navController)
                     }
                 },
             ) { backStackEntry ->
@@ -540,33 +559,38 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwitch(
         isMainRootRoute(toRoute, useNavigationRail)
 }
 
-/**
- * A non-pop navigation from a pushed screen straight to a top-level destination (a navigation bar
- * or rail tap while a detail screen is open). Only used by non-pop transitions: a real back
- * navigation to a top-level destination keeps the backward slide.
- */
+/** From a pushed screen straight to a top-level destination. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isJumpToTopLevel(
     useNavigationRail: Boolean
 ): Boolean =
     !isMainRootRoute(initialState.destination.route, useNavigationRail) &&
         isMainRootRoute(targetState.destination.route, useNavigationRail)
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.mainRootEnterTransition(
+/**
+ * The user moves to another section: between two top-level destinations, or by a tap on the navigation
+ * bar or rail while a detail screen is open on either side. A jump that is a pop without such a tap is
+ * a real "back" and keeps the backward slide.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelChange(
     useNavigationRail: Boolean,
-    fallback: EnterTransition,
-    includeJumpFromPushedScreen: Boolean = false
-): EnterTransition =
-    if (
-        isTopLevelSwitch(useNavigationRail) ||
-        (includeJumpFromPushedScreen && isJumpToTopLevel(useNavigationRail))
-    ) {
-        topLevelFadeThroughEnter()
-    } else {
-        fallback
-    }
+    isPop: Boolean
+): Boolean =
+    isTopLevelSwitch(useNavigationRail) ||
+        isLeavingByTopLevelTap(initialState.id) ||
+        (!isPop && isJumpToTopLevel(useNavigationRail))
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.mainRootExitTransition(
-    useNavigationRail: Boolean,
-    fallback: ExitTransition
-): ExitTransition =
-    if (isTopLevelSwitch(useNavigationRail)) topLevelFadeThroughExit() else fallback
+/**
+ * True while the finger drives the predictive back gesture. NavHost asks for the transition before it
+ * pops the entry then; with a back button the entry is already gone from the back stack.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isBackGesture(
+    navController: NavHostController
+): Boolean = navController.currentBackStackEntry?.id == initialState.id
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backwardEnter(
+    navController: NavHostController
+): EnterTransition = if (isBackGesture(navController)) backGestureEnter() else aospSharedAxisPopEnter()
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.backwardExit(
+    navController: NavHostController
+): ExitTransition = if (isBackGesture(navController)) backGestureExit() else aospSharedAxisPopExit()

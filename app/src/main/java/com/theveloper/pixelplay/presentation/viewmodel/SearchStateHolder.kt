@@ -51,6 +51,9 @@ class SearchStateHolder @Inject constructor(
     private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
     val searchResults = _searchResults.asStateFlow()
 
+    private val _searchFoundNothing = MutableStateFlow(false)
+    val searchFoundNothing = _searchFoundNothing.asStateFlow()
+
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
     val selectedSearchFilter = _selectedSearchFilter.asStateFlow()
 
@@ -84,6 +87,7 @@ class SearchStateHolder @Inject constructor(
                     val normalizedQuery = request.query
 
                     if (normalizedQuery.isBlank()) {
+                        _searchFoundNothing.value = false
                         if (_searchResults.value.isNotEmpty()) {
                             _searchResults.value = persistentListOf()
                         }
@@ -113,6 +117,7 @@ class SearchStateHolder @Inject constructor(
                             if (_searchResults.value != immutableResults) {
                                 _searchResults.value = immutableResults
                             }
+                            _searchFoundNothing.value = immutableResults.isEmpty()
                         }
                     } catch (_: CancellationException) {
                         // Superseded by a newer query; ignore.
@@ -120,6 +125,7 @@ class SearchStateHolder @Inject constructor(
                         if (request.requestId == latestSearchRequestId.get()) {
                             Timber.e(e, "Error performing search for query: $normalizedQuery")
                             _searchResults.value = persistentListOf()
+                            _searchFoundNothing.value = true
                         }
                     }
                 }
@@ -164,6 +170,7 @@ class SearchStateHolder @Inject constructor(
         val requestId = latestSearchRequestId.incrementAndGet()
 
         if (normalizedQuery.isBlank()) {
+            _searchFoundNothing.value = false
             if (_searchResults.value.isNotEmpty()) {
                 _searchResults.value = persistentListOf()
             }

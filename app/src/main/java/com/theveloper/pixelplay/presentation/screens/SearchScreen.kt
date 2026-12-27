@@ -4,14 +4,6 @@ import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.navigation.navigateSafelyReplacing
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -166,12 +158,14 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import com.theveloper.pixelplay.presentation.components.subcomps.EnhancedSongListItem
 import androidx.compose.ui.res.stringResource
+import com.theveloper.pixelplay.presentation.components.contentSwitch
 
 private const val MAX_ALBUM_MULTI_SELECTION = 6
 
 private data class SearchUiSlice(
     val selectedSearchFilter: SearchFilterType = SearchFilterType.ALL,
-    val searchResults: ImmutableList<SearchResultItem> = persistentListOf()
+    val searchResults: ImmutableList<SearchResultItem> = persistentListOf(),
+    val searchFoundNothing: Boolean = false
 )
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -260,7 +254,8 @@ fun SearchScreen(
             .map { uiState ->
                 SearchUiSlice(
                     selectedSearchFilter = uiState.selectedSearchFilter,
-                    searchResults = uiState.searchResults
+                    searchResults = uiState.searchResults,
+                    searchFoundNothing = uiState.searchFoundNothing
                 )
             }
             .distinctUntilChanged()
@@ -481,18 +476,7 @@ fun SearchScreen(
             val searchBodyContent: @Composable () -> Unit = {
                 AnimatedContent(
                 targetState = showGenreBrowse,
-                transitionSpec = {
-                    val switchingToGenre = targetState
-                    val enter = fadeIn(animationSpec = tween(durationMillis = 320, delayMillis = 70)) +
-                        slideInVertically(animationSpec = tween(durationMillis = 320)) { fullHeight ->
-                            if (switchingToGenre) -fullHeight / 10 else fullHeight / 10
-                        }
-                    val exit = fadeOut(animationSpec = tween(durationMillis = 220)) +
-                        slideOutVertically(animationSpec = tween(durationMillis = 220)) { fullHeight ->
-                            if (switchingToGenre) fullHeight / 12 else -fullHeight / 12
-                        }
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                },
+                transitionSpec = { contentSwitch() },
                 label = "search_mode_transition"
             ) { isGenreMode ->
                 if (isGenreMode) {
@@ -631,19 +615,23 @@ fun SearchScreen(
                             }
                         }
                         Box(modifier = Modifier.fillMaxSize()) {
-                            Crossfade(
-                                targetState = searchResults.isEmpty(),
-                                animationSpec = tween(durationMillis = 190),
+                            AnimatedContent(
+                                targetState = searchResults to searchUiState.searchFoundNothing,
+                                contentKey = { (results, foundNothing) -> results.isNotEmpty() to (results.isEmpty() && foundNothing) },
+                                transitionSpec = { contentSwitch() },
                                 label = "search_results_fade"
-                            ) { isEmpty ->
-                                if (isEmpty) {
-                                    EmptySearchResults(
-                                        searchQuery = searchQuery,
-                                        colorScheme = colorScheme
-                                    )
+                            ) { (results, foundNothing) ->
+                                if (results.isEmpty()) {
+                                    // Says "nothing found" only once the search is done, not while typing.
+                                    if (foundNothing) {
+                                        EmptySearchResults(
+                                            searchQuery = searchQuery,
+                                            colorScheme = colorScheme
+                                        )
+                                    }
                                 } else {
                                     SearchResultsList(
-                                        results = searchResults,
+                                        results = results,
                                         resultsFilter = currentFilter,
                                         searchQuery = searchQuery,
                                         playerViewModel = playerViewModel,
@@ -1594,12 +1582,12 @@ fun SearchResultAlbumItem(
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "albumSelectionScale"
     )
     val selectionBorderWidth by animateDpAsState(
         targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "albumSelectionBorder"
     )
 
@@ -1811,12 +1799,12 @@ fun SearchResultPlaylistItem(
 
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "playlistSelectionScale"
     )
     val selectionBorderWidth by animateDpAsState(
         targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "playlistSelectionBorder"
     )
 

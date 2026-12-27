@@ -3,10 +3,8 @@ package com.theveloper.pixelplay.presentation.components.scoped
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private enum class QueueDismissDragPhase { IDLE, TENSION, SNAPPING, FREE_DRAG }
 
@@ -163,10 +162,7 @@ internal class QueueItemDismissGestureHandler(
             replaceAnimation {
                 offsetAnimatable.animateTo(
                     targetValue = -itemWidthPx,
-                    animationSpec = tween(
-                        durationMillis = 180,
-                        easing = FastOutSlowInEasing
-                    )
+                    animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
                 )
                 onDismiss()
                 // Delay resetting the translation to give the VM time to process the removal.

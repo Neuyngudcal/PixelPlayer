@@ -2,6 +2,8 @@
 
 package com.theveloper.pixelplay.presentation.screens
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
 import com.theveloper.pixelplay.presentation.navigation.AlbumHeroRole
 import com.theveloper.pixelplay.presentation.navigation.albumHeroBounds
 import com.theveloper.pixelplay.presentation.navigation.navigateSafely
@@ -13,11 +15,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.foundation.background
@@ -162,6 +160,7 @@ import com.theveloper.pixelplay.presentation.components.ReorderTabsSheet
 import com.theveloper.pixelplay.presentation.components.EditMultipleSongsSheet
 import com.theveloper.pixelplay.presentation.components.SongInfoBottomSheet
 import com.theveloper.pixelplay.presentation.components.subcomps.LibraryActionRow
+import com.theveloper.pixelplay.presentation.components.subcomps.cardArtworkFade
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.components.MultiSelectionBottomSheet
 import com.theveloper.pixelplay.presentation.components.AlbumMultiSelectionOptionSheet
@@ -198,9 +197,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -260,13 +256,16 @@ import com.theveloper.pixelplay.shared.WearTransferProgress
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.presentation.components.contentOpen
+import com.theveloper.pixelplay.presentation.components.contentStep
+import com.theveloper.pixelplay.presentation.components.contentSwitch
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 val ListExtraBottomGap = 30.dp
 val PlayerSheetCollapsedCornerRadius = 32.dp
 private const val MAX_ALBUM_MULTI_SELECTION = 6
 private const val ENABLE_FOLDERS_SOURCE_TOGGLE = true
 private const val ENABLE_FOLDERS_STORAGE_FILTER = false
-private const val FOLDER_NAVIGATION_ROOT_KEY = "__folder_root__"
 private const val FOLDER_NAVIGATION_FORWARD = 1
 private const val FOLDER_NAVIGATION_BACKWARD = -1
 private const val PULL_REFRESH_MIN_VISIBLE_MS = 900L
@@ -285,7 +284,7 @@ private fun WatchTransferProgressDialog(
     val preparingTransfer = stringResource(R.string.watch_transfer_status_preparing_transfer)
     val animatedProgress by animateFloatAsState(
         targetValue = transfer.progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.emphasized(),
         label = "WatchTransferProgressDialog"
     )
     val progressPercent = (animatedProgress * 100f).toInt().coerceIn(0, 100)
@@ -411,6 +410,7 @@ private data class LibraryScreenPlayerProjection(
     val isSongsGridView: Boolean = false,
     val isSdCardAvailable: Boolean = false,
     val musicFolders: ImmutableList<MusicFolder> = persistentListOf(),
+    val areFoldersLoaded: Boolean = false,
     val isLoadingLibraryCategories: Boolean = true,
     val isSyncingLibrary: Boolean = false,
     val isLoadingInitialSongs: Boolean = true,
@@ -433,6 +433,7 @@ private fun PlayerUiState.toLibraryScreenProjection(): LibraryScreenPlayerProjec
         isSongsGridView = isSongsGridView,
         isSdCardAvailable = isSdCardAvailable,
         musicFolders = musicFolders,
+        areFoldersLoaded = areFoldersLoaded,
         isLoadingLibraryCategories = isLoadingLibraryCategories,
         isSyncingLibrary = isSyncingLibrary,
         isLoadingInitialSongs = isLoadingInitialSongs,
@@ -828,9 +829,7 @@ fun LibraryScreen(
 
     val iconRotation by transition.animateFloat(
         label = "Action Button Icon Rotation",
-        transitionSpec = {
-            tween(durationMillis = 300, easing = FastOutSlowInEasing)
-        }
+        transitionSpec = { MaterialTheme.motionScheme.defaultSpatialSpec() }
     ) { page ->
         when (tabTitles.getOrNull(page)?.toLibraryTabIdOrNull()) {
             LibraryTabId.PLAYLISTS -> 0f // Playlist icon (PlaylistAdd) usually doesn't rotate
@@ -1128,10 +1127,7 @@ fun LibraryScreen(
                         AnimatedContent(
                             targetState = isSelectionMode || isPlaylistSelectionMode || isAlbumSelectionMode,
                             label = "ActionRowModeSwitch",
-                            transitionSpec = {
-                                (slideInHorizontally { -it } + fadeIn()) togetherWith
-                                        (slideOutHorizontally { it } + fadeOut())
-                            },
+                            transitionSpec = { contentSwitch() },
                             modifier = Modifier
                                 .padding(
                                     top = 6.dp,
@@ -1595,7 +1591,8 @@ fun LibraryScreen(
                                     LibraryTabId.FOLDERS -> {
                                         val folders = playerUiState.musicFolders
                                         val currentFolder = playerUiState.currentFolder
-                                        val isLoading = playerUiState.isLoadingLibraryCategories
+                                        val isLoading = !playerUiState.areFoldersLoaded ||
+                                            playerUiState.isLoadingLibraryCategories
                                         val defaultFolderName = stringResource(R.string.library_folder_name_fallback)
 
                                         LibraryFoldersTab(
@@ -2248,12 +2245,12 @@ private fun LibraryInlineSyncIndicator(
         visible = visible,
         enter = androidx.compose.animation.expandVertically(
             expandFrom = Alignment.Top,
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-        ) + androidx.compose.animation.fadeIn(animationSpec = tween(180)),
+            animationSpec = AppMotion.emphasized()
+        ) + androidx.compose.animation.fadeIn(animationSpec = AppMotion.emphasized()),
         exit = androidx.compose.animation.shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-        ) + androidx.compose.animation.fadeOut(animationSpec = tween(160))
+            animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
+        ) + androidx.compose.animation.fadeOut(animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT))
     ) {
         // Collected inside this subtree so progress ticks don't recompose the
         // parent screen — same pattern as LibrarySyncOverlay.
@@ -2491,25 +2488,7 @@ fun LibraryNavigationPill(
                     AnimatedContent(
                         targetState = PillState(pageIndex = pageIndex, iconRes = iconRes, title = title),
                         transitionSpec = {
-                            // Calculate direction based on shortest path for potentially infinite/large page indices
-                            val diff = targetState.pageIndex - initialState.pageIndex
-                            val direction = when {
-                                diff == 0 -> 0
-                                // If the absolute difference is very large, it's likely a wrap-around or a direct jump
-                                // We treat jumps as "forward" if positive, but we could also check a threshold
-                                abs(diff) > 1 -> diff.coerceIn(-1, 1)
-                                else -> diff
-                            }
-
-                            val slideIn = slideInHorizontally { fullWidth ->
-                                if (direction >= 0) fullWidth else -fullWidth
-                            } + fadeIn(animationSpec = tween(220))
-
-                            val slideOut = slideOutHorizontally { fullWidth ->
-                                if (direction >= 0) -fullWidth else fullWidth
-                            } + fadeOut(animationSpec = tween(220))
-
-                            slideIn.togetherWith(slideOut)
+                            contentStep(forward = targetState.pageIndex >= initialState.pageIndex)
                         },
                         label = "LibraryPillTitle"
                     ) { targetState ->
@@ -2523,13 +2502,13 @@ fun LibraryNavigationPill(
                             AnimatedVisibility(
                                 visible = showIcon,
                                 enter = expandHorizontally(
-                                    animationSpec = tween(durationMillis = 220),
+                                    animationSpec = AppMotion.emphasized(),
                                     expandFrom = Alignment.Start
-                                ) + fadeIn(animationSpec = tween(durationMillis = 180)),
+                                ) + fadeIn(animationSpec = AppMotion.emphasized()),
                                 exit = shrinkHorizontally(
-                                    animationSpec = tween(durationMillis = 220),
+                                    animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
                                     shrinkTowards = Alignment.Start
-                                ) + fadeOut(animationSpec = tween(durationMillis = 160))
+                                ) + fadeOut(animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT))
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically
@@ -2836,6 +2815,8 @@ internal fun resolveFolderNavigationDirection(initialPath: String?, targetPath: 
         else -> FOLDER_NAVIGATION_FORWARD
     }
 
+private data class FolderPage(val isPlaylistView: Boolean, val folder: MusicFolder?)
+
 private fun isDescendantFolderPath(ancestorPath: String, candidatePath: String): Boolean {
     val normalizedAncestor = ancestorPath.replace('\\', '/').trimEnd('/')
     val normalizedCandidate = candidatePath.replace('\\', '/').trimEnd('/')
@@ -2875,24 +2856,24 @@ fun LibraryFoldersTab(
 
 
     AnimatedContent(
-        targetState = Pair(isPlaylistView, currentFolder?.path ?: FOLDER_NAVIGATION_ROOT_KEY),
+        // The folder travels with the state, so the one that leaves keeps showing its own content.
+        targetState = FolderPage(isPlaylistView, currentFolder),
+        contentKey = { page -> page.isPlaylistView to page.folder?.path },
         label = "FolderNavigation",
         modifier = Modifier.fillMaxSize(),
         transitionSpec = {
-            val direction = resolveFolderNavigationDirection(
-                initialPath = initialState.second.takeUnless { it == FOLDER_NAVIGATION_ROOT_KEY },
-                targetPath = targetState.second.takeUnless { it == FOLDER_NAVIGATION_ROOT_KEY }
-            )
-            val slideIn = slideInHorizontally { width ->
-                if (direction == FOLDER_NAVIGATION_FORWARD) width else -width
-            } + fadeIn()
-            val slideOut = slideOutHorizontally { width ->
-                if (direction == FOLDER_NAVIGATION_FORWARD) -width else width
-            } + fadeOut()
-
-            slideIn.togetherWith(slideOut)
+            val initialPath = initialState.folder?.path
+            val targetPath = targetState.folder?.path
+            if (initialPath == targetPath) {
+                contentSwitch()
+            } else {
+                contentOpen(
+                    forward = resolveFolderNavigationDirection(initialPath, targetPath) ==
+                        FOLDER_NAVIGATION_FORWARD
+                )
+            }
         }
-    ) { (playlistMode, targetPath) ->
+    ) { (playlistMode, activeFolder) ->
         // Each navigation destination gets its own independant ListState
         val listState = rememberLazyListState()
         val coroutineScope = rememberCoroutineScope()
@@ -2901,8 +2882,7 @@ fun LibraryFoldersTab(
         var lastHandledFolderSortKey by remember { mutableStateOf(currentSortOption.storageKey) }
         var pendingFolderSortScrollReset by remember { mutableStateOf(false) }
 
-        val isRoot = targetPath == FOLDER_NAVIGATION_ROOT_KEY
-        val activeFolder = if (isRoot) null else currentFolder
+        val isRoot = activeFolder == null
         val showPlaylistCards = playlistMode && activeFolder == null
         val itemsToShow = remember(activeFolder, folders, showPlaylistCards, currentSortOption) {
             when {
@@ -2948,12 +2928,12 @@ fun LibraryFoldersTab(
             playlistMode,
             songInCurrentFolder,
             currentSongParentPath,
-            currentFolder?.path
+            activeFolder?.path
         ) {
             !playlistMode &&
                 !songInCurrentFolder &&
                 currentSongParentPath != null &&
-                currentSongParentPath != currentFolder?.path
+                currentSongParentPath != activeFolder?.path
         }
         val locateCurrentSongAction: (() -> Unit)? = remember(
             songInCurrentFolder,
@@ -2996,13 +2976,13 @@ fun LibraryFoldersTab(
         }
 
         LaunchedEffect(
-            currentFolder?.path,
+            activeFolder?.path,
             pendingLocatePath,
             currentSongListIndex,
             songsToShow
         ) {
             val pending = pendingLocatePath ?: return@LaunchedEffect
-            if (currentFolder?.path != pending) return@LaunchedEffect
+            if (activeFolder?.path != pending) return@LaunchedEffect
             if (currentSongListIndex < 0) return@LaunchedEffect
             listState.animateScrollToItem(currentSongListIndex)
             onClearPendingLocate()
@@ -3473,13 +3453,7 @@ fun AlbumGridItemRedesigned(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(3f / 2f)
-                            .background(
-                                remember(gradientBaseColor) {
-                                    Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, gradientBaseColor)
-                                    )
-                                }
-                            )
+                            .cardArtworkFade(gradientBaseColor)
                     )
                 }
                 Column(

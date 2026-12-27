@@ -2,7 +2,6 @@ package com.theveloper.pixelplay.presentation.components
 
 import android.app.Activity
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.subcomps.AutoSizingTextToFill
 import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 /**
  * Bottom sheet for batch operations on multiple selected playlists.
@@ -95,7 +95,7 @@ fun PlaylistMultiSelectionBottomSheet(
     ) {
         Box(
             modifier = Modifier
-                .animateContentSize(animationSpec = tween(durationMillis = 200))
+                .animateContentSize(animationSpec = AppMotion.emphasized())
                 .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {

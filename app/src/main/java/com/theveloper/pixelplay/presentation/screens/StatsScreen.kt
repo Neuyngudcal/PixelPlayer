@@ -5,8 +5,6 @@ package com.theveloper.pixelplay.presentation.screens
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
@@ -139,6 +137,7 @@ import com.theveloper.pixelplay.utils.shapes.RoundedStarShape
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 private const val PULL_TO_REFRESH_MIN_DURATION_MS = 600L
 
@@ -235,7 +234,7 @@ fun StatsScreen(
 
             if (topBarHeight.value != target) {
                 coroutineScope.launch {
-                    topBarHeight.animateTo(target, spring(stiffness = Spring.StiffnessMedium))
+                    topBarHeight.animateTo(target, AppMotion.headerSnap())
                 }
             }
         }

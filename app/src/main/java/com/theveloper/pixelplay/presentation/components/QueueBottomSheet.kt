@@ -3,10 +3,6 @@ package com.theveloper.pixelplay.presentation.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -196,6 +192,7 @@ import java.util.RandomAccess
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlin.math.abs
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
@@ -773,24 +770,18 @@ fun QueueBottomSheet(
                                     enabled = canReorder,
                                     animateItemModifier = when {
                                         isReordering || reorderHandleInUse || reorderPreviewOrder != null -> Modifier.animateItem(
-                                            placementSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            )
+                                            placementSpec = MaterialTheme.motionScheme.slowEffectsSpec()
                                         )
                                         else -> Modifier.animateItem(
-                                            fadeInSpec = tween(durationMillis = 140),
-                                            fadeOutSpec = tween(durationMillis = 120),
-                                            placementSpec = tween(durationMillis = 180)
+                                            fadeInSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
+                                            fadeOutSpec = AppMotion.emphasized(AppMotion.DURATION_QUICK),
+                                            placementSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
                                         )
                                     }
                                 ) { isDragging ->
                                     val scale by animateFloatAsState(
                                         targetValue = if (isDragging) 1.015f else 1f,
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        ),
+                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                                         label = "scaleAnimation"
                                     )
 
@@ -2062,17 +2053,17 @@ fun QueuePlaylistSongItem(
 
             val dismissBackgroundColor by animateColorAsState(
                 targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
-                animationSpec = tween(durationMillis = 150),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "dismissBackgroundColor"
             )
             val dismissIconAlpha by animateFloatAsState(
                 targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
-                animationSpec = tween(durationMillis = 120),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "dismissIconAlpha"
             )
             val dismissIconScale by animateFloatAsState(
                 targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
-                animationSpec = tween(durationMillis = 120),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "dismissIconScale"
             )
 

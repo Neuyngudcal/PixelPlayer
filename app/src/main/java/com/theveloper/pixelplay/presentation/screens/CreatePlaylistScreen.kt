@@ -15,16 +15,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -172,6 +162,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.screens.TabAnimation
+import com.theveloper.pixelplay.presentation.components.DisableDialogWindowAnimation
+import com.theveloper.pixelplay.presentation.components.fullScreenDialogEnter
+import com.theveloper.pixelplay.presentation.components.fullScreenDialogExit
+import com.theveloper.pixelplay.presentation.components.contentStep
+import com.theveloper.pixelplay.presentation.components.contentSwitch
 
 data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
@@ -226,10 +221,11 @@ fun CreatePlaylistDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "create_playlist_dialog"
             ) {
                 CreatePlaylistContent(
@@ -276,10 +272,11 @@ fun EditPlaylistDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "edit_playlist_dialog"
             ) {
                  EditPlaylistContent(
@@ -403,7 +400,11 @@ private fun CreatePlaylistContent(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    AnimatedContent(targetState = if (showCropUi) 2 else currentStep, label = "Title Animation") { displayStep ->
+                    AnimatedContent(
+                        targetState = if (showCropUi) 2 else currentStep,
+                        transitionSpec = { contentSwitch() },
+                        label = "Title Animation"
+                    ) { displayStep ->
                         Text(
                             when (displayStep) {
                                 2 -> stringResource(R.string.playlist_creation_edit_cover)
@@ -562,15 +563,7 @@ private fun CreatePlaylistContent(
     ) { paddingValues ->
         AnimatedContent(
             targetState = currentStep,
-            transitionSpec = {
-                if (targetState > initialState) {
-                    slideInHorizontally { width -> width } + fadeIn() togetherWith
-                            slideOutHorizontally { width -> -width } + fadeOut()
-                } else {
-                    slideInHorizontally { width -> -width } + fadeIn() togetherWith
-                            slideOutHorizontally { width -> width } + fadeOut()
-                }
-            },
+            transitionSpec = { contentStep(forward = targetState > initialState) },
             modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
             label = "Step Transition"
         ) { step ->
@@ -983,9 +976,7 @@ private fun PlaylistFormContent(
          // PREVIEW SECTION
         AnimatedContent(
              targetState = selectedTab,
-             transitionSpec = {
-                 fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(220))
-             },
+             transitionSpec = { contentSwitch() },
              label = "preview_transition",
              modifier = Modifier
                  .fillMaxWidth()
@@ -1095,10 +1086,7 @@ private fun PlaylistFormContent(
                     2 -> { // Icon / Custom Shape
                          AnimatedContent(
                              targetState = selectedShapeType,
-                             transitionSpec = {
-                                 fadeIn(animationSpec = tween(300)) + scaleIn(initialScale = 0.8f) togetherWith 
-                                 fadeOut(animationSpec = tween(300)) + scaleOut(targetScale = 0.8f)
-                             },
+                             transitionSpec = { contentSwitch() },
                              label = "shape_transition"
                          ) { currentShapeType ->
                              val currentShape: Shape = when(currentShapeType) {

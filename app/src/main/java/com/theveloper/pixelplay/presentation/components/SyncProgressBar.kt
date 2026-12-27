@@ -1,7 +1,6 @@
 package com.theveloper.pixelplay.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.worker.SyncProgress
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import kotlin.math.roundToInt
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 /**
  * A professional progress indicator for library synchronization.
@@ -45,7 +45,7 @@ fun SyncProgressBar(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = syncProgress.progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.emphasized(),
         label = "progressAnimation"
     )
 
@@ -181,7 +181,7 @@ fun CompactSyncProgressIndicator(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = syncProgress.progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = AppMotion.emphasized(),
         label = "compactProgressAnimation"
     )
 

@@ -91,11 +91,36 @@
 
 ## 6. Motion
 
+Chọn hiệu ứng theo **tình huống**, không chọn theo màn hình:
+
+| Tình huống | Hiệu ứng | Thông số |
+| :--- | :--- | :--- |
+| Mở trang con, bấm Quay lại | Trượt ngang nhẹ, trang cũ mờ hết rồi trang mới hiện; quay lại là ảnh gương của mở | `DURATION_PAGE` (350) |
+| Vuốt cạnh để quay lại | Trang bám theo ngón tay, trang trước mờ nhoè phía sau | `backGesture*` |
+| Bấm thanh điều hướng, kể cả từ trang chi tiết | Mờ dần tại chỗ, không trượt | `DURATION_SWITCH` (300) |
+| Album từ lưới ra trang chi tiết (điện thoại) | Ảnh bìa phóng ra thành đầu trang | `DURATION_HERO` (500) |
+| Chuyển tab, chuyển bước | Trượt ngang theo hướng, không mờ | pager / `contentStep` (350) |
+| Mở thư mục ngay trong màn | Giống mở trang con | `contentOpen` (350) |
+| Đổi nội dung tại chỗ (đang tải, kết quả, trống, tiêu đề) | Mờ cũ rồi hiện mới | `contentSwitch` (300) |
+| Hộp thoại phủ kín màn hình | Trượt hẳn từ dưới lên, không mờ | `fullScreenDialogEnter/Exit` (350 / 200) + `DisableDialogWindowAnimation` |
+| Biểu tượng trong nút (phát / tạm dừng) | Phóng nhẹ, mờ nhanh | `iconSwap` |
+| Trình phát, hàng đợi, bảng từ đáy | Lò xo, kéo theo tay | `defaultSpatialSpec` / `slowSpatialSpec` |
+| Lời bài hát phủ lên trình phát | Trình phát mờ hết rồi lời nhô lên | `playerLayerEnter/Exit` + `coveredByLayerSpec` |
+| Nút, công tắc, màu sắc | Hình dạng nảy nhẹ; màu và độ mờ không nảy | `fastSpatialSpec` / `*EffectsSpec` |
+
+- **Thời lượng và easing của `tween`:** chỉ lấy từ `AppMotion` (`ui/theme/AppMotion.kt`): 100, 200, 300, 350, 400, 500 ms.
+  Không viết số, `spring(...)` hay `CubicBezierEasing` mới trong màn hình. Ngoại lệ: hiệu ứng lặp vô hạn, phần chạy
+  theo nhạc hoặc theo ngón tay; ghi `// Motion: <lý do>` ngay trên dòng đó.
+  - Kích thước, thanh tiến độ, vị trí trong danh sách (không được vọt quá đích): `AppMotion.emphasized()`.
+  - Đầu trang co giãn tự về nấc gần nhất: `AppMotion.headerSnap()`.
+- **Kiểm tra tự động:** `scripts/check-standards.sh` quét toàn bộ app và báo `ERROR` khi có thời lượng, easing, `spring`
+  viết tay, `Crossfade`, hoặc `AnimatedContent` thiếu `transitionSpec`.
+- **Không chồng hai nội dung:** cái cũ mờ hết trong 35 % đầu (`AppMotion.fadeOutPart`) rồi cái mới mới hiện.
 - **Điều hướng màn hình:** chỉ dùng helper trong `presentation/navigation/Transitions.kt`, theo đúng
   pattern chuyển cảnh của M3 (m3.material.io/styles/motion/transitions):
   - *Forward/backward* (màn cha → con): `aospSharedAxisEnter/Exit/PopEnter/PopExit`
-    (`M3EmphasizedEasing`, `AOSP_TRANSITION_DURATION = 350`).
-  - *Top level* (đổi đích trên navigation bar/rail): `topLevelFadeThroughEnter/Exit` — fade out hết rồi
+    (`AppMotion.DURATION_PAGE`). Khi vuốt cạnh dùng `backGestureEnter/Exit`; `AppNavigation.kt` tự chọn.
+  - *Top level* (bấm navigation bar/rail, từ bất kỳ màn nào): `topLevelFadeThroughEnter/Exit` — fade out hết rồi
     mới fade in (ngưỡng 35 %), **không** trượt ngang. Áp dụng qua `mainRootEnter/Exit` trong
     `AppNavigation.kt`; thêm đích top-level mới thì cập nhật `isMainRootRoute` trong `MainRootRoutes.kt`.
   - *Lateral* (tab trong cùng màn, carousel): pager trượt, không fade.
@@ -113,8 +138,10 @@
   `defaultEffectsSpec`). Dùng `tween` chỉ khi cần thời lượng xác định (fade, đồng bộ với nhạc).
   - Spatial (vị trí, kích thước, scale): spring có độ nảy nhẹ.
   - Effects (alpha, màu): không nảy.
-- Thời lượng tham khảo: micro-interaction 100–200 ms, mở rộng/thu gọn 250–350 ms, sheet/player 350–500 ms.
-- `AnimatedContent`/`Crossfade` cho chuyển trạng thái nội dung (loading → content → empty).
+- **Đổi nội dung trong màn:** `AnimatedContent` với helper trong `presentation/components/ContentTransitions.kt`.
+  Không dùng `Crossfade`, không để `AnimatedContent` thiếu `transitionSpec`.
+  - Nội dung bên trong chỉ đọc state mà lambda nhận được, để phần đang rời đi không đổi sang dữ liệu mới.
+  - Đặt `contentKey` khi state còn đổi vì lý do khác (tiến độ, yêu thích), nếu không màn hình sẽ nháy.
 - **Giới hạn trong Lazy list:** tối đa 1–2 `animate*AsState` mỗi item; không `AnimatedVisibility` cho từng item
   của section dài — dùng `Modifier.animateItem()` của LazyList.
 - Đọc giá trị animation trong `graphicsLayer { }` / lambda modifier để chỉ invalidate draw, không recompose.

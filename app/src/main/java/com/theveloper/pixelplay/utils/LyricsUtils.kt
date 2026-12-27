@@ -1635,7 +1635,7 @@ fun BubblesLine(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3500, easing = LinearEasing),
+            animation = tween(durationMillis = 3500, easing = LinearEasing), // Motion: endless loop
             repeatMode = RepeatMode.Restart
         ), label = "bubble_animation_progress"
     )

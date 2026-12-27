@@ -11,10 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -110,9 +107,9 @@ import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import com.theveloper.pixelplay.ui.theme.AppMotion
+import androidx.compose.material3.MaterialTheme
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -382,7 +379,7 @@ fun SongInfoBottomSheet(
                         }
                     }
                     val sizeAnimationSpec = if (heightAnimationEnabled && isPageTransitioning) {
-                        tween<androidx.compose.ui.unit.IntSize>(durationMillis = 280, easing = FastOutSlowInEasing)
+                        AppMotion.emphasized<androidx.compose.ui.unit.IntSize>()
                     } else {
                         androidx.compose.animation.core.snap()
                     }
@@ -1118,10 +1115,7 @@ private fun Row1Actions(
         }
     }
 
-    val pressSpec = spring<Float>(
-        dampingRatio = 0.8f,
-        stiffness = 300f
-    )
+    val pressSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val pressFractionPlay by animateFloatAsState(
         targetValue = if (playVisualPressed) 1f else 0f,
@@ -1280,10 +1274,7 @@ private fun Row2Actions(
         }
     }
 
-    val pressSpec = spring<Float>(
-        dampingRatio = 0.8f,
-        stiffness = 300f
-    )
+    val pressSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val pressFractionQueue by animateFloatAsState(
         targetValue = if (queueVisualPressed) 1f else 0f,
@@ -1416,10 +1407,7 @@ private fun Row3Actions(
         }
     }
 
-    val pressSpec = spring<Float>(
-        dampingRatio = 0.8f,
-        stiffness = 300f
-    )
+    val pressSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val pressFractionPlaylist by animateFloatAsState(
         targetValue = if (playlistVisualPressed) 1f else 0f,
@@ -1560,10 +1548,7 @@ private fun Row4Actions(
         }
     }
 
-    val pressSpec = spring<Float>(
-        dampingRatio = 0.8f,
-        stiffness = 300f
-    )
+    val pressSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val pressFractionRingtone by animateFloatAsState(
         targetValue = if (ringtoneVisualPressed) 1f else 0f,
@@ -1585,7 +1570,7 @@ private fun Row4Actions(
         } else {
             MaterialTheme.colorScheme.primaryContainer
         },
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "SendToWatchContainerColorAnimation"
     )
     val sendToWatchContentColor by animateColorAsState(
@@ -1594,7 +1579,7 @@ private fun Row4Actions(
         } else {
             MaterialTheme.colorScheme.onPrimaryContainer
         },
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "SendToWatchContentColorAnimation"
     )
 

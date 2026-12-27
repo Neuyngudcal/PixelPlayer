@@ -5,12 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,10 +122,11 @@ fun BackupModuleSelectionDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DisableDialogWindowAnimation()
             AnimatedVisibility(
                 visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
+                enter = fullScreenDialogEnter(),
+                exit = fullScreenDialogExit(),
                 label = "import_module_selection_dialog"
             ) {
                 Surface(
@@ -541,9 +536,10 @@ private fun BackupSectionSelectableCardShared(
                     onCheckedChange = { onToggle() },
                     enabled = enabled,
                     thumbContent = {
+                        val motionScheme = MaterialTheme.motionScheme
                         AnimatedContent(
                             targetState = selected,
-                            transitionSpec = { fadeIn(tween(100)) togetherWith fadeOut(tween(100)) },
+                            transitionSpec = { iconSwap(motionScheme) },
                             label = "switch_thumb_icon"
                         ) { isSelected ->
                             Icon(

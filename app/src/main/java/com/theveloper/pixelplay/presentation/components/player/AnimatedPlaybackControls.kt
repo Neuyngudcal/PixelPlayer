@@ -1,12 +1,6 @@
 package com.theveloper.pixelplay.presentation.components.player
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -51,6 +45,7 @@ import com.theveloper.pixelplay.ui.theme.ShapeCache
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.theveloper.pixelplay.presentation.components.iconSwap
 
 private enum class PlaybackButtonType { NONE, PREVIOUS, PLAY_PAUSE, NEXT }
 
@@ -320,21 +315,7 @@ private fun MorphingPlayPauseIcon(
 ) {
     AnimatedContent(
         targetState = isPlaying,
-        transitionSpec = {
-            (scaleIn(
-                initialScale = 0.68f,
-                animationSpec = motionScheme.fastSpatialSpec()
-            ) + fadeIn(
-                animationSpec = motionScheme.fastEffectsSpec()
-            )).togetherWith(
-                scaleOut(
-                    targetScale = 0.68f,
-                    animationSpec = motionScheme.fastSpatialSpec()
-                ) + fadeOut(
-                    animationSpec = motionScheme.fastEffectsSpec()
-                )
-            )
-        },
+        transitionSpec = { iconSwap(motionScheme) },
         label = "playPauseMorph"
     ) { playing ->
         Icon(

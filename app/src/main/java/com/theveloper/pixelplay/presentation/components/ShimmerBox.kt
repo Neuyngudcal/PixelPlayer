@@ -40,7 +40,7 @@ fun ShimmerBox(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1000, delayMillis = 200),
+            animation = tween(durationMillis = 1000, delayMillis = 200), // Motion: endless loop
         ),
         label = "shimmerTranslate"
     )

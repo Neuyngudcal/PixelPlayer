@@ -2,7 +2,7 @@ package com.theveloper.pixelplay.presentation.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,122 +10,96 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
-// Curva Emphasized oficial de Material 3 (la que usan los Pixel contemporáneos)
-val M3EmphasizedEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+// Screen transitions follow the M3 patterns (m3.material.io/styles/motion/transitions). They use
+// easing + duration, not springs, and must not bounce. In all of them the old screen fades out
+// completely before the new one fades in. The one exception is the back gesture, see below.
 
-// MotionTokens.EasingEmphasizedAccelerateCubicBezier: arranca lento y acelera al salir. Durante el
-// gesto de predictive back la pantalla apenas se desplaza y, al confirmarse, sale por completo.
-val M3EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
+/** Scale of the screen that is one level behind, or that is about to come forward. */
+private const val BEHIND_SCALE = 0.92f
 
-// MotionTokens.EasingEmphasizedDecelerateCubicBezier: enters at peak velocity, settles gently.
-val M3EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
-const val AOSP_TRANSITION_DURATION = 350
+/** How far a page travels sideways, as a fraction of its width. */
+private const val PAGE_SLIDE_DIVISOR = 3
 
-// M3 "Top level" transition pattern (fade through, MDC MaterialFadeThrough). The outgoing screen
-// fades out completely during the first 35 % before the incoming one fades in, so no cross-faded
-// frames are drawn (M3 "clean fades"). 35 % is also the fade-through threshold of Android's
-// predictive back spec, so a back gesture between top-level destinations scrubs the same timeline.
-// M3 transitions still use easing + duration (not springs) and must not bounce.
-const val TOP_LEVEL_TRANSITION_DURATION = 300 // MotionTokens.DurationMedium2
-private const val TOP_LEVEL_FADE_OUT_DURATION = TOP_LEVEL_TRANSITION_DURATION * 35 / 100
-private const val TOP_LEVEL_FADE_IN_DURATION = TOP_LEVEL_TRANSITION_DURATION - TOP_LEVEL_FADE_OUT_DURATION
-private const val TOP_LEVEL_ENTER_INITIAL_SCALE = 0.92f
+/** Scale of a page at the end of the back gesture. */
+private const val BACK_GESTURE_SCALE = 0.85f
 
-fun topLevelFadeThroughEnter(): EnterTransition {
-    return fadeIn(
-        animationSpec = tween(
-            durationMillis = TOP_LEVEL_FADE_IN_DURATION,
-            delayMillis = TOP_LEVEL_FADE_OUT_DURATION,
-            easing = M3EmphasizedDecelerateEasing
-        )
-    ) + scaleIn(
-        initialScale = TOP_LEVEL_ENTER_INITIAL_SCALE,
-        animationSpec = tween(
-            durationMillis = TOP_LEVEL_FADE_IN_DURATION,
-            delayMillis = TOP_LEVEL_FADE_OUT_DURATION,
-            easing = M3EmphasizedDecelerateEasing
-        )
+internal fun cleanFadeIn(durationMillis: Int): EnterTransition = fadeIn(
+    animationSpec = tween(
+        durationMillis = AppMotion.fadeInPart(durationMillis),
+        delayMillis = AppMotion.fadeOutPart(durationMillis),
+        easing = AppMotion.EasingEmphasizedDecelerate
     )
-}
+)
 
-fun topLevelFadeThroughExit(): ExitTransition {
-    return fadeOut(
+internal fun cleanFadeOut(durationMillis: Int): ExitTransition = fadeOut(
+    animationSpec = tween(
+        durationMillis = AppMotion.fadeOutPart(durationMillis),
+        easing = AppMotion.EasingEmphasizedAccelerate
+    )
+)
+
+private fun <T> pageSpec(): FiniteAnimationSpec<T> =
+    tween(durationMillis = AppMotion.DURATION_PAGE, easing = AppMotion.EasingEmphasized)
+
+// M3 "Top level" pattern (fade through): a tap on the navigation bar or rail, from any screen.
+fun topLevelFadeThroughEnter(): EnterTransition =
+    cleanFadeIn(AppMotion.DURATION_SWITCH) + scaleIn(
+        initialScale = BEHIND_SCALE,
         animationSpec = tween(
-            durationMillis = TOP_LEVEL_FADE_OUT_DURATION,
-            easing = M3EmphasizedAccelerateEasing
+            durationMillis = AppMotion.fadeInPart(AppMotion.DURATION_SWITCH),
+            delayMillis = AppMotion.fadeOutPart(AppMotion.DURATION_SWITCH),
+            easing = AppMotion.EasingEmphasizedDecelerate
         )
     )
-}
 
-// Equivale a sud_slide_next_in
-fun aospSharedAxisEnter(): EnterTransition {
-    return slideInHorizontally(
-        initialOffsetX = { it / 3 }, // Arranca desde 1/3 de la pantalla hacia la derecha
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    ) + fadeIn(
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    )
-}
+fun topLevelFadeThroughExit(): ExitTransition = cleanFadeOut(AppMotion.DURATION_SWITCH)
 
-// Equivale a sud_slide_next_out
-fun aospSharedAxisExit(): ExitTransition {
-    return slideOutHorizontally(
-        targetOffsetX = { -it / 3 }, // Se desplaza 1/3 de la pantalla hacia la izquierda
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    ) + scaleOut(
-        targetScale = 0.92f, // Escala hacia abajo para dar efecto de profundidad sin desaparecer por completo
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    )
-}
+// M3 "Forward and backward" pattern (shared axis X). Going back is the exact mirror of going forward.
 
-// Equivale a sud_slide_back_in (cuando volvés atrás, la pantalla previa reaparece desde la izquierda)
-fun aospSharedAxisPopEnter(): EnterTransition {
-    return slideInHorizontally(
-        initialOffsetX = { -it / 3 }, // Reaparece desde 1/3 de la izquierda
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    ) + fadeIn(
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    )
-}
+/** Forward: the child comes in from the right. */
+fun aospSharedAxisEnter(): EnterTransition =
+    slideInHorizontally(animationSpec = pageSpec()) { it / PAGE_SLIDE_DIVISOR } +
+        cleanFadeIn(AppMotion.DURATION_PAGE)
 
-// Equivale a sud_slide_back_out (la pantalla secundaria se destruye deslizándose a la derecha)
-fun aospSharedAxisPopExit(): ExitTransition {
-    return slideOutHorizontally(
-        targetOffsetX = { it }, // Se desliza completamente fuera de la pantalla
+/** Forward: the parent leaves to the left and sinks back. */
+fun aospSharedAxisExit(): ExitTransition =
+    slideOutHorizontally(animationSpec = pageSpec()) { -it / PAGE_SLIDE_DIVISOR } +
+        scaleOut(targetScale = BEHIND_SCALE, animationSpec = pageSpec()) +
+        cleanFadeOut(AppMotion.DURATION_PAGE)
+
+/** Back: the parent returns from the left and comes forward. */
+fun aospSharedAxisPopEnter(): EnterTransition =
+    slideInHorizontally(animationSpec = pageSpec()) { -it / PAGE_SLIDE_DIVISOR } +
+        scaleIn(initialScale = BEHIND_SCALE, animationSpec = pageSpec()) +
+        cleanFadeIn(AppMotion.DURATION_PAGE)
+
+/** Back: the child leaves to the right, where it came from. */
+fun aospSharedAxisPopExit(): ExitTransition =
+    slideOutHorizontally(animationSpec = pageSpec()) { it / PAGE_SLIDE_DIVISOR } +
+        cleanFadeOut(AppMotion.DURATION_PAGE)
+
+// Predictive back: the finger scrubs the transition, so the page has to stay visible under it. A
+// clean fade would make it vanish at 35 % of the drag, before the user has decided to go back. The
+// parent shows through blurred and dimmed (ScreenWrapper), so the two still do not compete.
+
+fun backGestureEnter(): EnterTransition =
+    slideInHorizontally(animationSpec = pageSpec()) { -it / PAGE_SLIDE_DIVISOR } +
+        fadeIn(animationSpec = pageSpec())
+
+/** Barely moves during the drag (accelerate easing), then slides off once the gesture is confirmed. */
+fun backGestureExit(): ExitTransition =
+    slideOutHorizontally(
         animationSpec = tween(
-            durationMillis = AOSP_TRANSITION_DURATION,
-            easing = M3EmphasizedAccelerateEasing // Durante el arrastre se desplaza muy poco, y al completarse se desliza por completo
+            durationMillis = AppMotion.DURATION_PAGE,
+            easing = AppMotion.EasingEmphasizedAccelerate
         )
-    ) + scaleOut(
-        targetScale = 0.85f, // Se achica más (efecto de profundidad más pronunciado)
-        animationSpec = tween(durationMillis = AOSP_TRANSITION_DURATION, easing = M3EmphasizedEasing)
-    )
-}
+    ) { it } + scaleOut(targetScale = BACK_GESTURE_SCALE, animationSpec = pageSpec())
 
-// M3 "Container transform" (hero image variant: Library album card -> AlbumDetail header).
-// The artwork + header morph in the shared-transition overlay (SharedHeroTransitions.kt); around it
-// the old screen fades out completely in the first 35 % and the new one fades in afterwards
-// (M3 "clean fades"). Emphasized easing + 500 ms is M3's pair for motion that begins and ends on
-// screen. Never a spring: common transitions must not bounce.
-const val CONTAINER_TRANSFORM_DURATION = 500 // MotionTokens.DurationLong2
-private const val CONTAINER_TRANSFORM_FADE_OUT_DURATION = CONTAINER_TRANSFORM_DURATION * 35 / 100
+// M3 "Container transform" (hero image variant: Library album card -> AlbumDetail header). The
+// artwork + header morph in the shared-transition overlay (SharedHeroTransitions.kt); around it the
+// screens change with a clean fade.
+fun containerTransformEnter(): EnterTransition = cleanFadeIn(AppMotion.DURATION_HERO)
 
-fun containerTransformEnter(): EnterTransition {
-    return fadeIn(
-        animationSpec = tween(
-            durationMillis = CONTAINER_TRANSFORM_DURATION - CONTAINER_TRANSFORM_FADE_OUT_DURATION,
-            delayMillis = CONTAINER_TRANSFORM_FADE_OUT_DURATION,
-            easing = M3EmphasizedDecelerateEasing
-        )
-    )
-}
-
-fun containerTransformExit(): ExitTransition {
-    return fadeOut(
-        animationSpec = tween(
-            durationMillis = CONTAINER_TRANSFORM_FADE_OUT_DURATION,
-            easing = M3EmphasizedAccelerateEasing
-        )
-    )
-}
+fun containerTransformExit(): ExitTransition = cleanFadeOut(AppMotion.DURATION_HERO)

@@ -1,6 +1,5 @@
 package com.theveloper.pixelplay.presentation.components.subcomps
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.sin
+import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @Composable
 fun PlayingEqIcon(
@@ -66,7 +66,7 @@ fun PlayingEqIcon(
     // Factor de actividad: 1 = barras, 0 = puntitos (morph suave)
     val activity by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
         label = "activity"
     )
 

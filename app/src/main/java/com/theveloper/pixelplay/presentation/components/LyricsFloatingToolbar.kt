@@ -25,8 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.ui.draw.scale
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -84,10 +82,7 @@ internal fun LyricsFloatingToolbar(
         // Animate scale on press: shrinks on press, springs back on release.
         val backPressScale by animateFloatAsState(
             targetValue = if (isBackPressed) 0.82f else 1f,
-            animationSpec = spring(
-                stiffness = Spring.StiffnessMedium,
-                dampingRatio = Spring.DampingRatioMediumBouncy
-            ),
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "backPressScale"
         )
 

@@ -26,8 +26,16 @@ private fun NavController.isReadyForPushNavigation(): Boolean =
 private fun NavController.isReadyForTopLevelNavigation(): Boolean =
     isCurrentEntryAtLeast(Lifecycle.State.STARTED)
 
+/**
+ * The entry that was open when the navigation bar or rail was last tapped. Such a tap can pop the back
+ * stack (Home is always at the bottom) or reopen a detail screen that was left open in the section, and
+ * NavHost cannot tell those from a real "back" or "open". Cleared by every push from that entry.
+ */
+private var topLevelTapFromEntryId: String? = null
+
 fun NavController.navigateSafely(route: String): Boolean {
     if (!isReadyForPushNavigation()) return false
+    topLevelTapFromEntryId = null
     navigate(route) {
         launchSingleTop = true
     }
@@ -39,6 +47,7 @@ fun NavController.navigateSafely(
     builder: NavOptionsBuilder.() -> Unit
 ): Boolean {
     if (!isReadyForPushNavigation()) return false
+    topLevelTapFromEntryId = null
     navigate(route) {
         launchSingleTop = true
         builder()
@@ -57,6 +66,7 @@ fun NavController.navigateSafelyReplacing(
     builder: NavOptionsBuilder.() -> Unit = {}
 ): Boolean {
     if (!isReadyForPushNavigation()) return false
+    topLevelTapFromEntryId = null
     val topDestination = currentBackStackEntry?.destination
     navigate(route) {
         launchSingleTop = false
@@ -86,9 +96,13 @@ private fun NavController.activeTopLevelRoute(): String? = topLevelRoutes.firstO
     runCatching { getBackStackEntry(route) }.isSuccess
 }
 
+/** True while leaving [entryId] because of a tap on the navigation bar or rail. */
+internal fun isLeavingByTopLevelTap(entryId: String): Boolean = topLevelTapFromEntryId == entryId
+
 fun NavController.navigateToTopLevelSafely(route: String): Boolean {
     if (!isReadyForTopLevelNavigation()) return false
     val startDestinationId = runCatching { graph.startDestinationId }.getOrNull() ?: return false
+    topLevelTapFromEntryId = currentBackStackEntry?.id
 
     // Already inside this section, below a detail screen: go back to its root. Navigating with
     // restoreState would save the detail screen and immediately restore it again.

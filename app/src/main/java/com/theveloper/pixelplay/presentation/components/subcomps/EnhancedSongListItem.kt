@@ -1,9 +1,6 @@
 package com.theveloper.pixelplay.presentation.components.subcomps
 
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -129,24 +126,19 @@ fun EnhancedSongListItem(
         // Share one transition across the item and derive the visual properties from a
         // couple of progress values instead of animating each color/radius independently.
         highlightProgress = transition.animateFloat(
-            transitionSpec = { tween(durationMillis = 400) },
+            transitionSpec = { MaterialTheme.motionScheme.slowEffectsSpec() },
             label = "highlightProgress"
         ) { state ->
             if (state.isHighlighted) 1f else 0f
         }.value
         selectionVisualProgress = transition.animateFloat(
-            transitionSpec = { tween(durationMillis = 250) },
+            transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
             label = "selectionVisualProgress"
         ) { state ->
             if (state.isSelected) 1f else 0f
         }.value
         selectionScaleProgress = transition.animateFloat(
-            transitionSpec = {
-                spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
-                )
-            },
+            transitionSpec = { MaterialTheme.motionScheme.defaultSpatialSpec() },
             label = "selectionScaleProgress"
         ) { state ->
             if (state.isSelected) 1f else 0f

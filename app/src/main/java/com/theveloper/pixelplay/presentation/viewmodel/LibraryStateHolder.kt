@@ -64,6 +64,10 @@ class LibraryStateHolder @Inject constructor(
     private val _musicFolders = MutableStateFlow<ImmutableList<MusicFolder>>(persistentListOf())
     val musicFolders = _musicFolders.asStateFlow()
 
+    /** False until the first folder list arrives. Folders only start to load once their tab opens. */
+    private val _areFoldersLoaded = MutableStateFlow(false)
+    val areFoldersLoaded = _areFoldersLoaded.asStateFlow()
+
     private val _isLoadingLibrary = MutableStateFlow(false)
     val isLoadingLibrary = _isLoadingLibrary.asStateFlow()
 
@@ -341,6 +345,7 @@ class LibraryStateHolder @Inject constructor(
                     sortFoldersList(folders, _currentFolderSortOption.value).toImmutableList()
                 }
                 _musicFolders.value = sortedFolders
+                _areFoldersLoaded.value = true
             }
         }
     }
@@ -631,6 +636,7 @@ class LibraryStateHolder @Inject constructor(
         _albums.value = persistentListOf()
         _artists.value = persistentListOf()
         _musicFolders.value = persistentListOf()
+        _areFoldersLoaded.value = false
         _isLoadingLibrary.value = false
         _isLoadingCategories.value = false
         needsReloadAfterTrim = true

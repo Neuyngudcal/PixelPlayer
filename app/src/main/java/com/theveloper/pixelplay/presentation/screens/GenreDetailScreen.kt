@@ -103,6 +103,8 @@ import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.TabletPaneTokens
 import com.theveloper.pixelplay.presentation.components.resolveTabletPaneBottomMargin
 import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
+import com.theveloper.pixelplay.ui.theme.AppMotion
+import androidx.compose.material3.MaterialTheme
 
 // --- Data Models & Helpers ---
 
@@ -228,7 +230,7 @@ fun GenreDetailScreen(
                     coroutineScope.launch {
                         topBarHeight.animateTo(
                             targetValue = targetHeight,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow) 
+                            animationSpec = AppMotion.headerSnap()
                         )
                     }
                 }
