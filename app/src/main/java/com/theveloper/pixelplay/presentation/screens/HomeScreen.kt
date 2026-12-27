@@ -75,6 +75,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import com.theveloper.pixelplay.presentation.components.TabletPaneTokens
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -124,6 +130,14 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 
 private const val HomeLoadingPlaceholderMinDurationMillis = 1200L
+private val HomeFeedMaxWidth = 1280.dp
+
+/** Share of the two-column home dashboard that holds the "Your Mix" header and collage. */
+private const val YourMixColumnWeight = 0.45f
+private val YourMixHeaderPadding = 16.dp
+private val YourMixTitleStartPadding = 12.dp
+private val YourMixTitleEndPadding = 4.dp
+private const val YourMixTitleMaxFontSizeSp = 64f
 
 // Modern HomeScreen with collapsible top bar and staggered grid layout
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -322,6 +336,18 @@ fun HomeScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     val spacing = LocalSpacing.current
+    // Narrowest width of the "Your Mix" header while a player opens and closes beside this pane. The
+    // header is laid out for it once, so its text never wraps differently during the movement.
+    val yourMixHeaderBaseWidth = if (windowInfo.useNavigationRail) {
+        val paneWidth = windowInfo.widthDp.dp - TabletPaneTokens.StartMargin - TabletPaneTokens.EndMargin
+        if (windowInfo.useTwoColumnHome) {
+            (minOf(paneWidth, HomeFeedMaxWidth) - spacing.sm * 2 - spacing.xl) * YourMixColumnWeight
+        } else {
+            paneWidth
+        }
+    } else {
+        null
+    }
     val homeFeedList: @Composable (Modifier, PaddingValues) -> Unit = { listMod, listPadding ->
         LazyColumn(
             state = listState,
@@ -356,11 +382,12 @@ fun HomeScreen(
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(
-                            modifier = Modifier.weight(0.45f),
+                            modifier = Modifier.weight(YourMixColumnWeight),
                             verticalArrangement = Arrangement.spacedBy(spacing.lg)
                         ) {
                             YourMixHeader(
                                 song = yourMixSong,
+                                baseWidth = yourMixHeaderBaseWidth,
                                 isShuffleEnabled = isShuffleEnabled,
                                 onPlayShuffled = {
                                     if (usesFallbackHomeMix) {
@@ -391,7 +418,7 @@ fun HomeScreen(
                         }
 
                         Column(
-                            modifier = Modifier.weight(0.55f),
+                            modifier = Modifier.weight(1f - YourMixColumnWeight),
                             verticalArrangement = Arrangement.spacedBy(spacing.xl)
                         ) {
                             if (dailyMixSongs.isNotEmpty()) {
@@ -475,6 +502,7 @@ fun HomeScreen(
                     ) {
                         YourMixHeader(
                             song = yourMixSong,
+                            baseWidth = yourMixHeaderBaseWidth,
                             isShuffleEnabled = isShuffleEnabled,
                             onPlayShuffled = {
                                 if (usesFallbackHomeMix) {
@@ -625,7 +653,7 @@ fun HomeScreen(
                 homeFeedList(
                     Modifier
                         .fillMaxSize()
-                        .then(if (windowInfo.useTwoColumnHome) Modifier.widthIn(max = 1280.dp) else Modifier),
+                        .then(if (windowInfo.useTwoColumnHome) Modifier.widthIn(max = HomeFeedMaxWidth) else Modifier),
                     PaddingValues(
                         top = spacing.lg,
                         bottom = bottomPadding + 24.dp
@@ -903,92 +931,154 @@ private fun YourMixEmptyPlaceholder(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Title, subtitle and shuffle button above the album collage.
+ *
+ * With [baseWidth] the header is laid out for that width, and in a wider column the title only grows
+ * evenly. Without it, the header follows the width it is given.
+ */
 @Composable
 fun YourMixHeader(
     song: String,
+    baseWidth: Dp? = null,
     isShuffleEnabled: Boolean = false,
     onPlayShuffled: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
+    val modifier = Modifier
+        .fillMaxWidth()
+        .padding(YourMixHeaderPadding)
 
-    BoxWithConstraints(
+    if (baseWidth != null) {
+        Box(modifier = modifier) {
+            YourMixHeaderContent(
+                song = song,
+                layoutWidth = baseWidth - YourMixHeaderPadding * 2,
+                scaleTitle = true,
+                isShuffleEnabled = isShuffleEnabled,
+                onPlayShuffled = onPlayShuffled
+            )
+        }
+    } else {
+        BoxWithConstraints(modifier = modifier) {
+            YourMixHeaderContent(
+                song = song,
+                layoutWidth = maxWidth,
+                scaleTitle = false,
+                isShuffleEnabled = isShuffleEnabled,
+                onPlayShuffled = onPlayShuffled
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun YourMixHeaderContent(
+    song: String,
+    layoutWidth: Dp,
+    scaleTitle: Boolean,
+    isShuffleEnabled: Boolean,
+    onPlayShuffled: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val isCompactWidth = layoutWidth < 340.dp
+    val isMediumWidth = layoutWidth < 430.dp
+    val titleFontSizeSp = when {
+        isCompactWidth -> 40f
+        isMediumWidth -> 50f
+        else -> YourMixTitleMaxFontSizeSp
+    }
+    val titleStyle = rememberYourMixTitleStyle(
+        fontSizeSp = titleFontSizeSp,
+        lineHeightSp = when {
+            isCompactWidth -> 42f
+            isMediumWidth -> 50f
+            else -> 62f
+        },
+        variableWidth = when {
+            isCompactWidth -> 125f
+            isMediumWidth -> 138f
+            else -> 152f
+        }
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .heightIn(min = if (isCompactWidth) 168.dp else 212.dp)
+            .padding(top = if (isCompactWidth) 20.dp else 36.dp, start = YourMixTitleStartPadding, end = YourMixTitleEndPadding),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        val isCompactWidth = maxWidth < 340.dp
-        val isMediumWidth = maxWidth < 430.dp
-        val titleStyle = rememberYourMixTitleStyle(
-            fontSizeSp = when {
-                isCompactWidth -> 40f
-                isMediumWidth -> 50f
-                else -> 64f
-            },
-            lineHeightSp = when {
-                isCompactWidth -> 42f
-                isMediumWidth -> 50f
-                else -> 62f
-            },
-            variableWidth = when {
-                isCompactWidth -> 125f
-                isMediumWidth -> 138f
-                else -> 152f
+        // Your Mix Title spans the full header width to avoid narrow multi-line clipping.
+        Text(
+            text = stringResource(R.string.home_your_mix_title),
+            style = titleStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = if (scaleTitle) {
+                Modifier.scaleTextToWidth(
+                    textWidth = layoutWidth - YourMixTitleStartPadding - YourMixTitleEndPadding,
+                    maxScale = YourMixTitleMaxFontSizeSp / titleFontSizeSp
+                )
+            } else {
+                Modifier.fillMaxWidth()
             }
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (isCompactWidth) 168.dp else 212.dp)
-                .padding(top = if (isCompactWidth) 20.dp else 36.dp, start = 12.dp, end = 4.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Your Mix Title spans the full header width to avoid narrow multi-line clipping.
+            // Artist/Song subtitle stays clear of the shuffle FAB across locales and font scales.
             Text(
-                text = stringResource(R.string.home_your_mix_title),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth()
+                text = song,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp, bottom = 6.dp)
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            // Play Button - color changes based on shuffle state
+            LargeExtendedFloatingActionButton(
+                modifier = Modifier.padding(end = 8.dp),
+                onClick = onPlayShuffled,
+                containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
+                contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
+                shape = ShapeCache.smooth60
             ) {
-                // Artist/Song subtitle stays clear of the shuffle FAB across locales and font scales.
-                Text(
-                    text = song,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 8.dp, bottom = 6.dp)
+                Icon(
+                    painter = painterResource(R.drawable.rounded_shuffle_24),
+                    contentDescription = stringResource(R.string.common_shuffle_play),
+                    modifier = Modifier.size(36.dp)
                 )
-
-                // Play Button - color changes based on shuffle state
-                LargeExtendedFloatingActionButton(
-                    modifier = Modifier.padding(end = 8.dp),
-                    onClick = onPlayShuffled,
-                    containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
-                    contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
-                    shape = ShapeCache.smooth60
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_shuffle_24),
-                        contentDescription = stringResource(R.string.common_shuffle_play),
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
             }
         }
     }
 }
+
+/**
+ * Lays text out at [textWidth] and scales it evenly to the width it is given, up to [maxScale]. The line
+ * breaks stay the same at every width, and a new width needs no recomposition.
+ */
+private fun Modifier.scaleTextToWidth(textWidth: Dp, maxScale: Float): Modifier =
+    layout { measurable, constraints ->
+        val textWidthPx = textWidth.roundToPx().coerceAtLeast(1)
+        val scale = (constraints.maxWidth.toFloat() / textWidthPx).coerceAtMost(maxScale)
+        val placeable = measurable.measure(Constraints.fixedWidth(textWidthPx))
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        layout(constraints.maxWidth, (placeable.height * scale).roundToInt()) {
+            placeable.placeRelativeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(if (isRtl) 1f else 0f, 0f)
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    }
 
 
 // SongListItem (modificado para aceptar parámetros individuales)

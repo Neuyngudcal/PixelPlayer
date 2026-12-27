@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -75,7 +74,6 @@ fun AlbumArtCollage(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clipToBounds()
             .padding(padding)
     ) {
         val availableWidth = maxWidth
@@ -100,8 +98,9 @@ fun AlbumArtCollage(
         if (shapeConfigs.isNotEmpty()) {
             val (topConfigs, bottomConfigs) = shapeConfigs.take(3) to shapeConfigs.drop(3)
 
-            Column(Modifier.fillMaxSize().clipToBounds()) {
-                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.6f).clipToBounds()) {
+            // No clipping here: tilted shapes reach a little past their section and must stay whole.
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.6f)) {
                     topConfigs.forEachIndexed { idx, cfg ->
                         songsToShow.getOrNull(idx)?.let { song ->
                             SmartImage(
@@ -123,7 +122,7 @@ fun AlbumArtCollage(
                         }
                     }
                 }
-                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.4f).clipToBounds()) {
+                Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.4f)) {
                     bottomConfigs.forEachIndexed { j, cfg ->
                         songsToShow.getOrNull(j + 3)?.let { song ->
                             SmartImage(
