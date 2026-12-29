@@ -162,10 +162,6 @@ fun ArtistDetailScreen(
         uri?.let { viewModel.setCustomImage(it) }
     }
 
-    LaunchedEffect(Unit) {
-        playerViewModel.collapsePlayerSheet()
-    }
-
     // --- Lógica del Header Colapsable ---
     val windowInfo = LocalPixelPlayWindowInfo.current
     val spacing = LocalSpacing.current

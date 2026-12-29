@@ -37,8 +37,8 @@ internal fun PlayerArtistNavigationEffect(
                     latestOnSwitchToSideDocked()
                 }
             } else {
+                playerViewModel.collapsePlayerAndWait()
                 sheetMotionController.snapCollapsed(latestSheetCollapsedTargetY)
-                playerViewModel.collapsePlayerSheet()
             }
 
             navController.navigateSafelyReplacing(

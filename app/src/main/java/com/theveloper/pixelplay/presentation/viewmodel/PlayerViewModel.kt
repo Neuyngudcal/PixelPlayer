@@ -2124,13 +2124,6 @@ class PlayerViewModel @Inject constructor(
                 "AlbumDebug",
                 "triggerAlbumNavigationFromPlayer: albumId=$albumId, songId=${currentSong?.id}, title=${currentSong?.title}"
             )
-            collapsePlayerSheet()
-
-            withTimeoutOrNull(900) {
-                awaitSheetState(PlayerSheetState.COLLAPSED)
-                awaitPlayerCollapse()
-            }
-
             _albumNavigationRequests.emit(albumId)
         }
     }
@@ -2167,14 +2160,19 @@ class PlayerViewModel @Inject constructor(
             Timber.tag("ArtistDebug").d(
                 "triggerArtistNavigationFromPlayer: artistId=$resolvedId, songId=${currentSong?.id}, title=${currentSong?.title}"
             )
-            collapsePlayerSheet()
-
-            withTimeoutOrNull(900) {
-                awaitSheetState(PlayerSheetState.COLLAPSED)
-                awaitPlayerCollapse()
-            }
-
             _artistNavigationRequests.emit(resolvedId)
+        }
+    }
+
+    /**
+     * Gets a player that covers the screen out of the way before another screen opens. Whoever knows the
+     * layout decides: a player docked beside the content stays open.
+     */
+    suspend fun collapsePlayerAndWait() {
+        collapsePlayerSheet()
+        withTimeoutOrNull(900) {
+            awaitSheetState(PlayerSheetState.COLLAPSED)
+            awaitPlayerCollapse()
         }
     }
 

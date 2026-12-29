@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-024`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-025`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -26,6 +26,7 @@
 | Chuyển trang theo quy chuẩn mới (đợt 1): Quay lại đối xứng với mở, thanh điều hướng luôn mờ dần | `TC-NEW-022` |
 | Đổi nội dung trong màn theo quy chuẩn mới (đợt 2): tìm kiếm, tạo danh sách, thư mục, lời bài hát | `TC-NEW-023` |
 | Mọi thời lượng, lò xo của hiệu ứng lấy từ giá trị chung (đợt 3), có kiểm tra tự động | `TC-NEW-024` |
+| Máy tính bảng: trình phát cạnh bên tự thu nhỏ khi mở trang nghệ sĩ, hoặc bấm tên nghệ sĩ, album trong trình phát | `TC-NEW-025` |
 
 ---
 
@@ -695,4 +696,26 @@
   - Đạt: bước 1; bước 2 với bài hát; bước 3, đầu trang co giãn thử ở màn Thống kê; bước 4; bước 5; bước 6. Không văng ứng dụng.
   - Độ mượt: mở, đóng hàng đợi 2288 khung; lời bài hát 2306 khung; chọn bài 1556 khung; đổi thẻ Thư viện 1452 khung; tất cả giật 0 %.
   - Chưa thử: bước 7, chọn album, điện thoại.
-  - Thấy khi thử, có từ trước đợt 3 và chưa sửa: trên máy tính bảng, mỗi lần trang nghệ sĩ hiện ra thì trình phát cạnh bên tự thu nhỏ (`collapsePlayerSheet()` trong `ArtistDetailScreen`).
+  - Thấy khi thử, có từ trước đợt 3, sửa ở `TC-NEW-025`: trên máy tính bảng, mỗi lần trang nghệ sĩ hiện ra thì trình phát cạnh bên tự thu nhỏ (`collapsePlayerSheet()` trong `ArtistDetailScreen`).
+
+---
+
+### TC-NEW-025: Trình phát cạnh bên vẫn mở khi vào trang nghệ sĩ và album
+- **Màn hình / Tính năng:** `ArtistDetailScreen`, `PlayerArtistNavigationEffect`, `PlayerAlbumNavigationEffect`, `PlayerViewModel`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt`
+- **Các bước thực hiện:**
+  1. Máy tính bảng ngang, trình phát mở cạnh bên: **Thư viện** → **Nghệ sĩ** → mở một nghệ sĩ.
+  2. Bấm **Trang chủ** rồi bấm lại **Thư viện** (trang nghệ sĩ vẫn đang mở).
+  3. Bấm tên nghệ sĩ, rồi bấm ảnh bìa album trong trình phát cạnh bên.
+  4. Phóng trình phát ra toàn màn hình rồi bấm tên nghệ sĩ.
+  5. Điện thoại: mở trình phát toàn màn hình, bấm tên nghệ sĩ và ảnh bìa album.
+- **Kết quả kỳ vọng:**
+  - Bước 1 đến 3: trình phát vẫn mở cạnh bên, trang mới hiện bên trái.
+  - Bước 4: trình phát về lại cạnh bên, không thu thành thanh nhỏ.
+  - Bước 5: trình phát thu xuống rồi trang mới hiện, như trước.
+- **Kết quả (27/12/2026, máy ảo Android cỡ điện thoại, bản release dựng 23:50):**
+  - Bước 5: đạt.
+- **Kết quả (29/12/2026, Tab S10 Ultra, cùng bản):**
+  - Bước 1 đến 4: đạt, không văng ứng dụng.
