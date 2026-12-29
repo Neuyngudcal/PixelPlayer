@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-029`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-030`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -33,6 +33,7 @@
 | Thanh thẻ Thư viện: các nút nối liền, thẻ đang chọn thành viên thuốc | `TC-NEW-027` |
 | Màn Tìm kiếm: tiêu đề, ô tìm kiếm rồi đến lưới thể loại | `TC-NEW-028` |
 | Điện thoại: thẻ album lớn dần thành cả trang khi mở, thu về đúng thẻ khi đóng | `TC-NEW-029` |
+| Máy tính bảng: menu sắp xếp lại thẻ thư viện gọn, canh giữa khung Thư viện | `TC-NEW-030` |
 
 ---
 
@@ -826,3 +827,27 @@
 - **Kết quả (29/12/2026, Tab S10 Ultra, bản release dựng 23:54, cửa sổ nổi cỡ điện thoại):**
   - Bước 1 đến 5, bước 8: đạt, không văng. Mở, đóng album 606 khung, giật 0,83 %.
   - Lỗi thấy khi thử trên máy ảo, đã sửa và thử lại đạt: trang và thẻ chồng lệch thành hai hình ở cuối lúc đóng; đường kẻ mảnh dưới ảnh bìa; chữ tan chậm lúc đóng.
+
+---
+
+### TC-NEW-030: Menu sắp xếp lại thẻ thư viện trên máy tính bảng
+- **Màn hình / Tính năng:** `ReorderTabsSheet.kt`, `PaneBottomSheet.kt`, `LibraryScreen.kt`
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn màn hình dọc, bước 5, đóng bằng vuốt xuống và chỗ kéo lên đầu danh sách ở bản cuối
+- **Các bước thực hiện:**
+  1. Máy tính bảng ngang, **Thư viện** → nút bút chì, khi trình phát thu nhỏ và khi mở cạnh bên. Lặp lại ở màn hình dọc.
+  2. Kéo tay nắm bên phải một dòng lên đầu, xuống cuối danh sách; bấm **Xong**, rồi mở lại menu.
+  3. Đổi thứ tự rồi đóng bằng cách bấm ra ngoài, vuốt xuống, và nút quay lại.
+  4. Bấm **Đặt lại**, huỷ; bấm lần nữa và đồng ý.
+  5. Đặt cỡ chữ lớn nhất, cửa sổ thấp.
+  6. Điện thoại: mở cùng menu.
+  7. **Cài đặt** → **Giao diện** → mở một menu có bảng trượt từ đáy.
+- **Kết quả kỳ vọng:**
+  - Bước 1: bảng rộng tối đa 480 dp, cao vừa đủ 6 dòng, nằm giữa khung Thư viện; không che thanh thẻ và trình phát.
+  - Bước 2: dòng đang kéo thành viên thuốc màu nổi; thứ tự được lưu, thanh thẻ đổi theo. Bước 3: không lưu.
+  - Bước 5: danh sách cuộn được, hai nút luôn thấy.
+  - Bước 6, 7: giống trước khi sửa.
+- **Kết quả (30/12/2026, Tab S10 Ultra ngang, bản release dựng 00:41):**
+  - Bước 1 ở màn hình ngang, bước 2, đóng bằng cách bấm ra ngoài và nút quay lại ở bước 3, bước 4, 6, 7: đạt. Không văng ứng dụng.
+  - Thấy khi thử, đã sửa ở bản dựng 01:07, chưa xem lại vì máy khoá: dòng đang kéo bị cắt nửa trên khi lên sát đầu danh sách.

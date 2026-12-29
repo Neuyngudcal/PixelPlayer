@@ -260,6 +260,13 @@ import com.theveloper.pixelplay.presentation.components.contentSwitch
 import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.presentation.components.subcomps.cardScale
 import com.theveloper.pixelplay.presentation.components.subcomps.cardStateBorder
+import com.theveloper.pixelplay.presentation.library.iconRes
+import com.theveloper.pixelplay.presentation.components.LocalPaneSheetAnchor
+import com.theveloper.pixelplay.presentation.components.PaneSheetAnchor
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
 
 val ListExtraBottomGap = 30.dp
 val PlayerSheetCollapsedCornerRadius = 32.dp
@@ -528,6 +535,7 @@ fun LibraryScreen(
     }
 
     var showReorderTabsSheet by remember { mutableStateOf(false) }
+    val paneSheetAnchor = remember { PaneSheetAnchor().apply { isPaneExpanded = true } }
     var showTabSwitcherSheet by remember { mutableStateOf(false) }
 
     // Multi-selection state
@@ -1028,6 +1036,10 @@ fun LibraryScreen(
                                 end = TabletPaneTokens.EndMargin,
                                 bottom = resolveTabletPaneBottomMargin(systemNavBarInset)
                             )
+                            .onGloballyPositioned { coordinates ->
+                                paneSheetAnchor.boundsInWindow =
+                                    Rect(coordinates.positionInWindow(), coordinates.size.toSize())
+                            }
                     } else {
                         Modifier.fillMaxSize()
                     },
@@ -2091,16 +2103,20 @@ fun LibraryScreen(
     }
 
     if (showReorderTabsSheet) {
-        ReorderTabsSheet(
-            tabs = tabTitles,
-            onReorder = { newOrder ->
-                playerViewModel.saveLibraryTabsOrder(newOrder)
-            },
-            onReset = {
-                playerViewModel.resetLibraryTabsOrder()
-            },
-            onDismiss = { showReorderTabsSheet = false }
-        )
+        CompositionLocalProvider(
+            LocalPaneSheetAnchor provides paneSheetAnchor.takeIf { windowInfo.useNavigationRail }
+        ) {
+            ReorderTabsSheet(
+                tabs = tabTitles,
+                onReorder = { newOrder ->
+                    playerViewModel.saveLibraryTabsOrder(newOrder)
+                },
+                onReset = {
+                    playerViewModel.resetLibraryTabsOrder()
+                },
+                onDismiss = { showReorderTabsSheet = false }
+            )
+        }
     }
 
     // Merge Playlists Dialog
@@ -2795,15 +2811,6 @@ private fun targetPageForTabIndex(
     return listOf(prevCandidate, candidate, nextCandidate)
         .minByOrNull { abs(it - currentPage) }
         ?: candidate
-}
-
-private fun LibraryTabId.iconRes(): Int = when (this) {
-    LibraryTabId.SONGS -> R.drawable.rounded_music_note_24
-    LibraryTabId.ALBUMS -> R.drawable.rounded_album_24
-    LibraryTabId.ARTISTS -> R.drawable.rounded_artist_24
-    LibraryTabId.PLAYLISTS -> R.drawable.rounded_playlist_play_24
-    LibraryTabId.FOLDERS -> R.drawable.rounded_folder_24
-    LibraryTabId.LIKED -> R.drawable.round_favorite_24
 }
 
 @Composable

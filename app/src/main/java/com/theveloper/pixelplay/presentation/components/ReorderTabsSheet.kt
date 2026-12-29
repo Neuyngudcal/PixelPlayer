@@ -65,6 +65,21 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.SheetState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.coerceAtLeast
+import sh.calvin.reorderable.ReorderableLazyListState
+import com.theveloper.pixelplay.data.model.toLibraryTabIdOrNull
+import com.theveloper.pixelplay.presentation.library.iconRes
+import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -128,6 +143,22 @@ fun ReorderTabsSheet(
         lazyListState = listState
     )
     var isLoading by remember { mutableStateOf(false) }
+
+    if (LocalPixelPlayWindowInfo.current.useNavigationRail) {
+        ReorderTabsPaneSheet(
+            tabs = localTabs,
+            listState = listState,
+            reorderableState = reorderableState,
+            sheetState = sheetState,
+            onReset = { showResetDialog = true },
+            onDone = {
+                onReorder(localTabs)
+                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+            },
+            onDismiss = onDismiss
+        )
+        return
+    }
 
     ModalBottomSheet(
         onDismissRequest = { onDismiss() },
@@ -230,6 +261,187 @@ fun ReorderTabsSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+private val ReorderSheetMaxWidth = 480.dp
+private val ReorderItemOuterCorner = 20.dp
+private val ReorderItemInnerCorner = 8.dp
+private val ReorderItemDraggedCorner = 28.dp
+
+/**
+ * Tablet layout: a compact sheet in the middle of the Library pane, only as high as its content, so the
+ * tabs being arranged and the player beside them stay in view.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReorderTabsPaneSheet(
+    tabs: List<String>,
+    listState: LazyListState,
+    reorderableState: ReorderableLazyListState,
+    sheetState: SheetState,
+    onReset: () -> Unit,
+    onDone: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    PaneBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        maxWidth = ReorderSheetMaxWidth,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.reorder_tabs_sheet_title),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                fontFamily = GoogleSansRounded,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false),
+                // Room for a tab that is dragged past the first or last place before the list cuts it off.
+                contentPadding = PaddingValues(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                itemsIndexed(tabs, key = { _, tab -> tab }) { index, tab ->
+                    ReorderableItem(reorderableState, key = tab) { isDragging ->
+                        ReorderTabRow(
+                            tab = tab,
+                            isFirst = index == 0,
+                            isLast = index == tabs.lastIndex,
+                            isDragging = isDragging,
+                            handleModifier = Modifier.draggableHandle()
+                        )
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = onReset,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.outline_restart_alt_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.common_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.common_done), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** One tab of the connected list. The dragged one turns into a highlighted pill. */
+@Composable
+private fun ReorderTabRow(
+    tab: String,
+    isFirst: Boolean,
+    isLast: Boolean,
+    isDragging: Boolean,
+    handleModifier: Modifier
+) {
+    val view = LocalView.current
+    val appHapticsConfig = LocalAppHapticsConfig.current
+    LaunchedEffect(isDragging) {
+        if (isDragging) {
+            performAppCompatHapticFeedback(view, appHapticsConfig, HapticFeedbackConstants.GESTURE_START)
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val motionScheme = MaterialTheme.motionScheme
+    val libraryTab = remember(tab) { tab.toLibraryTabIdOrNull() }
+    fun cornerFor(isOuter: Boolean) = when {
+        isDragging -> ReorderItemDraggedCorner
+        isOuter -> ReorderItemOuterCorner
+        else -> ReorderItemInnerCorner
+    }
+    val topCorner = animateDpAsState(
+        targetValue = cornerFor(isFirst),
+        animationSpec = motionScheme.fastSpatialSpec(),
+        label = "reorderTabTopCorner"
+    )
+    val bottomCorner = animateDpAsState(
+        targetValue = cornerFor(isLast),
+        animationSpec = motionScheme.fastSpatialSpec(),
+        label = "reorderTabBottomCorner"
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (isDragging) colors.primaryContainer else colors.surfaceContainerHighest,
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "reorderTabContainer"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isDragging) colors.onPrimaryContainer else colors.onSurface,
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "reorderTabContent"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                // The spring swings past its target, so keep the corners from going below zero.
+                val top = topCorner.value.coerceAtLeast(0.dp)
+                val bottom = bottomCorner.value.coerceAtLeast(0.dp)
+                shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+                clip = true
+            }
+            .background(containerColor)
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (libraryTab != null) {
+            Icon(
+                painter = painterResource(libraryTab.iconRes()),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Text(
+            text = libraryTab?.let { stringResource(it.titleRes) } ?: tab,
+            style = MaterialTheme.typography.titleMedium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = handleModifier.size(48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DragIndicator,
+                contentDescription = stringResource(R.string.reorder_tabs_cd_drag_handle),
+                tint = contentColor
+            )
         }
     }
 }

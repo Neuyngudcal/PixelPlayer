@@ -67,6 +67,8 @@ fun PaneBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(),
+    /** Widest the sheet gets in a card that fills the screen. */
+    maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentColor: Color = contentColorFor(containerColor),
     content: @Composable ColumnScope.() -> Unit
@@ -74,7 +76,7 @@ fun PaneBottomSheet(
     val anchor = LocalPaneSheetAnchor.current
     val windowWidthPx = LocalWindowInfo.current.containerSize.width
     val placement = if (anchor == null) {
-        PaneSheetPlacement(BottomSheetDefaults.SheetMaxWidth, 0.dp)
+        PaneSheetPlacement(maxWidth, 0.dp)
     } else {
         with(LocalDensity.current) {
             resolvePaneSheetPlacement(
@@ -82,7 +84,7 @@ fun PaneBottomSheet(
                 paneWidth = anchor.boundsInWindow.width.toDp(),
                 windowWidth = windowWidthPx.toDp(),
                 isPaneExpanded = anchor.isPaneExpanded,
-                defaultMaxWidth = BottomSheetDefaults.SheetMaxWidth
+                defaultMaxWidth = maxWidth
             )
         }
     }
