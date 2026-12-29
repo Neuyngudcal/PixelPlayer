@@ -4,8 +4,7 @@ package com.theveloper.pixelplay.presentation.screens
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloat
-import com.theveloper.pixelplay.presentation.navigation.AlbumHeroRole
-import com.theveloper.pixelplay.presentation.navigation.albumHeroBounds
+import com.theveloper.pixelplay.presentation.navigation.albumHeroCard
 import com.theveloper.pixelplay.presentation.navigation.navigateSafely
 import com.theveloper.pixelplay.presentation.navigation.navigateSafelyReplacing
 
@@ -19,7 +18,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -260,6 +258,8 @@ import com.theveloper.pixelplay.presentation.components.contentOpen
 import com.theveloper.pixelplay.presentation.components.contentStep
 import com.theveloper.pixelplay.presentation.components.contentSwitch
 import com.theveloper.pixelplay.ui.theme.AppMotion
+import com.theveloper.pixelplay.presentation.components.subcomps.cardScale
+import com.theveloper.pixelplay.presentation.components.subcomps.cardStateBorder
 
 val ListExtraBottomGap = 30.dp
 val PlayerSheetCollapsedCornerRadius = 32.dp
@@ -927,6 +927,8 @@ fun LibraryScreen(
                         selectedTabIndex = currentTabIndex,
                         containerColor = Color.Transparent,
                         edgePadding = 12.dp,
+                        // Tabs are as wide as their label, so the bar stays compact.
+                        minTabWidth = 56.dp,
                         indicator = {
                             if (showTabIndicator) {
                                 TabRowDefaults.PrimaryIndicator(
@@ -940,10 +942,10 @@ fun LibraryScreen(
                     ) {
                         tabTitles.forEachIndexed { index, rawId ->
                             val tabId = rawId.toLibraryTabIdOrNull() ?: LibraryTabId.SONGS
-                            TabAnimation(
-                                index = index,
-                                title = tabId.storageKey,
-                                selectedIndex = currentTabIndex,
+                            ConnectedTab(
+                                selected = index == currentTabIndex,
+                                isFirst = index == 0,
+                                isLast = false,
                                 onClick = {
                                     scope.launch {
                                         pagerState.animateScrollToPage(
@@ -958,22 +960,24 @@ fun LibraryScreen(
                                 }
                             ) {
                                 Text(
-                                    text = stringResource(tabId.titleRes).uppercase(),
+                                    text = stringResource(tabId.titleRes),
                                     style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
+                                    // Always bold: a weight that changes with the selection would resize the tabs.
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                             }
                         }
-                        TabAnimation(
-                            index = -1,
-                            title = stringResource(R.string.library_tab_edit),
-                            selectedIndex = currentTabIndex,
+                        ConnectedTab(
+                            selected = false,
+                            isFirst = false,
+                            isLast = true,
                             onClick = { showReorderTabsSheet = true }
                         ) {
                             Icon(
                                 Icons.Default.Edit,
-                                contentDescription = stringResource(R.string.library_cd_reorder_tabs),
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                                contentDescription = stringResource(R.string.library_cd_reorder_tabs)
                             )
                         }
                     }
@@ -3389,30 +3393,17 @@ fun AlbumGridItemRedesigned(
     } else {
         1f
     }
-    val selectionBorderWidth = if (hasEverAnimatedSelection) {
-        animateDpAsState(
-            targetValue = if (isSelected) 2.dp else 0.dp,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "albumGridSelectionBorder"
-        ).value
-    } else {
-        0.dp
-    }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .scale(selectionScale)
-            .then(
-                if (selectionBorderWidth > 0.dp) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = currentMaterialColorScheme.primary,
-                        shape = cardShape
-                    )
-                } else {
-                    Modifier
-                }
+            .albumHeroCard(album.id, gradientBaseColor)
+            .cardScale(selectionScale)
+            .cardStateBorder(
+                visible = isSelected,
+                width = 2.dp,
+                color = currentMaterialColorScheme.primary,
+                shape = cardShape
             )
             .clip(cardShape)
             .combinedClickable(
@@ -3436,7 +3427,6 @@ fun AlbumGridItemRedesigned(
                 )
             ) {
                 Box(
-                    modifier = Modifier.albumHeroBounds(album.id, AlbumHeroRole.GridCard),
                     contentAlignment = Alignment.BottomStart
                 ) {
                     SmartImage(
@@ -3653,15 +3643,6 @@ fun AlbumListItem(
     } else {
         1f
     }
-    val selectionBorderWidth = if (hasEverAnimated) {
-        animateDpAsState(
-            targetValue = if (isSelected) 2.5.dp else 0.dp,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "albumListSelectionBorder"
-        ).value
-    } else {
-        0.dp
-    }
     val containerColor = if (hasEverAnimated) {
         animateColorAsState(
             targetValue = if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow,
@@ -3697,17 +3678,12 @@ fun AlbumListItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .scale(selectionScale)
-            .then(
-                if (selectionBorderWidth > 0.dp) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = colors.primary,
-                        shape = cardShape
-                    )
-                } else {
-                    Modifier
-                }
+            .cardScale(selectionScale)
+            .cardStateBorder(
+                visible = isSelected,
+                width = 2.5.dp,
+                color = colors.primary,
+                shape = cardShape
             )
             .clip(cardShape)
             .combinedClickable(

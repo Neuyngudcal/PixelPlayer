@@ -9,9 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.border
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.zIndex
@@ -159,6 +157,17 @@ import timber.log.Timber
 import com.theveloper.pixelplay.presentation.components.subcomps.EnhancedSongListItem
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.presentation.components.contentSwitch
+import com.theveloper.pixelplay.presentation.components.subcomps.cardStateBorder
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
+import com.theveloper.pixelplay.ui.theme.WindowHeightTier
+import com.theveloper.pixelplay.presentation.screens.search.components.GenreViewModeButton
 
 private const val MAX_ALBUM_MULTI_SELECTION = 6
 
@@ -351,112 +360,97 @@ fun SearchScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (windowInfo.isTabletLayout) Modifier.widthIn(max = 720.dp) else Modifier)
-                        .padding(
-                            start = if (windowInfo.useNavigationRail) TabletPaneTokens.StartMargin else spacing.screenHorizontal,
-                            top = if (windowInfo.useNavigationRail) {
-                                resolveTabletPaneTopMargin(statusBarTopInset)
-                            } else {
-                                statusBarTopInset + spacing.md
+            val showGenreBrowse by remember(searchQuery) { derivedStateOf { searchQuery.isBlank() } }
+            val searchBarInputFieldColors = SearchBarDefaults.inputFieldColors(
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                cursorColor = MaterialTheme.colorScheme.primary
+            )
+            val searchBar: @Composable (Modifier) -> Unit = { searchBarModifier ->
+                DockedSearchBar(
+                    inputField = {
+                        SearchBarDefaults.InputField(
+                            modifier = Modifier.focusRequester(searchInputFocusRequester),
+                            query = searchQuery,
+                            onQueryChange = {
+                                searchQuery = it
+                                playerViewModel.updateSearchQuery(it)
                             },
-                            end = if (windowInfo.useNavigationRail) TabletPaneTokens.EndMargin else spacing.screenHorizontal
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                val searchBarInputFieldColors = SearchBarDefaults.inputFieldColors(
-                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    cursorColor = MaterialTheme.colorScheme.primary
-                )
-
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .background(color = Color.Transparent)
-                ) {
-                    DockedSearchBar(
-                        inputField = {
-                            SearchBarDefaults.InputField(
-                                modifier = Modifier.focusRequester(searchInputFocusRequester),
-                                query = searchQuery,
-                                onQueryChange = {
-                                    searchQuery = it
-                                    playerViewModel.updateSearchQuery(it)
-                                },
-                                onSearch = { query ->
-                                    if (query.isNotBlank()) {
-                                        playerViewModel.onSearchQuerySubmitted(query)
-                                    }
-                                    keyboardController?.hide()
-                                },
-                                expanded = false,
-                                onExpandedChange = {},
-                                placeholder = {
-                                    Text(
-                                        stringResource(R.string.search_placeholder),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Search,
-                                        contentDescription = stringResource(R.string.search_cd_search_icon),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (searchQuery.isNotBlank()) {
-                                        IconButton(
-                                            onClick = {
-                                                searchQuery = ""
-                                                playerViewModel.updateSearchQuery("")
-                                            },
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-                                                )
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = stringResource(R.string.search_cd_clear_search_query),
-                                                tint = MaterialTheme.colorScheme.primary
+                            onSearch = { query ->
+                                if (query.isNotBlank()) {
+                                    playerViewModel.onSearchQuerySubmitted(query)
+                                }
+                                keyboardController?.hide()
+                            },
+                            expanded = false,
+                            onExpandedChange = {},
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.search_placeholder),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = stringResource(R.string.search_cd_search_icon),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(
+                                        onClick = {
+                                            searchQuery = ""
+                                            playerViewModel.updateSearchQuery("")
+                                        },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
                                             )
-                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.search_cd_clear_search_query),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
                                     }
-                                },
-                                colors = searchBarInputFieldColors
-                            )
-                        },
-                        expanded = false,
-                        onExpandedChange = {},
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(searchbarCornerRadius)),
-                        colors = SearchBarDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                            dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                            inputFieldColors = searchBarInputFieldColors
-                        ),
-                        content = {}
+                                }
+                            },
+                            colors = searchBarInputFieldColors
+                        )
+                    },
+                    expanded = false,
+                    onExpandedChange = {},
+                    modifier = searchBarModifier
+                        .clip(RoundedCornerShape(searchbarCornerRadius)),
+                    colors = SearchBarDefaults.colors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                        dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        inputFieldColors = searchBarInputFieldColors
+                    ),
+                    content = {}
+                )
+            }
+            val headerActions: @Composable RowScope.() -> Unit = {
+                AnimatedVisibility(
+                    visible = showGenreBrowse && genres.isNotEmpty(),
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+                ) {
+                    GenreViewModeButton(
+                        isGridView = isGenreGridView,
+                        onToggleViewMode = playerViewModel::toggleGenreViewMode
                     )
                 }
-
                 if (!windowInfo.useNavigationRail) {
                     FilledIconButton(
-                        modifier = Modifier.padding(bottom = 2.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -470,9 +464,58 @@ fun SearchScreen(
                     }
                 }
             }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = if (windowInfo.useNavigationRail) TabletPaneTokens.StartMargin else spacing.screenHorizontal,
+                        top = if (windowInfo.useNavigationRail) {
+                            resolveTabletPaneTopMargin(statusBarTopInset)
+                        } else {
+                            statusBarTopInset + spacing.sm
+                        },
+                        end = if (windowInfo.useNavigationRail) TabletPaneTokens.EndMargin else spacing.screenHorizontal
+                    ),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+            ) {
+                // A phone held sideways has no room for a title above the search bar.
+                val hasTitleRow = windowInfo.heightTier != WindowHeightTier.COMPACT
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (hasTitleRow) {
+                        Text(
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() },
+                            text = stringResource(R.string.nav_bar_search),
+                            fontFamily = GoogleSansRounded,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 40.sp,
+                            letterSpacing = 1.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Box(modifier = Modifier.weight(1f)) { searchBar(Modifier.fillMaxWidth()) }
+                    }
+                    headerActions()
+                }
+                if (hasTitleRow) {
+                    searchBar(
+                        Modifier
+                            .then(if (windowInfo.isTabletLayout) Modifier.widthIn(max = 720.dp) else Modifier)
+                            .fillMaxWidth()
+                    )
+                }
             }
 
-            val showGenreBrowse by remember(searchQuery) { derivedStateOf { searchQuery.isBlank() } }
             val searchBodyContent: @Composable () -> Unit = {
                 AnimatedContent(
                 targetState = showGenreBrowse,
@@ -507,7 +550,6 @@ fun SearchScreen(
                                 customGenreIcons = customGenreIcons,
                                 isGridView = isGenreGridView,
                                 navBarCompactMode = navBarCompactMode,
-                                onToggleViewMode = playerViewModel::toggleGenreViewMode,
                                 modifier = Modifier.padding(top = 12.dp),
                                 isSelectionMode = isGenreSelectionMode,
                                 selectedGenreIds = selectedGenreIds,
@@ -1585,11 +1627,6 @@ fun SearchResultAlbumItem(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "albumSelectionScale"
     )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "albumSelectionBorder"
-    )
 
     Card(
         shape = itemShape,
@@ -1599,16 +1636,11 @@ fun SearchResultAlbumItem(
         modifier = Modifier
             .fillMaxWidth()
             .scale(selectionScale)
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = itemShape
-                    )
-                } else {
-                    Modifier
-                }
+            .cardStateBorder(
+                visible = isSelected,
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = itemShape
             )
             .clip(itemShape)
             .combinedClickable(
@@ -1802,11 +1834,6 @@ fun SearchResultPlaylistItem(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "playlistSelectionScale"
     )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "playlistSelectionBorder"
-    )
 
     Card(
         shape = itemShape,
@@ -1816,16 +1843,11 @@ fun SearchResultPlaylistItem(
         modifier = Modifier
             .fillMaxWidth()
             .scale(selectionScale)
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = itemShape
-                    )
-                } else {
-                    Modifier
-                }
+            .cardStateBorder(
+                visible = isSelected,
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = itemShape
             )
             .clip(itemShape)
             .combinedClickable(

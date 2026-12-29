@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -29,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +37,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -60,12 +57,14 @@ import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
-import androidx.compose.ui.draw.scale
-import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import com.theveloper.pixelplay.presentation.components.subcomps.cardScale
+import com.theveloper.pixelplay.presentation.components.subcomps.cardStateBorder
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 
 /** Wide, short cards, so a phone fits several rows on screen. */
 private const val GenreCardAspectRatio = 1.6f
@@ -83,7 +82,6 @@ fun GenreCategoriesGrid(
     customGenreIcons: Map<String, Int>,
     isGridView: Boolean,
     navBarCompactMode: Boolean,
-    onToggleViewMode: () -> Unit,
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selectedGenreIds: Set<String> = emptySet(),
@@ -116,7 +114,6 @@ fun GenreCategoriesGrid(
     // Two title lines must still fit at large font scales.
     val twoLineTitleHeight = with(LocalDensity.current) { 56.sp.toDp() } + 28.dp
     val gridState = rememberLazyGridState()
-    val headerHeight = rememberSaveable { mutableIntStateOf(0) }
     val dockedGridState = rememberSaveable { mutableStateOf(false) }
     val cardGrid = rememberAdaptiveCardGrid(
         gridState = gridState,
@@ -126,7 +123,6 @@ fun GenreCategoriesGrid(
         endPadding = spacing.screenHorizontal,
         verticalPadding = spacing.sm + bottomClearance,
         dockedGridState = dockedGridState,
-        headerHeight = headerHeight,
         isCardLayout = isGridView,
         cardHeightFor = { cardWidth -> maxOf(cardWidth / GenreCardAspectRatio, twoLineTitleHeight) }
     )
@@ -152,45 +148,6 @@ fun GenreCategoriesGrid(
         verticalArrangement = Arrangement.spacedBy(gap),
         horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier
-                    .then(cardGrid.headerModifier)
-                    .onSizeChanged { headerHeight.intValue = it.height }
-                    .fillMaxWidth()
-                    .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.browse_by_genre),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                
-                // Toggle Button with persistence and styling
-                // Animate between rounded corners in list mode and circular appearance in grid mode.
-                val animatedCornerRadius = animateDpAsState(
-                    targetValue = if (!isGridView) 12.dp else 50.dp,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "shapeAnimation"
-                )
-
-                androidx.compose.material3.FilledIconButton(
-                    onClick = onToggleViewMode,
-                    modifier = cardGrid.headerEndModifier,
-                    colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    shape = RoundedCornerShape(animatedCornerRadius.value)
-                ) {
-                androidx.compose.material3.Icon(
-                        imageVector = if (isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-                        contentDescription = stringResource(R.string.genre_cd_toggle_view_mode)
-                    )
-                }
-            }
-        }
         itemsIndexed(
             items = genres,
             key = { _, genre -> genre.id },
@@ -212,6 +169,36 @@ fun GenreCategoriesGrid(
                 onSelectionToggle = { onGenreSelectionToggle(genre) }
             )
         }
+    }
+}
+
+/** Switches the genres between the card grid and the list. Rounded square for the list, round for the grid. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun GenreViewModeButton(
+    isGridView: Boolean,
+    onToggleViewMode: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val animatedCornerRadius = animateDpAsState(
+        targetValue = if (!isGridView) 12.dp else 50.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "shapeAnimation"
+    )
+
+    FilledIconButton(
+        onClick = onToggleViewMode,
+        modifier = modifier,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        shape = RoundedCornerShape(animatedCornerRadius.value)
+    ) {
+        Icon(
+            imageVector = if (isGridView) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+            contentDescription = stringResource(R.string.genre_cd_toggle_view_mode)
+        )
     }
 }
 
@@ -247,26 +234,16 @@ private fun GenreCard(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "genreCardSelectionScale"
     )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.5.dp else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "genreCardSelectionBorder"
-    )
 
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .scale(selectionScale)
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = shape
-                    )
-                } else {
-                    Modifier
-                }
+            .cardScale(selectionScale)
+            .cardStateBorder(
+                visible = isSelected,
+                width = 2.5.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = shape
             )
             .clip(shape)
             .combinedClickable(

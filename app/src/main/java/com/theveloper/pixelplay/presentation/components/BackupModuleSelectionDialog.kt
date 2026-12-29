@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -449,10 +448,6 @@ private fun BackupSectionSelectableCardShared(
         },
         label = "backup_section_border"
     )
-    val borderWidth by animateDpAsState(
-        targetValue = if (selected) 2.5.dp else 1.dp,
-        label = "backup_section_border_width"
-    )
     val iconContainerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
@@ -475,7 +470,7 @@ private fun BackupSectionSelectableCardShared(
         enabled = enabled,
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(width = borderWidth, color = borderColor),
+        border = BorderStroke(width = 2.5.dp, color = borderColor),
         tonalElevation = if (selected) 2.dp else 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {

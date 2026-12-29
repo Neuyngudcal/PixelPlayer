@@ -152,7 +152,6 @@ fun EnhancedSongListItem(
     val animatedCornerRadius = if (hasEverAnimated) lerpDp(22.dp, 50.dp, highlightProgress) else 22.dp
     val animatedAlbumCornerRadius = if (hasEverAnimated) lerpDp(10.dp, 50.dp, highlightProgress) else 10.dp
     val selectionScale = if (hasEverAnimated) lerpFloat(1f, 0.98f, selectionScaleProgress) else 1f
-    val selectionBorderWidth = if (hasEverAnimated) lerpDp(0.dp, 2.5.dp, selectionVisualProgress) else 0.dp
 
     val surfaceShape = remember(animatedCornerRadius, customShape, isHighlighted) {
         if (customShape != null && !isHighlighted) {
@@ -281,7 +280,7 @@ fun EnhancedSongListItem(
                 .then(
                     if (showSelectionDecoration) {
                         Modifier.border(
-                            width = selectionBorderWidth,
+                            width = 2.5.dp,
                             color = selectionBorderColor,
                             shape = surfaceShape
                         )

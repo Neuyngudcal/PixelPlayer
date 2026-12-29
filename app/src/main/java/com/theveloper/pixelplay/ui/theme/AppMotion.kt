@@ -31,6 +31,9 @@ object AppMotion {
     /** Waits and effects that have to last as long as the player sheet moves. DurationMedium4. */
     const val DURATION_SHEET = 400
 
+    /** An album card grows into its page. DurationLong1. */
+    const val DURATION_CONTAINER = 450
+
     /** Hero moments: an element grows into the next screen. DurationLong2. */
     const val DURATION_HERO = 500
 

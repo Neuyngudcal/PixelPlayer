@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-025`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-029`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -29,6 +29,10 @@
 | Đổi nội dung trong màn theo quy chuẩn mới (đợt 2): tìm kiếm, tạo danh sách, thư mục, lời bài hát | `TC-NEW-023` |
 | Mọi thời lượng, lò xo của hiệu ứng lấy từ giá trị chung (đợt 3), có kiểm tra tự động | `TC-NEW-024` |
 | Máy tính bảng: trình phát cạnh bên tự thu nhỏ khi mở trang nghệ sĩ, hoặc bấm tên nghệ sĩ, album trong trình phát | `TC-NEW-025` |
+| Vệt sáng nháy ở mép ảnh bìa khi kéo trình phát; viền thẻ nháy khi đổi bài | `TC-NEW-026` |
+| Thanh thẻ Thư viện: các nút nối liền, thẻ đang chọn thành viên thuốc | `TC-NEW-027` |
+| Màn Tìm kiếm: tiêu đề, ô tìm kiếm rồi đến lưới thể loại | `TC-NEW-028` |
+| Điện thoại: thẻ album lớn dần thành cả trang khi mở, thu về đúng thẻ khi đóng | `TC-NEW-029` |
 
 ---
 
@@ -732,3 +736,93 @@
   - Bước 5: đạt.
 - **Kết quả (29/12/2026, Tab S10 Ultra, cùng bản):**
   - Bước 1 đến 4: đạt, không văng ứng dụng.
+
+---
+
+### TC-NEW-026: Mép ảnh bìa và viền thẻ không nháy
+- **Màn hình / Tính năng:** `AdaptiveCardGrid.kt`, `CardState.kt`; thẻ bài hát, album, thể loại, danh sách phát và kết quả tìm kiếm
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn chọn thể loại, dạng danh sách và bước 4
+- **Các bước thực hiện:**
+  1. Máy tính bảng ngang, **Thư viện** → **Album** dạng lưới: kéo thanh nhạc nhỏ lên xuống thật chậm. Lặp lại ở **Bài hát** dạng lưới và **Tìm kiếm** → thể loại.
+  2. **Bài hát** dạng lưới: bấm qua lại giữa hai bài.
+  3. Giữ một bài, một album, một thể loại để chọn, rồi bỏ chọn. Lặp lại ở dạng danh sách.
+  4. **Cài đặt** → **Giao diện** → kiểu bảng màu: chọn qua lại vài kiểu.
+- **Kết quả kỳ vọng:**
+  - Bước 1: không có vệt sáng dọc hay ngang ở mép ảnh bìa trong suốt lúc kéo.
+  - Bước 2 đến 4: viền hiện dần và mờ dần với độ dày không đổi; không dày lên rồi co lại, không loé lại sau khi đã mất.
+- **Kết quả (29/12/2026, Tab S10 Ultra, bản release dựng 23:54):**
+  - Bước 1: đạt với album; đo 300 khung ở 3 mép thẻ, không khung nào có vệt sáng dọc. Kéo thanh nhạc 1050 khung, giật 0,10 %.
+  - Bước 2 (đổi bài lúc đang tạm dừng) và chọn, bỏ chọn một bài: đạt. Viền luôn dày 4 px, chỉ sáng dần hoặc mờ dần một chiều.
+
+
+---
+
+### TC-NEW-027: Thanh thẻ Thư viện dạng nút nối liền
+- **Màn hình / Tính năng:** `ConnectedTab.kt`, `LibraryScreen.kt`
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn bước 3 và bước 4
+- **Các bước thực hiện:**
+  1. Mở **Thư viện** trên máy tính bảng ngang, dọc và trên điện thoại (hoặc cửa sổ nổi).
+  2. Bấm lần lượt từng thẻ, rồi vuốt trang để đổi thẻ.
+  3. Bấm nút bút chì ở cuối thanh, đổi thứ tự thẻ rồi quay lại.
+  4. Đổi giao diện sáng/tối; đặt cỡ chữ lớn nhất; đổi sang một ngôn ngữ viết từ phải sang trái.
+- **Kết quả kỳ vọng:**
+  - Các thẻ nằm sát nhau (khe 3 dp); hai đầu thanh bo tròn, góc giữa hai thẻ bo nhỏ 8 dp; thẻ đang chọn là viên thuốc màu chính.
+  - Đổi thẻ thì góc biến hình êm, các thẻ khác không xê dịch.
+  - Chữ viết hoa chữ đầu, không bị cắt; thẻ đang chọn luôn cuộn vào tầm nhìn.
+- **Kết quả (29/12/2026, Tab S10 Ultra, bản release dựng 23:54, và cửa sổ nổi cỡ điện thoại):**
+  - Bước 1, bấm đổi thẻ ở bước 2: đạt.
+
+
+---
+
+### TC-NEW-028: Bố cục mới của màn Tìm kiếm
+- **Màn hình / Tính năng:** `SearchScreen.kt`, `GenreCategoriesGrid.kt`
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn bấm đúp mục Tìm kiếm và bước 5
+- **Các bước thực hiện:**
+  1. Mở **Tìm kiếm** trên điện thoại (hoặc cửa sổ nổi) và máy tính bảng ngang, dọc.
+  2. Bấm nút đổi lưới / danh sách ở hàng tiêu đề, hai lần.
+  3. Gõ từ khoá rồi xoá hết; bấm đúp mục **Tìm kiếm** trên thanh điều hướng.
+  4. Kéo thanh nhạc nhỏ lên xuống ở máy tính bảng; cuộn lưới xuống rồi kéo lại.
+  5. Xoay điện thoại ngang; đặt cỡ chữ lớn nhất.
+- **Kết quả kỳ vọng:**
+  - Từ trên xuống: tiêu đề "Tìm kiếm", ô tìm kiếm rộng bằng lưới (tối đa 720 dp trên máy tính bảng), rồi đến lưới thể loại.
+  - Màu, thẻ, biểu tượng và số cột giữ nguyên như trước. Nút Cài đặt trên điện thoại nằm cùng hàng tiêu đề.
+  - Nút đổi lưới / danh sách mờ đi khi đang tìm và hiện lại khi xoá hết chữ.
+  - Thẻ vẫn trượt đúng chỗ khi kéo trình phát, không lệch hàng.
+  - Điện thoại nằm ngang không có tiêu đề, ô tìm kiếm và các nút chung một hàng.
+- **Kết quả (29/12/2026, Tab S10 Ultra, bản release dựng 23:54, và cửa sổ nổi cỡ điện thoại):**
+  - Bước 1, 2, 4, gõ và xoá từ khoá ở bước 3: đạt.
+
+
+---
+
+### TC-NEW-029: Mở album từ thẻ trên điện thoại
+- **Màn hình / Tính năng:** `SharedHeroTransitions.kt`, `AppNavigation.kt`, `AlbumDetailScreen.kt`, `ScreenWrapper.kt`
+- **Loại:** `UX-EDGE`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn bước 7, bước 6 khi không có bài nào và điện thoại thật
+- **Điều kiện tiên quyết:**
+  - Điện thoại hoặc cửa sổ nổi cỡ điện thoại, bản release, **Thư viện** → **Album** dạng lưới.
+- **Các bước thực hiện:**
+  1. Bấm một thẻ album ở mỗi góc lưới, và một thẻ đang bị cắt một phần ở đáy. Bấm nút Quay lại trên màn hình.
+  2. Mở album rồi bấm quay lại ngay khi trang còn đang lớn lên.
+  3. Mở album, cuộn danh sách bài cho đầu trang thu gọn, rồi quay lại.
+  4. Vuốt cạnh thật chậm, giữ tay giữa chừng, huỷ; vuốt lần nữa và thả.
+  5. Mở album → tên nghệ sĩ trong menu bài hát → quay lại album → quay lại Thư viện.
+  6. Mở album khi thanh nhạc nhỏ đang hiện và khi không có bài nào.
+  7. Mở album từ **Tìm kiếm** và từ **Album** dạng danh sách.
+  8. Máy tính bảng: mở album từ lưới rồi quay lại.
+- **Kết quả kỳ vọng:**
+  - Bước 1: chính tấm thẻ lớn dần thành cả trang trong 450 ms, giữ góc bo tới gần cuối; ảnh bìa lớn theo, không nhảy khung; tên và danh sách bài hiện dần ở phần sau. Lưới phía sau đứng yên, không mờ, không tối. Đóng trong 300 ms, thu về đúng thẻ, chữ trên thẻ không nháy.
+  - Bước 2 đến 4: chuyển động nối tiếp từ vị trí đang có, không giật, không kẹt; huỷ thì về đủ trang.
+  - Bước 5: album → nghệ sĩ và quay lại vẫn trượt trang thường; lần quay lại cuối thu về thẻ.
+  - Bước 7: trượt trang thường. Bước 8: giống hệt trước khi sửa.
+- **Kết quả (29/12/2026, Tab S10 Ultra, bản release dựng 23:54, cửa sổ nổi cỡ điện thoại):**
+  - Bước 1 đến 5, bước 8: đạt, không văng. Mở, đóng album 606 khung, giật 0,83 %.
+  - Lỗi thấy khi thử trên máy ảo, đã sửa và thử lại đạt: trang và thẻ chồng lệch thành hai hình ở cuối lúc đóng; đường kẻ mảnh dưới ảnh bìa; chữ tan chậm lúc đóng.

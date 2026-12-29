@@ -96,9 +96,9 @@ Chọn hiệu ứng theo **tình huống**, không chọn theo màn hình:
 | Tình huống | Hiệu ứng | Thông số |
 | :--- | :--- | :--- |
 | Mở trang con, bấm Quay lại | Trượt ngang nhẹ, trang cũ mờ hết rồi trang mới hiện; quay lại là ảnh gương của mở | `DURATION_PAGE` (350) |
-| Vuốt cạnh để quay lại | Trang bám theo ngón tay, trang trước mờ nhoè phía sau | `backGesture*`; từ trang album: `containerTransformBackGestureEnter` |
+| Vuốt cạnh để quay lại | Trang bám theo ngón tay, trang trước mờ nhoè phía sau | `backGesture*`; từ trang album: trang thu dần về thẻ |
 | Bấm thanh điều hướng, kể cả từ trang chi tiết | Mờ dần tại chỗ, không trượt | `DURATION_SWITCH` (300) |
-| Album từ lưới ra trang chi tiết (điện thoại) | Ảnh bìa phóng ra thành đầu trang | `DURATION_HERO` (500) |
+| Album từ lưới ra trang chi tiết (điện thoại) | Chính thẻ album lớn dần thành cả trang, lưới phía sau đứng yên, danh sách bài hiện dần từ 35 % cuối; đóng thì thu về đúng thẻ | mở `DURATION_CONTAINER` (450), đóng `DURATION_SWITCH` (300) |
 | Chuyển tab, chuyển bước | Trượt ngang theo hướng, không mờ | pager / `contentStep` (350) |
 | Mở thư mục ngay trong màn | Giống mở trang con | `contentOpen` (350) |
 | Đổi nội dung tại chỗ (đang tải, kết quả, trống, tiêu đề) | Mờ cũ rồi hiện mới | `contentSwitch` (300) |
@@ -108,11 +108,15 @@ Chọn hiệu ứng theo **tình huống**, không chọn theo màn hình:
 | Lời bài hát phủ lên trình phát | Trình phát mờ hết rồi lời nhô lên | `playerLayerEnter/Exit` + `coveredByLayerSpec` |
 | Nút, công tắc, màu sắc | Hình dạng nảy nhẹ; màu và độ mờ không nảy | `fastSpatialSpec` / `*EffectsSpec` |
 
-- **Thời lượng và easing của `tween`:** chỉ lấy từ `AppMotion` (`ui/theme/AppMotion.kt`): 100, 200, 300, 350, 400, 500 ms.
+- **Thời lượng và easing của `tween`:** chỉ lấy từ `AppMotion` (`ui/theme/AppMotion.kt`): 100, 200, 300, 350, 400, 450, 500 ms.
   Không viết số, `spring(...)` hay `CubicBezierEasing` mới trong màn hình. Ngoại lệ: hiệu ứng lặp vô hạn, phần chạy
   theo nhạc hoặc theo ngón tay; ghi `// Motion: <lý do>` ngay trên dòng đó.
   - Kích thước, thanh tiến độ, vị trí trong danh sách (không được vọt quá đích): `AppMotion.emphasized()`.
   - Đầu trang co giãn tự về nấc gần nhất: `AppMotion.headerSnap()`.
+- **Viền thẻ:** dùng `Modifier.cardStateBorder` (`presentation/components/subcomps/CardState.kt`), chỉ đổi độ mờ, không đổi
+  độ dày. Độ dày chạy lò xo làm viền loé lại 1 px sau khi đã tắt.
+- **Thẻ có ảnh khi co giãn:** vẽ thành một tấm (`Modifier.cardScale` hoặc `CompositingStrategy.Offscreen`), nếu không
+  màu nền thẻ lọt ra thành vệt sáng ở mép ảnh.
 - **Kiểm tra tự động:** `scripts/check-standards.sh` quét toàn bộ app và báo `ERROR` khi có thời lượng, easing, `spring`
   viết tay, `Crossfade`, hoặc `AnimatedContent` thiếu `transitionSpec`.
 - **Không chồng hai nội dung:** cái cũ mờ hết trong 35 % đầu (`AppMotion.fadeOutPart`) rồi cái mới mới hiện.
@@ -127,9 +131,10 @@ Chọn hiệu ứng theo **tình huống**, không chọn theo màn hình:
   - Chuyển cảnh màn hình dùng `tween` + easing emphasized, **không** dùng spring nảy
     (M3 vẫn dùng hệ easing/duration cho transitions; `MotionScheme` dành cho component).
   Không tự viết transition riêng cho từng route.
-- **Container transform** (ảnh bìa album ở lưới Library → header `AlbumDetail`): chỉ dùng
-  `Modifier.albumHeroBounds` + `isAlbumHeroTransition` trong `presentation/navigation/SharedHeroTransitions.kt`.
-  Không gọi `sharedBounds`/`sharedElement` trực tiếp ở nơi khác. Tắt toàn bộ bằng `EnableAlbumHeroTransition = false`.
+- **Container transform** (thẻ album ở lưới Library → trang `AlbumDetail`, chỉ trên điện thoại): thẻ đánh dấu bằng
+  `Modifier.albumHeroCard`, trang tự vẽ mình lớn lên từ thẻ qua `rememberAlbumContainerTransform`
+  (`presentation/navigation/SharedHeroTransitions.kt`). Trang chỉ được dựng một lần ở cỡ cuối; mọi thứ chạy ở pha vẽ.
+  Máy tính bảng dùng kiểu trượt trang thường. Tắt toàn bộ bằng `EnableAlbumHeroTransition = false`.
 - **Gọi điều hướng:** chỉ qua helper trong `NavControllerExtensions.kt` (`navigateSafely`,
   `navigateSafelyReplacing`, `navigateToTopLevelSafely`, `popBackStackSafely`) — không gọi
   `navController.navigate(...)`/`popBackStack()` trực tiếp. Nút Back trên toolbar bọc theo cách Google

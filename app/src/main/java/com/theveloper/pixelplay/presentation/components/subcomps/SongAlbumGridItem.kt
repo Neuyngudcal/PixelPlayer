@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -192,15 +190,6 @@ fun SongAlbumGridItem(
     } else {
         1f
     }
-    val selectionBorderWidth = if (hasEverAnimatedState) {
-        animateDpAsState(
-            targetValue = if (isSelected || isCurrentSong) 2.dp else 0.dp,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-            label = "songAlbumGridBorderWidth"
-        ).value
-    } else {
-        0.dp
-    }
 
     val cardShape = remember(cardCornerRadius) { RoundedCornerShape(cardCornerRadius) }
     val borderColor = if (isSelected) {
@@ -212,17 +201,12 @@ fun SongAlbumGridItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .scale(selectionScale)
-            .then(
-                if (selectionBorderWidth > 0.dp) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = borderColor,
-                        shape = cardShape
-                    )
-                } else {
-                    Modifier
-                }
+            .cardScale(selectionScale)
+            .cardStateBorder(
+                visible = isSelected || isCurrentSong,
+                width = 2.dp,
+                color = borderColor,
+                shape = cardShape
             )
             .clip(cardShape)
             .combinedClickable(

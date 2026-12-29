@@ -97,20 +97,5 @@ fun backGestureExit(): ExitTransition =
         )
     ) { it } + scaleOut(targetScale = BACK_GESTURE_SCALE, animationSpec = pageSpec())
 
-// M3 "Container transform" (hero image variant: Library album card -> AlbumDetail header). The
-// artwork + header morph in the shared-transition overlay (SharedHeroTransitions.kt); around it the
-// screens change with a clean fade.
-fun containerTransformEnter(): EnterTransition = cleanFadeIn(AppMotion.DURATION_HERO)
-
-fun containerTransformExit(): ExitTransition = cleanFadeOut(AppMotion.DURATION_HERO)
-
-/**
- * The grid behind an album while the finger drags it back. It shows from the start of the drag: with a
- * clean fade the artwork would hang over an empty screen for as long as the finger rests.
- */
-fun containerTransformBackGestureEnter(): EnterTransition = fadeIn(
-    animationSpec = tween(
-        durationMillis = AppMotion.DURATION_HERO,
-        easing = AppMotion.EasingEmphasizedDecelerate
-    )
-)
+// M3 "Container transform" (Library album card -> AlbumDetail) needs no transition here: the page draws
+// itself growing out of the card (SharedHeroTransitions.kt) and Library stays still behind it.

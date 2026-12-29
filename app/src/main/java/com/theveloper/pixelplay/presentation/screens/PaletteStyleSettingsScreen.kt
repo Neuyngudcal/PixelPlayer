@@ -73,6 +73,7 @@ import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
 import com.theveloper.pixelplay.ui.theme.generateColorSchemeFromSeed
+import androidx.compose.animation.core.animateFloatAsState
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -613,17 +614,18 @@ private fun PaletteSwatchSquare(
             animationSpec = spatialSpec,
             label = "paletteOutlinePadding"
         )
-        val borderWidth by animateDpAsState(
-            targetValue = if (selected) 2.dp else 0.dp,
-            animationSpec = spatialSpec,
-            label = "paletteBorderWidth"
+        // Fades at a fixed width: a springy width flashes a one-pixel border while it settles at zero.
+        val borderAlpha by animateFloatAsState(
+            targetValue = if (selected) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            label = "paletteBorderAlpha"
         )
 
         Surface(
             onClick = onClick,
             color = scheme.surfaceContainerHighest,
             shape = RoundedCornerShape(outerCorner.coerceAtLeast(0.dp)),
-            border = if (borderWidth > 0.dp) BorderStroke(borderWidth, scheme.primary) else null,
+            border = if (borderAlpha > 0f) BorderStroke(2.dp, scheme.primary.copy(alpha = borderAlpha)) else null,
             modifier = Modifier.fillMaxSize()
         ) {
             Box(

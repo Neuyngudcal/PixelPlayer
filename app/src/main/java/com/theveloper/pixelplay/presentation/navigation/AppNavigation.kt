@@ -65,6 +65,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import kotlinx.coroutines.flow.first
 import com.theveloper.pixelplay.presentation.components.ScreenWrapper
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
+import androidx.compose.runtime.CompositionLocalProvider
 
 @OptIn(UnstableApi::class)
 @SuppressLint("UnrememberedGetBackStackEntry")
@@ -123,7 +124,9 @@ fun AppNavigation(
         remember(useNavigationRailState) {
             {
                 when {
-                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformExit()
+                    // Stays as it is, the album page grows over it.
+                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) ->
+                        ExitTransition.KeepUntilTransitionsFinished
                     isTopLevelChange(useNavigationRailState.value, isPop = false) -> topLevelFadeThroughExit()
                     else -> aospSharedAxisExit()
                 }
@@ -133,13 +136,8 @@ fun AppNavigation(
         remember(useNavigationRailState, navController) {
             {
                 when {
-                    // Also after a tap on the bar: the artwork morphs back into its card either way.
-                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) ->
-                        if (isBackGesture(navController)) {
-                            containerTransformBackGestureEnter()
-                        } else {
-                            containerTransformEnter()
-                        }
+                    // Also after a tap on the bar: the page shrinks back into its card either way.
+                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> EnterTransition.None
                     isTopLevelChange(useNavigationRailState.value, isPop = true) -> topLevelFadeThroughEnter()
                     else -> backwardEnter(navController)
                 }
@@ -157,7 +155,9 @@ fun AppNavigation(
         }
 
     startDestination?.let { initialRoute ->
-        AlbumHeroTransitionHost(albumHeroHandoff) {
+        CompositionLocalProvider(
+            LocalAlbumHeroHandoff provides albumHeroHandoff.takeIf { heroAllowedState.value }
+        ) {
         NavHost(
             navController = navController,
             startDestination = initialRoute,
@@ -229,7 +229,12 @@ fun AppNavigation(
                 popEnterTransition = mainRootPopEnter,
                 popExitTransition = mainRootPopExit,
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(
+                    navController = navController,
+                    playerViewModel = playerViewModel,
+                    animatedVisibilityScope = this,
+                    allowDepthEffects = !(heroAllowedState.value && albumHeroHandoff.isActive)
+                ) {
                     LibraryScreen(navController = navController, playerViewModel = playerViewModel)
                 }
             }
@@ -359,27 +364,41 @@ fun AppNavigation(
                 arguments = listOf(navArgument("albumId") { type = NavType.StringType }),
                 enterTransition = {
                     when {
-                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformEnter()
+                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> EnterTransition.None
                         isTopLevelChange(useNavigationRailState.value, isPop = false) -> topLevelFadeThroughEnter()
                         else -> aospSharedAxisEnter()
                     }
                 },
                 popExitTransition = {
                     when {
-                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformExit()
+                        isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) ->
+                            ExitTransition.KeepUntilTransitionsFinished
                         isTopLevelChange(useNavigationRailState.value, isPop = true) -> topLevelFadeThroughExit()
                         else -> backwardExit(navController)
                     }
                 },
             ) { backStackEntry ->
                 val albumId = backStackEntry.arguments?.getString("albumId")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                val containerTransform = rememberAlbumContainerTransform(
+                    handoff = albumHeroHandoff,
+                    navController = navController,
+                    entry = backStackEntry,
+                    heroAllowed = heroAllowedState.value
+                )
+                ScreenWrapper(
+                    navController = navController,
+                    playerViewModel = playerViewModel,
+                    modifier = Modifier.albumContainerWindow(containerTransform),
+                    animatedVisibilityScope = this
+                ) {
                     if (albumId != null) {
-                        AlbumDetailScreen(
-                            albumId = albumId,
-                            navController = navController,
-                            playerViewModel = playerViewModel
-                        )
+                        CompositionLocalProvider(LocalAlbumContainerTransform provides containerTransform) {
+                            AlbumDetailScreen(
+                                albumId = albumId,
+                                navController = navController,
+                                playerViewModel = playerViewModel
+                            )
+                        }
                     } else {
                         MissingRouteArgumentFallback(
                             message = stringResource(R.string.nav_error_album_id_missing),
@@ -511,7 +530,7 @@ fun AppNavigation(
                 }
             }
         }
-        } // AlbumHeroTransitionHost
+        } // CompositionLocalProvider
     }
 }
 

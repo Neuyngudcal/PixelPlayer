@@ -35,7 +35,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
-import com.theveloper.pixelplay.presentation.navigation.LocalNavAnimatedVisibilityScope
 import com.theveloper.pixelplay.presentation.navigation.isMainRootRoute
 import com.theveloper.pixelplay.ui.theme.AppMotion
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
@@ -52,6 +51,8 @@ fun ScreenWrapper(
     modifier: Modifier = Modifier,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     wrapInTabletFloatingPane: Boolean = false,
+    /** False while another screen grows out of this one: it has to stay sharp and still behind it. */
+    allowDepthEffects: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -88,7 +89,7 @@ fun ScreenWrapper(
             !isMainRootRoute(route, useNavigationRail = useNavigationRail)
         } == true
     }
-    val shouldRunDepthEffects = !isMainRootScreen || hasVisibleNonMainRootScreen
+    val shouldRunDepthEffects = allowDepthEffects && (!isMainRootScreen || hasVisibleNonMainRootScreen)
 
     // Dim/Blur Logic: the screen "behind" during any transition — forward push, committed pop,
     // or an in-progress predictive back gesture — is always the entry directly below the top of
@@ -239,14 +240,12 @@ fun ScreenWrapper(
                 }
             )
     ) {
-        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides animatedVisibilityScope) {
-            if (useNavigationRail && wrapInTabletFloatingPane) {
-                AdaptiveFloatingPane {
-                    content()
-                }
-            } else {
+        if (useNavigationRail && wrapInTabletFloatingPane) {
+            AdaptiveFloatingPane {
                 content()
             }
+        } else {
+            content()
         }
 
         // Dim Layer Overlay

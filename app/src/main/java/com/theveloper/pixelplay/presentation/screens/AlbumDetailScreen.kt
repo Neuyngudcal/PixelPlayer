@@ -103,10 +103,11 @@ import com.theveloper.pixelplay.presentation.components.SongInfoBottomSheet
 import com.theveloper.pixelplay.presentation.components.rememberGridThumbnailPlaceholder
 import com.theveloper.pixelplay.presentation.components.resolveNavBarOccupiedHeight
 import com.theveloper.pixelplay.presentation.components.subcomps.EnhancedSongListItem
-import com.theveloper.pixelplay.presentation.navigation.AlbumHeroRole
 import com.theveloper.pixelplay.presentation.navigation.LocalAlbumHeroHandoff
 import com.theveloper.pixelplay.presentation.navigation.Screen
-import com.theveloper.pixelplay.presentation.navigation.albumHeroBounds
+import com.theveloper.pixelplay.presentation.navigation.LocalAlbumContainerTransform
+import com.theveloper.pixelplay.presentation.navigation.albumContainerArtwork
+import com.theveloper.pixelplay.presentation.navigation.albumContainerContent
 import com.theveloper.pixelplay.presentation.viewmodel.AlbumDetailViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
@@ -463,6 +464,7 @@ fun AlbumDetailScreen(
                             albumTrackList(
                                 Modifier
                                     .fillMaxSize()
+                                    .albumContainerContent(LocalAlbumContainerTransform.current)
                                     .offset {
                                         val extraHeight =
                                             (topBarHeight.value - minTopBarHeightPx).roundToInt()
@@ -713,6 +715,7 @@ private fun SharedAlbumTopBarProbe(
     }
 
     val insideFloatingPane = LocalInsideFloatingPane.current
+    val containerTransform = LocalAlbumContainerTransform.current
     if (!insideFloatingPane) {
         PixelPlayStatusBarStyle(color = fallbackStatusBarColor)
     }
@@ -729,47 +732,43 @@ private fun SharedAlbumTopBarProbe(
                     placeable.placeRelative(0, 0)
                 }
             }
-            .then(
-                if (isHeroHeader) {
-                    Modifier.albumHeroBounds(album.id, AlbumHeroRole.DetailHeader)
-                } else {
-                    Modifier
-                }
-            )
-            .clipToBounds()
+            // While the page grows out of its card, the artwork is drawn outside this header.
+            .graphicsLayer { clip = containerTransform?.isRunning != true }
     ) {
         if (showExpandedArtwork) {
-            SmartImage(
-                model = album.albumArtUriString,
-                contentDescription = stringResource(R.string.album_cover_for, album.title),
-                contentScale = ContentScale.Crop,
-                targetSize = headerImageRequestSize,
-                allowHardware = true,
-                crossfadeDurationMillis = 0,
-                // Only the hero header (opened from a Library grid card) has the grid thumbnail in
-                // memory; other entry points keep SmartImage's normal placeholder.
-                placeholderModel = if (isHeroHeader) {
-                    rememberGridThumbnailPlaceholder(album.albumArtUriString)
-                } else {
-                    null
-                },
-                onState = onHeaderArtworkState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
-                        alpha = 1f - solidAlpha
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
-                        alpha = 1f - solidAlpha
-                    }
-                    .background(headerOverlayBrush)
-            )
+            Box(modifier = Modifier.fillMaxSize().albumContainerArtwork(containerTransform)) {
+                SmartImage(
+                    model = album.albumArtUriString,
+                    contentDescription = stringResource(R.string.album_cover_for, album.title),
+                    contentScale = ContentScale.Crop,
+                    targetSize = headerImageRequestSize,
+                    allowHardware = true,
+                    crossfadeDurationMillis = 0,
+                    // Only the hero header (opened from a Library grid card) has the grid thumbnail in
+                    // memory; other entry points keep SmartImage's normal placeholder.
+                    placeholderModel = if (isHeroHeader) {
+                        rememberGridThumbnailPlaceholder(album.albumArtUriString)
+                    } else {
+                        null
+                    },
+                    onState = onHeaderArtworkState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                            alpha = 1f - solidAlpha
+                        }
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val solidAlpha = (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f)
+                            alpha = 1f - solidAlpha
+                        }
+                        .background(headerOverlayBrush)
+                )
+            }
         }
 
         Box(
@@ -787,37 +786,40 @@ private fun SharedAlbumTopBarProbe(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp)
+                .albumContainerContent(containerTransform)
                 .background(statusBarBrush)
                 .align(Alignment.TopCenter)
         )
 
-        CollapsibleCommonTopBar(
-            title = album.title,
-            subtitle = "${album.artist} • ${formatSongCount(songsCount)}",
-            collapseFractionProvider = collapseFractionProvider,
-            headerHeightPxProvider = headerHeightPxProvider,
-            onBackClick = onBackPressed,
-            containerColor = Color.Transparent,
-            collapsedTitleStartPadding = 68.dp,
-            expandedTitleStartPadding = 24.dp,
-            collapsedTitleEndPadding = 24.dp,
-            expandedTitleEndPadding = 136.dp,
-            containerHeightRange = 112.dp to 56.dp,
-            titleStyle = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = GoogleSansRounded,
-                fontWeight = FontWeight.SemiBold,
-                textGeometricTransform = TextGeometricTransform(scaleX = 1.08f)
-            ),
-            titleScaleRange = 1f to 1f,
-            titleFontSizeRange = 30.sp to 18.sp,
-            maxLines = if (isHalfCollapsed) 1 else 2,
-            collapsedSubtitleMaxLines = 1,
-            expandedSubtitleMaxLines = 2,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            fadeSubtitleOnCollapse = false,
-            syncStatusBarWithContainer = false
-        )
+        Box(modifier = Modifier.fillMaxSize().albumContainerContent(containerTransform)) {
+            CollapsibleCommonTopBar(
+                title = album.title,
+                subtitle = "${album.artist} • ${formatSongCount(songsCount)}",
+                collapseFractionProvider = collapseFractionProvider,
+                headerHeightPxProvider = headerHeightPxProvider,
+                onBackClick = onBackPressed,
+                containerColor = Color.Transparent,
+                collapsedTitleStartPadding = 68.dp,
+                expandedTitleStartPadding = 24.dp,
+                collapsedTitleEndPadding = 24.dp,
+                expandedTitleEndPadding = 136.dp,
+                containerHeightRange = 112.dp to 56.dp,
+                titleStyle = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = GoogleSansRounded,
+                    fontWeight = FontWeight.SemiBold,
+                    textGeometricTransform = TextGeometricTransform(scaleX = 1.08f)
+                ),
+                titleScaleRange = 1f to 1f,
+                titleFontSizeRange = 30.sp to 18.sp,
+                maxLines = if (isHalfCollapsed) 1 else 2,
+                collapsedSubtitleMaxLines = 1,
+                expandedSubtitleMaxLines = 2,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                fadeSubtitleOnCollapse = false,
+                syncStatusBarWithContainer = false
+            )
+        }
 
         if (showExpandedArtwork) {
             LargeExtendedFloatingActionButton(
@@ -832,7 +834,7 @@ private fun SharedAlbumTopBarProbe(
                         val expandedAlpha = 1f - solidAlpha
                         scaleX = expandedAlpha
                         scaleY = expandedAlpha
-                        alpha = expandedAlpha
+                        alpha = expandedAlpha * (containerTransform?.contentAlpha ?: 1f)
                     }
             ) {
                 Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))

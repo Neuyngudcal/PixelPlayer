@@ -1,10 +1,8 @@
 package com.theveloper.pixelplay.presentation.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +74,7 @@ import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.theveloper.pixelplay.presentation.components.subcomps.cardStateBorder
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -374,12 +373,6 @@ fun PlaylistItem(
         label = "playlistSelectionScaleAnimation"
     )
 
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.5.dp else 0.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "playlistSelectionBorderAnimation"
-    )
-
     val containerColor by animateColorAsState(
         targetValue = when {
             isAddingToPlaylist -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -390,26 +383,15 @@ fun PlaylistItem(
         label = "playlistContainerColorAnimation"
     )
 
-    val selectionBorderColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f),
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "playlistBorderColorAnimation"
-    )
-
     Card(
         modifier = modifier
             .fillMaxWidth()
             .scale(selectionScale)
-            .then(
-                if (isSelected && !isAddingToPlaylist) {
-                    Modifier.border(
-                        width = selectionBorderWidth,
-                        color = selectionBorderColor,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                } else {
-                    Modifier
-                }
+            .cardStateBorder(
+                visible = isSelected && !isAddingToPlaylist,
+                width = 2.5.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(12.dp)
             )
             .combinedClickable(
                 onClick = {

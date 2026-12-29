@@ -91,7 +91,7 @@ Before writing or modifying ANY UI/UX code, you MUST mentally execute and verify
    - **Forward / backward** (parent → child): `aospSharedAxis*`. Back mirrors forward. While the finger drives predictive back, `backGesture*` keeps the page visible under it.
    - **Top level** (any tap on the navigation bar / rail, also from a detail screen): `topLevelFadeThroughEnter/Exit` (fade out fully, then fade in). NEVER a lateral slide between top-level destinations.
    - **Lateral** (tabs, carousels): pager slide without fade.
-   - **Container transform**: only for hero moments with shallow hierarchy (e.g. MiniPlayer ↔ FullPlayer, Library album grid card ↔ `AlbumDetail` header via `Modifier.albumHeroBounds` in `presentation/navigation/SharedHeroTransitions.kt`); not for deep hierarchies. Never call `sharedBounds` / `sharedElement` directly elsewhere.
+   - **Container transform**: only for hero moments with shallow hierarchy (e.g. MiniPlayer ↔ FullPlayer, Library album grid card ↔ the whole `AlbumDetail` page on phones, `rememberAlbumContainerTransform` in `presentation/navigation/SharedHeroTransitions.kt`); not for deep hierarchies. Do not use `sharedBounds` / `sharedElement`.
    - **Clean fades**: fade old content out before fading new content in; avoid long cross-fades.
 
 ### Step 5: Compose Phase Isolation, Gestures & Modifier Order

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import kotlin.math.abs
+import androidx.compose.ui.graphics.CompositingStrategy
 
 /** Narrowest card before the grid drops a column. */
 private val CardMinWidth = 180.dp
@@ -309,6 +310,9 @@ internal class CardGridMorph(
     fun cardModifier(card: Int): Modifier = Modifier.graphicsLayer {
         val progress = fraction
         if (progress > 0f) {
+            // One flat picture per card: scaled piece by piece, the artwork ends between two pixels and
+            // the card color below it flashes as a bright line along its edges.
+            compositingStrategy = CompositingStrategy.Offscreen
             val wideScroll = currentScroll(wide)
             val shiftX = (docked.cardLeft(card) - wide.cardLeft(card)) * progress
             val wideY = wide.cardTop(card, headerHeight) - wideScroll
