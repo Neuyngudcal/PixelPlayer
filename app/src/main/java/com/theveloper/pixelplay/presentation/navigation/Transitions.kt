@@ -103,3 +103,14 @@ fun backGestureExit(): ExitTransition =
 fun containerTransformEnter(): EnterTransition = cleanFadeIn(AppMotion.DURATION_HERO)
 
 fun containerTransformExit(): ExitTransition = cleanFadeOut(AppMotion.DURATION_HERO)
+
+/**
+ * The grid behind an album while the finger drags it back. It shows from the start of the drag: with a
+ * clean fade the artwork would hang over an empty screen for as long as the finger rests.
+ */
+fun containerTransformBackGestureEnter(): EnterTransition = fadeIn(
+    animationSpec = tween(
+        durationMillis = AppMotion.DURATION_HERO,
+        easing = AppMotion.EasingEmphasizedDecelerate
+    )
+)

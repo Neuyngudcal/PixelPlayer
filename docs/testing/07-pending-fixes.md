@@ -6,6 +6,8 @@
 > **Kết quả:** 14/14 case đạt, trong đó 4 case còn bước chưa chạy được (`TC-NEW-004`, `TC-NEW-009`, `TC-NEW-011`, `TC-NEW-013`) và `TC-NEW-014` chưa thử DeX; xem [Kết quả chạy](#kết-quả-chạy-26122026) ở cuối file. Hai case icon `TC-NEW-015`, `TC-NEW-016` chạy riêng, kết quả ghi trong từng case. `TC-NEW-017` đến `TC-NEW-019` mới chạy một phần, kết quả cũng ghi trong từng case.
 >
 > **Test tự động:** toàn bộ 678 test của `:app` đạt, 0 lỗi, 0 bỏ qua. Các lớp đi kèm đợt sửa này: `NavigationBarAndRailPolicyTest`, `AdaptiveLayoutTest`, `UserPreferencesRepositoryTest`, `PlayerViewModelTest`, `EqualizerViewModelTest`, `VolumeSliderPolicyTest`, `PaneBottomSheetTest`, `AnimatedNavIconTest`.
+>
+> **Chạy lại ngày 29/12/2026** (commit `2a460ae`, sau `TC-NEW-017` đến `TC-NEW-025`): toàn bộ 698 test của `:app` đạt, 0 lỗi, 0 bỏ qua; có thêm `SearchStateHolderTest`.
 
 | Bản sửa | Test case |
 | :--- | :--- |
@@ -614,7 +616,7 @@
 - **Màn hình / Tính năng:** Mọi lần chuyển trang: `AppMotion.kt`, `Transitions.kt`, `AppNavigation.kt`, `NavControllerExtensions.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: trên điện thoại còn thiếu phần vuốt cạnh
+- **Trạng thái:** `Đạt`; chưa thử trên điện thoại thật
 - **Điều kiện tiên quyết:**
   - Bản release. Bật điều hướng bằng cử chỉ. Có một bài đang tạm dừng.
 - **Các bước thực hiện:**
@@ -638,6 +640,11 @@
 - **Kết quả (27/12/2026, máy ảo Android cỡ điện thoại, cùng bản):**
   - Mở album từ lưới rồi quay lại, mở Cài đặt rồi quay lại, đổi mục trên thanh dưới: đạt.
   - Chưa thử: vuốt cạnh để quay lại; điện thoại thật.
+- **Kết quả (29/12/2026, cửa sổ nổi cỡ điện thoại 411 dp trên Tab S10 Ultra, bản release dựng 14:18):**
+  - Mở và quay lại Cài đặt, đổi mục trên thanh dưới, mở album từ lưới rồi quay lại, vuốt cạnh (huỷ và quay lại): đạt.
+  - Lỗi thấy khi thử, đã sửa và thử lại đạt: giữ tay giữa chừng ở trang album thì ảnh bìa nằm trên nền trống; giờ Thư viện hiện mờ phía sau (`containerTransformBackGestureEnter`).
+  - Độ mượt: đổi mục 2260 khung, mở album 1704 khung, đều giật 0 %.
+
 
 ---
 
@@ -645,7 +652,7 @@
 - **Màn hình / Tính năng:** `ContentTransitions.kt`; Tìm kiếm, Tạo danh sách phát, Điền nhanh thể loại, Thư mục, Lời bài hát, Thiết lập ban đầu, các hộp thoại phủ kín màn hình
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn phần Thiết lập ban đầu, Điền nhanh thể loại, bấm yêu thích và điện thoại
+- **Trạng thái:** `Đạt một phần`: còn Thiết lập ban đầu, Điền nhanh thể loại, bấm yêu thích và điện thoại thật
 - **Điều kiện tiên quyết:**
   - Bản release. Có bài có lời chạy theo nhạc, bài chỉ có lời thường và bài không có lời. Có thư mục lồng nhau.
 - **Các bước thực hiện:**
@@ -671,6 +678,9 @@
   - Lỗi thấy khi thử, đã sửa và thử lại đạt: nút "Mới" đổi thành "Trộn bài" khi mờ đi; thẻ Thư mục nháy "Không tìm thấy thư mục nào"; chữ lời đè lên ảnh bìa khi mở, đóng lời; hộp thoại phủ kín lẫn với màn phía sau lúc mở.
   - Độ mượt: mở, đóng lời 778 khung, giật 1,03 %; thư mục 2786 khung, giật 0 %; hộp tạo danh sách phát 604 khung, giật 1,32 %.
   - Chưa thử: bước 8, Điền nhanh thể loại, bấm yêu thích khi đang xem lời, điện thoại.
+- **Kết quả (29/12/2026, cửa sổ nổi cỡ điện thoại 411 dp trên Tab S10 Ultra):**
+  - Bước 1, 2, 3, 7: đạt. Bước 5: mở, đóng lời và vuốt sang bài khác đạt.
+
 
 ---
 
@@ -678,7 +688,7 @@
 - **Màn hình / Tính năng:** `AppMotion.kt`, `scripts/check-standards.sh` và mọi hiệu ứng nhỏ trong app
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn bước 7, chọn album ở bước 2 và điện thoại
+- **Trạng thái:** `Đạt một phần`: còn bước 7, chọn album và điện thoại thật
 - **Điều kiện tiên quyết:**
   - Bản release. Có album nhiều bài, hàng đợi có ít nhất 5 bài.
 - **Các bước thực hiện:**
@@ -697,6 +707,9 @@
   - Độ mượt: mở, đóng hàng đợi 2288 khung; lời bài hát 2306 khung; chọn bài 1556 khung; đổi thẻ Thư viện 1452 khung; tất cả giật 0 %.
   - Chưa thử: bước 7, chọn album, điện thoại.
   - Thấy khi thử, có từ trước đợt 3, sửa ở `TC-NEW-025`: trên máy tính bảng, mỗi lần trang nghệ sĩ hiện ra thì trình phát cạnh bên tự thu nhỏ (`collapsePlayerSheet()` trong `ArtistDetailScreen`).
+- **Kết quả (29/12/2026, cửa sổ nổi cỡ điện thoại 411 dp trên Tab S10 Ultra):**
+  - Hàng đợi, danh sách bài, bảng tuỳ chọn bài hát: đạt.
+
 
 ---
 

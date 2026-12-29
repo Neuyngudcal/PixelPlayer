@@ -96,7 +96,7 @@ Chọn hiệu ứng theo **tình huống**, không chọn theo màn hình:
 | Tình huống | Hiệu ứng | Thông số |
 | :--- | :--- | :--- |
 | Mở trang con, bấm Quay lại | Trượt ngang nhẹ, trang cũ mờ hết rồi trang mới hiện; quay lại là ảnh gương của mở | `DURATION_PAGE` (350) |
-| Vuốt cạnh để quay lại | Trang bám theo ngón tay, trang trước mờ nhoè phía sau | `backGesture*` |
+| Vuốt cạnh để quay lại | Trang bám theo ngón tay, trang trước mờ nhoè phía sau | `backGesture*`; từ trang album: `containerTransformBackGestureEnter` |
 | Bấm thanh điều hướng, kể cả từ trang chi tiết | Mờ dần tại chỗ, không trượt | `DURATION_SWITCH` (300) |
 | Album từ lưới ra trang chi tiết (điện thoại) | Ảnh bìa phóng ra thành đầu trang | `DURATION_HERO` (500) |
 | Chuyển tab, chuyển bước | Trượt ngang theo hướng, không mờ | pager / `contentStep` (350) |

@@ -134,7 +134,12 @@ fun AppNavigation(
             {
                 when {
                     // Also after a tap on the bar: the artwork morphs back into its card either way.
-                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) -> containerTransformEnter()
+                    isAlbumHeroTransition(albumHeroHandoff, heroAllowedState.value) ->
+                        if (isBackGesture(navController)) {
+                            containerTransformBackGestureEnter()
+                        } else {
+                            containerTransformEnter()
+                        }
                     isTopLevelChange(useNavigationRailState.value, isPop = true) -> topLevelFadeThroughEnter()
                     else -> backwardEnter(navController)
                 }
