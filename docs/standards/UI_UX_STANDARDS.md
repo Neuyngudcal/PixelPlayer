@@ -49,7 +49,7 @@
 | Tiêu đề section, tên bài trong list | `titleMedium` (đậm vừa)            |
 | Dòng phụ (nghệ sĩ, album, mô tả) | `bodyMedium` / `bodySmall` + `onSurfaceVariant` |
 | Nhãn nút, chip                   | `labelLarge`                           |
-| Tiêu đề nhóm cài đặt             | `labelMedium` + `primary` + Bold       |
+| Tiêu đề nhóm cài đặt             | `labelLargeEmphasized` + `primary`     |
 
 - Chỉ chỉnh `fontWeight`/`color` khi cần; không ghi đè `fontSize` bằng số cứng. Dùng `sp` cho chữ (không `dp`).
 - Văn bản có thể dài (tên bài/nghệ sĩ): `maxLines = 1` + `overflow = TextOverflow.Ellipsis`, hoặc marquee

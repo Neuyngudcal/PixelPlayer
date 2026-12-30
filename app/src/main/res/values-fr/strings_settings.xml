@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Gestion de la musique</string>
-    <string name="settings_category_music_management_subtitle">Gérer les dossiers, actualiser la bibliothèque, options d\'analyse</string>
+    <string name="settings_category_music_management_title">Bibliothèque musicale</string>
+    <string name="settings_category_music_management_subtitle">Dossiers, artistes, filtres</string>
     <string name="settings_category_appearance_title">Apparence</string>
-    <string name="settings_category_appearance_subtitle">Thèmes, disposition et styles visuels</string>
-    <string name="settings_category_playback_title">Lecture</string>
-    <string name="settings_category_playback_subtitle">Comportement audio, fondu enchaîné et lecture en arrière-plan</string>
-    <string name="settings_category_behavior_title">Comportement</string>
-    <string name="settings_category_behavior_subtitle">Gestes, retour haptique et comportement de navigation</string>
+    <string name="settings_category_appearance_subtitle">Thème, langue, effets</string>
+    <string name="settings_category_playback_title">Son et lecture</string>
+    <string name="settings_category_playback_subtitle">Égaliseur, fondu enchaîné, volume</string>
+    <string name="settings_category_behavior_title">Navigation et gestes</string>
+    <string name="settings_category_behavior_subtitle">Barre de navigation, geste retour, vibration</string>
     <string name="settings_category_ai_title">Intégration IA (β)</string>
-    <string name="settings_category_ai_subtitle">Fournisseurs d\'IA, clés API et paramètres du modèle</string>
+    <string name="settings_category_ai_subtitle">Fournisseur, modèle, utilisation</string>
     <string name="settings_category_backup_title">Sauvegarde et restauration</string>
-    <string name="settings_category_backup_subtitle">Exporter et récupérer vos données personnelles de l\'application</string>
-    <string name="settings_category_developer_title">Options développeur</string>
-    <string name="settings_category_developer_subtitle">Fonctionnalités expérimentales et débogage</string>
+    <string name="settings_category_backup_subtitle">Synchro Google, export, restauration</string>
+    <string name="settings_category_developer_title">Avancé</string>
+    <string name="settings_category_developer_subtitle">Appareil, expériences, maintenance</string>
     <string name="settings_category_equalizer_title">Égaliseur</string>
-    <string name="settings_category_equalizer_subtitle">Ajuster les fréquences audio et les préréglages</string>
     <string name="settings_category_device_capabilities_title">Capacités de l\'appareil</string>
-    <string name="settings_category_device_capabilities_subtitle">Spécifications audio, codecs et infos sur le décodeur</string>
     <string name="settings_category_accounts_title">Comptes</string>
     <string name="settings_category_accounts_subtitle">Gérer Telegram, Google Drive, NetEase Music et d\'autres services</string>
     <string name="settings_category_about_title">À propos</string>
-    <string name="settings_category_about_subtitle">Infos sur l\'application, version et crédits</string>
+    <string name="settings_category_about_subtitle">Version, licences</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">Activé</string>
-    <string name="settings_label_off">Désactivé</string>
-    <string name="settings_label_enabled">Activé</string>
-    <string name="settings_label_disabled">Désactivé</string>
-    <string name="settings_cd_open">Ouvrir</string>
     <string name="settings_cd_select_all">Tout sélectionner</string>
     <string name="settings_cd_clear_selection">Effacer la sélection</string>
     <string name="settings_cd_close_notice">Fermer l\'avis</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Structure de la bibliothèque</string>
     <string name="settings_excluded_directories_title">Répertoires exclus</string>
-    <string name="settings_excluded_directories_subtitle">Les dossiers listés ici seront ignorés lors de l\'analyse.</string>
     <string name="settings_artists_title">Artistes</string>
-    <string name="settings_artists_subtitle">Options d\'analyse et d\'organisation multi-artistes.</string>
     <string name="settings_filtering_section">Filtrage</string>
     <string name="settings_min_song_duration">Durée minimale de la chanson</string>
     <string name="settings_min_tracks_per_album">Nombre minimal de pistes par album</string>
     <string name="settings_album_art_cache_limit">Limite du cache des pochettes</string>
-    <string name="settings_sync_scanning_section">Synchronisation et analyse</string>
     <string name="settings_refresh_library_title">Actualiser la bibliothèque</string>
     <string name="settings_refresh_library_subtitle">Analyser toute la bibliothèque à la recherche de fichiers nouveaux et modifiés.</string>
-    <string name="settings_action_full_rescan">Analyse complète</string>
     <string name="settings_label_sync_full_rescan">Analyse complète en cours</string>
     <string name="settings_toast_full_rescan_started">Analyse complète démarrée…</string>
     <string name="settings_toast_library_sync_finished">Synchronisation de la bibliothèque terminée</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Reconstruction de la base de données</string>
     <string name="settings_toast_rebuilding_database">Reconstruction de la base de données…</string>
     <string name="settings_auto_scan_lrc_title">Analyse auto des fichiers .lrc</string>
-    <string name="settings_auto_scan_lrc_subtitle">Analyser et assigner automatiquement les fichiers .lrc du même dossier lors de la synchro.</string>
-    <string name="settings_lyrics_management_section">Gestion des paroles</string>
     <string name="settings_lyrics_source_priority_title">Priorité des sources de paroles</string>
     <string name="settings_lyrics_source_priority_subtitle">Choisissez quelle source essayer en premier pour récupérer les paroles.</string>
     <string name="settings_lyrics_embedded_first">Intégrées d\'abord</string>
     <string name="settings_lyrics_online_first">En ligne d\'abord</string>
     <string name="settings_lyrics_local_first">Locales (.lrc) d\'abord</string>
     <string name="settings_reset_imported_lyrics_title">Réinitialiser les paroles importées</string>
-    <string name="settings_reset_imported_lyrics_subtitle">Supprimer toutes les paroles importées de la base de données.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">Réinitialiser les paroles importées ?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Cette action ne peut pas être annulée.</string>
 
@@ -155,41 +140,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Thème global</string>
     <string name="settings_app_language_title">Langue de l\'application</string>
-    <string name="settings_app_language_subtitle">Choisissez la langue utilisée dans l\'interface de l\'application.</string>
     <string name="settings_language_system">Système par défaut</string>
-    <string name="settings_language_english">Anglais</string>
-    <string name="settings_language_spanish">Espagnol</string>
-    <string name="settings_language_german">Allemand</string>
-    <string name="settings_language_french">Français</string>
-    <string name="settings_language_russian">Russe</string>
-    <string name="settings_language_chinese">Chinois simplifié</string>
-    <string name="settings_language_indonesian">Indonésien</string>
-    <string name="settings_language_italian">Italien</string>
-    <string name="settings_language_korean">Coréen</string>
-    <string name="settings_language_norwegian_bokmal">Norvégien (Bokmål)</string>
-    <string name="settings_language_turkish">Turc</string>
     <string name="settings_app_theme_title">Thème de l\'application</string>
-    <string name="settings_app_theme_subtitle">Passer du mode clair au mode sombre, ou suivre l\'apparence du système.</string>
     <string name="settings_theme_light">Thème clair</string>
     <string name="settings_theme_dark">Thème sombre</string>
     <string name="settings_theme_follow_system">Suivre le système</string>
     <string name="settings_smooth_corners_title">Utiliser des angles lisses</string>
-    <string name="settings_smooth_corners_subtitle">Utilise des formes d\'angles complexes pour une meilleure esthétique, mais peut affecter les performances sur les appareils bas de gamme</string>
-    <string name="settings_disable_blur_all_over_title">Désactiver les effets de flou</string>
-    <string name="settings_disable_blur_all_over_subtitle">Désactiver les effets de flou dans toute l\'application pour économiser de la batterie et des ressources.</string>
     <string name="settings_show_scrollbar_title">Afficher la barre de défilement</string>
-    <string name="settings_show_scrollbar_subtitle">Afficher la barre de défilement latérale sur les listes de musique pour un défilement rapide</string>
-    <string name="settings_now_playing_section">En cours de lecture</string>
     <string name="settings_player_theme_title">Thème du lecteur</string>
     <string name="settings_player_theme_subtitle">Choisissez l\'apparence du lecteur flottant.</string>
     <string name="settings_player_theme_album_art">Pochette d\'album</string>
     <string name="settings_player_theme_dynamic">Dynamique système</string>
     <string name="settings_show_player_file_info_title">Infos fichier dans le lecteur</string>
-    <string name="settings_show_player_file_info_subtitle">Afficher le codec, le débit et le taux d\'échantillonnage dans la section progression.</string>
     <string name="settings_album_art_palette_title">Style de palette de pochette</string>
-    <string name="settings_album_art_palette_subtitle">Actuel : %1$s. Ouvrir l\'aperçu en direct et choisir le style.</string>
     <string name="settings_carousel_style_title">Style du carrousel</string>
     <string name="settings_carousel_style_subtitle">Choisissez l\'apparence du carrousel d\'albums.</string>
     <string name="settings_carousel_no_peek">Sans aperçu</string>
@@ -198,7 +162,6 @@
     <string name="settings_collage_pattern_title">Motif du pêle-mêle</string>
     <string name="settings_collage_pattern_subtitle">Choisissez la disposition des formes pour le pêle-mêle Votre Mix.</string>
     <string name="settings_auto_rotate_patterns_title">Rotation auto des motifs</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Changer de motif de pêle-mêle à chaque visite de l\'Accueil.</string>
     <string name="settings_navigation_bar_section">Barre de navigation</string>
     <string name="settings_navbar_style_title">Style de la barre de navigation</string>
     <string name="settings_navbar_style_subtitle">Choisissez l\'apparence de la barre de navigation.</string>
@@ -207,8 +170,6 @@
     <string name="settings_compact_mode_title">Mode compact</string>
     <string name="settings_compact_mode_subtitle">Afficher uniquement les icônes et réduire la hauteur de la barre de navigation.</string>
     <string name="settings_navbar_corner_title">Rayon des angles de la barre</string>
-    <string name="settings_navbar_corner_subtitle">Ajuster le rayon des angles de la barre de navigation.</string>
-    <string name="settings_lyrics_screen_section">Écran des paroles</string>
     <string name="settings_player_button_style_title">Couleurs des boutons du lecteur</string>
     <string name="settings_player_button_style_subtitle">Boutons du lecteur, des paroles et de la file d\'attente. Les boutons pleins prennent la couleur de l\'album une fois pressés ou activés.</string>
     <string name="settings_player_button_style_blended">Boutons transparents</string>
@@ -225,7 +186,6 @@
     <string name="settings_auto_hide_delay_4s">4s</string>
     <string name="settings_auto_hide_delay_5s">5s</string>
     <string name="settings_auto_hide_delay_6s">6s</string>
-    <string name="settings_app_navigation_section">Navigation application</string>
     <string name="settings_default_tab_title">Onglet par défaut</string>
     <string name="settings_default_tab_subtitle">Choisissez l\'onglet par défaut au lancement.</string>
     <string name="settings_default_tab_home">Accueil</string>
@@ -263,9 +223,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Lecture en arrière-plan</string>
     <string name="settings_keep_playing_title">Continuer la lecture après fermeture</string>
-    <string name="settings_keep_playing_subtitle">Si désactivé, supprimer l\'application des récentes arrêtera la lecture.</string>
     <string name="settings_battery_optimization_title">Optimisation de la batterie</string>
-    <string name="settings_battery_optimization_subtitle">Désactiver l\'optimisation de la batterie pour éviter les interruptions de lecture.</string>
     <string name="settings_toast_battery_already_disabled">L\'optimisation de la batterie est déjà désactivée</string>
     <string name="settings_toast_battery_settings_unavailable">Impossible d\'ouvrir les paramètres de la batterie</string>
     <string name="settings_replaygain_section">Normalisation du volume (ReplayGain)</string>
@@ -275,43 +233,26 @@
     <string name="settings_gain_mode_subtitle">Piste : normaliser chaque chanson. Album : normaliser par album.</string>
     <string name="settings_gain_mode_track">Piste</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
     <string name="settings_cast_autoplay_title">Lecture auto lors de la connexion/déconnexion Cast</string>
-    <string name="settings_cast_autoplay_subtitle">Démarrer la lecture immédiatement après avoir changé de connexion Cast.</string>
-    <string name="settings_headphones_section">Casque</string>
     <string name="settings_headphones_resume_title">Reprendre lors de la reconnexion du casque</string>
-    <string name="settings_headphones_resume_subtitle">Si la lecture a été mise en pause car le casque a été retiré, elle reprendra automatiquement lors de sa reconnexion.</string>
-    <string name="settings_queue_transitions_section">File d\'attente et transitions</string>
     <string name="settings_crossfade_title">Fondu enchaîné</string>
-    <string name="settings_crossfade_subtitle">Activer une transition douce entre les chansons.</string>
     <string name="settings_crossfade_duration_title">Durée du fondu enchaîné</string>
     <string name="settings_hifi_mode_title">Mode Hi-Fi</string>
-    <string name="settings_hifi_mode_supported_subtitle">Sortie audio Float 32 bits. Désactivez si la lecture saccade sur votre appareil.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Non pris en charge sur cet appareil (PCM_FLOAT AudioTrack indisponible).</string>
     <string name="settings_persistent_shuffle_title">Mode aléatoire persistant</string>
-    <string name="settings_persistent_shuffle_subtitle">Se souvenir du réglage de lecture aléatoire même après la fermeture de l\'application.</string>
     <string name="settings_show_queue_history_title">Afficher l\'historique de la file</string>
-    <string name="settings_show_queue_history_subtitle">Afficher les chansons lues précédemment dans la file d\'attente.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Dossiers</string>
     <string name="settings_folder_back_gesture_title">Le geste retour contrôle les dossiers</string>
     <string name="settings_folder_back_gesture_subtitle">Dans l\'onglet Dossiers, le retour système navigue dans la pile de dossiers avant de quitter la bibliothèque.</string>
-    <string name="settings_player_gestures_section">Gestes du lecteur</string>
     <string name="settings_tap_bg_closes_title">Appuyer sur l\'arrière-plan ferme le lecteur</string>
-    <string name="settings_tap_bg_closes_subtitle">Appuyez sur l\'arrière-plan flou pour fermer la feuille du lecteur.</string>
-    <string name="settings_haptics_section">Haptique</string>
     <string name="settings_haptic_feedback_title">Retour haptique</string>
-    <string name="settings_haptic_feedback_subtitle">Activer le retour par vibration dans toute l\'application.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">Fournisseur d\'IA</string>
     <string name="settings_ai_provider_title">Fournisseur</string>
-    <string name="settings_ai_provider_subtitle">Choisissez votre fournisseur d\'IA</string>
     <string name="settings_safe_token_title">Mode Token Sécurisé</string>
     <string name="settings_safe_token_on">ON — Rapide et économique. Envoie un minimum de données (~1K tokens) à l\'IA.</string>
     <string name="settings_safe_token_off">OFF — Contexte profond. Envoie le profil d\'écoute complet (~8K tokens) pour des résultats plus riches.</string>
-    <string name="settings_credentials_section">Identifiants</string>
     <string name="settings_ai_api_key_title">Clé API %1$s</string>
     <string name="settings_ai_api_key_subtitle">Obtenir de %1$s</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -322,13 +263,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">Sélection du modèle</string>
     <string name="settings_loading_models">Chargement des modèles disponibles…</string>
     <string name="settings_models_fetch_failed">Échec du chargement des modèles</string>
     <string name="settings_ai_model_title">Modèle d\'IA</string>
-    <string name="settings_ai_model_subtitle">Sélectionnez un modèle.</string>
     <string name="settings_enter_api_key_placeholder">Entrez la clé API</string>
-    <string name="settings_prompt_behavior_section">Comportement de l\'invite</string>
     <string name="settings_system_prompt_title">Invite système</string>
     <string name="settings_system_prompt_subtitle">Personnaliser le comportement de l\'IA.</string>
     <string name="settings_preset_prompts">Invites prédéfinies</string>
@@ -351,23 +289,12 @@
     <string name="settings_ai_clear_logs">Effacer les journaux</string>
     <string name="settings_ai_activity_log_title">Journal d\'activité IA (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Afficher</string>
-    <string name="settings_ai_hide_logs">Masquer</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Comment fonctionne la sauvegarde</string>
     <string name="settings_backup_how_dialog_body">Choisissez les sections, exportez un fichier .pxpl et importez-le plus tard. La restauration remplace uniquement les sections que vous sélectionnez.</string>
-    <string name="settings_create_backup_section">Créer une sauvegarde</string>
     <string name="settings_export_backup_title">Exporter la sauvegarde</string>
-    <string name="settings_export_backup_none">Aucune section sélectionnée.</string>
-    <string name="settings_export_backup_all">Toutes les sections sélectionnées.</string>
-    <string name="settings_export_backup_partial">%1$d sur %2$d sections sélectionnées.</string>
-    <string name="settings_export_backup_subtitle">%1$s Crée un fichier de sauvegarde .pxpl.</string>
-    <string name="settings_action_select_export">Sélectionner et exporter</string>
-    <string name="settings_restore_backup_section">Restaurer une sauvegarde</string>
     <string name="settings_import_backup_title">Importer une sauvegarde</string>
-    <string name="settings_action_select_restore">Sélectionner et restaurer</string>
-    <string name="settings_import_backup_subtitle">Parcourir ou choisir parmi les sauvegardes récentes. Les données sélectionnées remplaceront les données actuelles.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Choisissez exactement ce que vous voulez inclure dans le paquet de sauvegarde.</string>
@@ -424,38 +351,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Expérimentations</string>
     <string name="settings_experimental_title">Expérimental</string>
-    <string name="settings_experimental_subtitle">Expérimentations de chargement de l\'interface du lecteur.</string>
     <string name="settings_test_setup_title">Tester le flux de configuration</string>
-    <string name="settings_test_setup_subtitle">Lancer l\'écran de configuration initiale pour test.</string>
     <string name="settings_maintenance_section">Maintenance</string>
     <string name="settings_force_daily_mix_title">Forcer la régénération du Daily Mix</string>
-    <string name="settings_force_daily_mix_subtitle">Recrée immédiatement la liste de lecture Daily Mix.</string>
-    <string name="settings_action_regenerate_daily_mix">Régénérer le Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Régénérer le Daily Mix ?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Cela supprimera le mix actuel et en générera un nouveau basé sur vos habitudes d\'écoute récentes.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Régénération du Daily Mix démarrée</string>
     <string name="settings_force_stats_title">Forcer la régénération des stats</string>
-    <string name="settings_force_stats_subtitle">Efface le cache et recalcule les statistiques de lecture.</string>
     <string name="settings_action_regenerate">Régénérer</string>
     <string name="settings_working_label">Travail en cours…</string>
-    <string name="settings_action_regenerate_stats">Régénérer les statistiques</string>
     <string name="settings_dialog_regenerate_stats_title">Régénérer les statistiques ?</string>
     <string name="settings_dialog_regenerate_stats_body">Cela effacera le cache des statistiques et forcera un recalcul à partir de l\'historique de la base de données.</string>
     <string name="settings_toast_stats_regeneration_started">Régénération des statistiques démarrée</string>
     <string name="settings_force_palette_title">Régénérer les palettes d\'albums</string>
-    <string name="settings_force_palette_subtitle">Reconstruire toutes les variantes de palettes pour chaque pochette, ou en choisir une seule à actualiser.</string>
-    <string name="settings_action_regenerate_all">Tout régénérer</string>
     <string name="settings_dialog_regenerate_palettes_title">Régénérer toutes les palettes d\'albums ?</string>
     <string name="settings_dialog_regenerate_palettes_body">Cela effacera les données de thème en cache et reconstruira tous les styles de palettes pour %1$d pochettes d\'albums uniques.</string>
-    <string name="settings_regenerating">Régénération…</string>
     <string name="settings_dialog_regenerating_palettes_title">Régénération des palettes d\'albums…</string>
     <string name="settings_dialog_regenerating_palettes_body">Reconstruction des variantes de palettes pour %1$d pochettes d\'albums uniques. Cela peut prendre un certain temps sur les grandes bibliothèques.</string>
     <string name="settings_dialog_palette_progress_format">%1$d sur %2$d terminés</string>
     <string name="settings_toast_regenerated_palettes_all">%1$d palettes de pochettes régénérées</string>
     <string name="settings_toast_regenerated_palettes_partial">%1$d sur %2$d palettes de pochettes régénérées</string>
-    <string name="settings_action_choose_song">Choisir une chanson</string>
     <string name="settings_force_palette_partial_hint">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer tous les styles de palette à partir de la pochette.</string>
     <string name="settings_search_title_artist_album_placeholder">Rechercher par titre, artiste ou album</string>
     <string name="settings_search_no_songs_match">Aucune chanson ne correspond à votre recherche.</string>
@@ -465,7 +381,6 @@
     <string name="settings_dialog_palette_regenerate_failed">Impossible de régénérer la palette pour %1$s</string>
     <string name="settings_diagnostics_section">Diagnostics</string>
     <string name="settings_trigger_crash_title">Déclencher un crash de test</string>
-    <string name="settings_trigger_crash_subtitle">Simuler un crash pour tester le système de rapport.</string>
     <string name="settings_dev_test_crash_message">Crash de test déclenché depuis les options développeur - Ceci est intentionnel pour tester le système de rapport de crash</string>
 
     <!-- Experimental settings -->
@@ -639,7 +554,94 @@
     <string name="about_cd_open_telegram">Ouvrir Telegram</string>
     <string name="about_cd_contributor_avatar">Avatar de %1$s</string>
     <string name="about_cd_contributor_icon">Icône de %1$s</string>
-    <string name="settings_volume_section">Volume</string>
     <string name="settings_pause_on_volume_zero">Mettre en pause quand le volume atteint zéro</string>
-    <string name="settings_pause_on_volume_zero_desc">Mettre automatiquement en pause la lecture lorsque le volume est à 0</string>
+    <string name="settings_category_player_title">Lecteur</string>
+    <string name="settings_category_player_subtitle">Couleurs, pochette, file d\'attente</string>
+    <string name="settings_category_lyrics_title">Paroles</string>
+    <string name="settings_category_lyrics_subtitle">Plein écran, source des paroles</string>
+    <string name="settings_ai_prompt_page_title">Prompt et paramètres</string>
+    <string name="settings_album_art_section">Pochette et informations</string>
+    <string name="settings_auto_play_pause_section">Lecture et pause automatiques</string>
+    <string name="settings_battery_restricted">Limitée. Le système peut arrêter la musique en arrière-plan.</string>
+    <string name="settings_battery_unrestricted">Sans restriction</string>
+    <string name="settings_blur_effects_title">Effets de flou</string>
+    <string name="settings_crossfade_footer">La fin d\'un titre baisse pendant que le suivant monte, sans silence entre les deux.</string>
+    <string name="settings_crossfade_use">Utiliser le fondu enchaîné</string>
+    <string name="settings_effects_footer">Désactivez les coins lissés et le flou si l\'application est lente ou pour économiser la batterie.</string>
+    <string name="settings_effects_section">Effets</string>
+    <string name="settings_force_palette_song_title">Régénérer la palette d\'un titre</string>
+    <string name="settings_gestures_section">Gestes et vibration</string>
+    <string name="settings_hifi_mode_summary">Les titres au-dessus de 1000 kbit/s sont lus en 32 bits</string>
+    <string name="settings_immersive_lyrics_use">Utiliser les paroles immersives</string>
+    <string name="settings_lyrics_source_section">Source des paroles</string>
+    <string name="settings_queue_section">File d\'attente</string>
+    <string name="settings_storage_section">Stockage et données</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Playlists</string>
+    <string name="backup_section_playlists_desc">Vos playlists personnalisées et leur ordre.</string>
+    <string name="backup_section_settings">Paramètres généraux</string>
+    <string name="backup_section_settings_desc">Thèmes, comportement, lecture et préférences de l\'application.</string>
+    <string name="backup_section_favorites">Favoris</string>
+    <string name="backup_section_favorites_desc">Titres marqués comme favoris.</string>
+    <string name="backup_section_lyrics">Paroles enregistrées</string>
+    <string name="backup_section_lyrics_desc">Paroles que vous avez enregistrées ou importées.</string>
+    <string name="backup_section_search_history">Historique de recherche</string>
+    <string name="backup_section_search_history_desc">Recherches récentes dans l\'application.</string>
+    <string name="backup_section_transitions">Règles de transition</string>
+    <string name="backup_section_transitions_desc">Transitions personnalisées entre les titres.</string>
+    <string name="backup_section_engagement">Statistiques d\'écoute</string>
+    <string name="backup_section_engagement_desc">Nombre de lectures et durée d\'écoute par titre.</string>
+    <string name="backup_section_playback_history">Historique de lecture</string>
+    <string name="backup_section_playback_history_desc">Historique d\'écoute daté, utilisé pour les statistiques.</string>
+    <string name="backup_section_quick_fill">Genres personnalisés</string>
+    <string name="backup_section_quick_fill_desc">Genres que vous avez créés et leurs icônes.</string>
+    <string name="backup_section_artist_images">Images d\'artistes</string>
+    <string name="backup_section_artist_images_desc">Adresses d\'images enregistrées depuis Deezer.</string>
+    <string name="backup_section_equalizer_desc">Vos préréglages d\'égaliseur et profils audio.</string>
+    <string name="backup_section_ai_logs">Journal de l\'IA</string>
+    <string name="backup_section_ai_logs_desc">Historique des requêtes IA et des jetons utilisés.</string>
+    <string name="backup_progress_prepare_detail">Préparation des sections sélectionnées.</string>
+    <string name="backup_progress_collecting">Collecte : %1$s</string>
+    <string name="backup_progress_packaging">Création du paquet</string>
+    <string name="backup_progress_packaging_detail">Création du fichier .pxpl.</string>
+    <string name="backup_progress_export_done">Sauvegarde terminée</string>
+    <string name="backup_progress_export_done_detail">Votre sauvegarde a bien été créée.</string>
+    <string name="backup_progress_snapshot">Copie de sécurité en cours</string>
+    <string name="backup_progress_snapshot_detail">Vos données actuelles sont conservées en cas de problème.</string>
+    <string name="backup_progress_restore_detail">Les sections sélectionnées sont restaurées une par une.</string>
+    <string name="backup_progress_checked">Vérifié : %1$s</string>
+    <string name="backup_progress_restoring">Restauration : %1$s</string>
+    <string name="backup_progress_restore_done">Restauration terminée</string>
+    <string name="backup_progress_restore_done_detail">Toutes les sections sélectionnées ont été restaurées.</string>
+    <string name="backup_error_empty">Le fichier de sauvegarde est vide ou illisible.</string>
+    <string name="backup_error_cannot_open">Impossible d\'ouvrir le fichier de sauvegarde.</string>
+    <string name="backup_error_too_large">Le fichier de sauvegarde dépasse la limite de %1$d Mo.</string>
+    <string name="backup_warning_extension">Le nom du fichier ne se termine pas par .pxpl, ce n\'est peut-être pas une sauvegarde.</string>
+    <string name="backup_error_unknown_format">Ce fichier n\'est pas une sauvegarde PixelPlayer.</string>
+    <string name="backup_error_unsafe">Ce fichier contient des éléments dangereux et n\'a pas été ouvert.</string>
+    <string name="backup_error_contents_too_large">Le contenu du fichier dépasse la limite de %1$d Mo.</string>
+    <string name="backup_warning_unexpected_file">Fichier inattendu dans la sauvegarde : %1$s</string>
+    <string name="backup_error_corrupted">Le fichier de sauvegarde est endommagé ou incomplet.</string>
+    <string name="backup_error_checksum">Les données ne correspondent pas à celles enregistrées, le fichier est peut-être endommagé.</string>
+    <string name="backup_error_schema_old">La version %1$d de la sauvegarde n\'est pas prise en charge.</string>
+    <string name="backup_warning_schema_new">Cette sauvegarde vient d\'une version plus récente (v%1$d). Certaines données peuvent ne pas être restaurées.</string>
+    <string name="backup_warning_time_future">La date de la sauvegarde est dans le futur.</string>
+    <string name="backup_warning_time_old">La date de la sauvegarde est anormalement ancienne.</string>
+    <string name="backup_warning_unknown_section">L\'application ne connaît pas la section \"%1$s\" et l\'ignorera.</string>
+    <string name="backup_warning_legacy">C\'est une ancienne sauvegarde (v%1$d). Certaines sections récentes peuvent manquer.</string>
+    <string name="backup_warning_preview_skipped">Cette section pèse %1$d Mo, trop pour être vérifiée à l\'avance.</string>
+    <string name="backup_error_section_missing">Cette section n\'est pas dans le fichier de sauvegarde.</string>
+    <string name="backup_error_section_unreadable">Les données sont illisibles.</string>
+    <string name="backup_error_too_many">Trop d\'entrées : %1$d (maximum %2$d).</string>
+    <string name="backup_warning_item_incomplete">Il manque des informations dans l\'entrée %1$d.</string>
+    <string name="backup_warning_item_invalid">L\'entrée %1$d contient une valeur non valide.</string>
+    <string name="backup_warning_item_too_long">L\'entrée %1$d est trop longue.</string>
+    <string name="backup_warning_item_duplicate">L\'entrée %1$d est en double.</string>
+    <string name="backup_warning_item_insecure_link">Le lien de l\'entrée %1$d n\'est pas sécurisé.</string>
+    <string name="backup_warning_sort_invalid">L\'ordre de tri n\'est pas valide.</string>
+    <string name="backup_error_section_too_large">Les données pèsent %1$d Mo et dépassent la limite de %2$d Mo.</string>
+    <string name="backup_error_snapshot">Impossible de créer une copie de sécurité, rien n\'a été modifié.</string>
+    <string name="backup_error_rolled_back">%1$s : %2$s. Toutes les modifications ont été annulées.</string>
+    <string name="backup_error_save">Impossible d\'enregistrer la sauvegarde à l\'endroit choisi.</string>
 </resources>

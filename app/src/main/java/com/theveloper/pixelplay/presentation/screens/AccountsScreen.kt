@@ -296,7 +296,7 @@ private fun RestorePreviewDialog(
                     )
                     preview.sections.forEach { section ->
                         Text(
-                            text = "• ${section.label}",
+                            text = "• ${stringResource(section.titleRes)}",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

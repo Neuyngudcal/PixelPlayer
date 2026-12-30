@@ -157,7 +157,6 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.theveloper.pixelplay.R
@@ -417,8 +416,7 @@ private fun CreatePlaylistContent(
                                 }
                                 else -> stringResource(R.string.playlist_creation_add_songs)
                             },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 24.sp,
+                            style = MaterialTheme.typography.headlineSmall.copy(
                                 textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                             ),
                             fontFamily = GoogleSansRounded,
@@ -731,8 +729,7 @@ fun EditPlaylistContent(
                 title = {
                     Text(
                         stringResource(R.string.playlist_creation_edit),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 24.sp,
+                        style = MaterialTheme.typography.headlineSmall.copy(
                             textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                         ),
                         fontFamily = GoogleSansRounded,

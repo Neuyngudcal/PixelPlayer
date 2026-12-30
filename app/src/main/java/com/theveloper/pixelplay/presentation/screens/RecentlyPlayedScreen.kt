@@ -87,6 +87,7 @@ import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.model.RecentlyPlayedSongUiModel
 import com.theveloper.pixelplay.presentation.model.collectRecentlyPlayedSongIds
 import com.theveloper.pixelplay.presentation.model.mapRecentlyPlayedSongs
+import com.theveloper.pixelplay.presentation.stats.displayNameRes
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.SongInfoBottomSheetViewModel
@@ -496,7 +497,8 @@ private fun ExpressiveRecentlyPlayedHeader(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
-    return remember {
+    val displaySmall = MaterialTheme.typography.displaySmall
+    return remember(displaySmall) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
@@ -513,8 +515,8 @@ private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
                 )
             ),
             fontWeight = FontWeight(560),
-            fontSize = 34.sp,
-            lineHeight = 38.sp,
+            fontSize = displaySmall.fontSize,
+            lineHeight = displaySmall.lineHeight,
             letterSpacing = (-0.4).sp
         )
     }
@@ -686,7 +688,7 @@ private fun RecentlyPlayedEmptyState(
             Text(
                 text = stringResource(
                     R.string.recently_played_empty_title,
-                    range.displayName.lowercase()
+                    stringResource(range.displayNameRes()).lowercase()
                 ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold

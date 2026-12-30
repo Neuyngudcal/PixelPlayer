@@ -62,7 +62,7 @@ object GenreIconProvider {
             "摇滚", "摇滚乐", "搖滾", "搖滾樂", "民谣摇滚" -> R.drawable.rock
 
             // ── ALTERNATIVE ──────────────────────────────────────────────────────
-            "alternative", "alt-rock", "alternative rock", "experimental",
+            "alternative & indie", "alternative", "alt-rock", "alternative rock", "experimental",
             "avant-garde", "avantgarde", "abstract", "psychedelic", "psychadelic",
             "neo-psychedelia", "art rock alt",
             // slash/conjunction variants
@@ -134,7 +134,7 @@ object GenreIconProvider {
             "独立", "独立音乐", "獨立", "獨立音樂" -> R.drawable.idk_indie_ig
 
             // ── POP ───────────────────────────────────────────────────────────────
-            "pop", "pop rock", "k-pop", "dance pop", "teen pop", "bubblegum pop",
+            "us-uk", "nhạc đỏ", "pop", "pop rock", "k-pop", "dance pop", "teen pop", "bubblegum pop",
             "adult contemporary", "j-pop", "c-pop", "mandopop", "cantopop",
             "dance-pop", "europop", "karaoke", "power pop", "art pop",
             "vocal", "top 40", "eurodance",
@@ -257,7 +257,7 @@ object GenreIconProvider {
             "古典", "古典音乐", "古典音樂", "古典乐", "戏曲", "京剧", "昆曲" -> R.drawable.clasic_piano
 
             // ── ELECTRONIC / EDM ─────────────────────────────────────────────────
-            "electronic", "edm", "techno", "house", "trance", "dubstep", "electro",
+            "dance & electronic", "electronic", "edm", "techno", "house", "trance", "dubstep", "electro",
             "deep house", "progressive house", "tropical house", "future bass",
             "ambient house", "garage", "uk garage", "disco", "euro-disco",
             "idm", "psytrance", "goa", "goa trance", "big beat", "rave",
@@ -297,7 +297,7 @@ object GenreIconProvider {
             "hardstyle", "hardcore", "gabber" -> R.drawable.metal_guitar_2
 
             // ── CHILL / AMBIENT / NEW AGE ─────────────────────────────────────────
-            "sleep", "relax", "meditation", "ambient", "chillout", "chill out",
+            "ambient & new age", "sleep", "relax", "meditation", "ambient", "chillout", "chill out",
             "chill", "downtempo", "new age", "spa", "nature sounds",
             "dark ambient", "drone", "psybient",
             "sleep music", "meditation music", "ambient music", "new age music",
@@ -339,7 +339,7 @@ object GenreIconProvider {
             "乡村", "乡村音乐" -> R.drawable.banjo
 
             // ── FOLK / ACOUSTIC / SINGER-SONGWRITER ───────────────────────────────
-            "folk", "acoustic", "singer-songwriter", "folk & acoustic",
+            "trữ tình & bolero", "dân ca & cải lương", "folk", "acoustic", "singer-songwriter", "folk & acoustic",
             "nueva canción", "nueva cancion", "fado",
             "indie folk", "folk pop", "dark folk", "gothic folk", "anti-folk",
             "folk music", "acoustic music",
@@ -365,7 +365,7 @@ object GenreIconProvider {
             "民谣", "民謠", "民间音乐", "民間音樂", "民间歌曲" -> R.drawable.acoustic_guitar
 
             // ── R&B / SOUL / FUNK ─────────────────────────────────────────────────
-            "r&b / soul", "rnb", "r&b", "soul", "funk", "motown",
+            "funk & disco", "r&b / soul", "rnb", "r&b", "soul", "funk", "motown",
             "neo-soul", "neo soul", "quiet storm", "slow jam", "ballad",
             "r&b music", "soul music", "funk music",
             // slash/conjunction
@@ -390,7 +390,7 @@ object GenreIconProvider {
             "duranguense", "cumbia sonidera", "mapalé", "mapale",
             "currulao", "garifuna",
             // Afro
-            "afrobeat", "afrobeats", "afropop", "afro", "highlife",
+            "afrobeats & african", "afrobeat", "afrobeats", "afropop", "afro", "highlife",
             "soukous", "kizomba", "kuduro", "semba", "rebita", "kwaito",
             "amapiano", "gqom", "afro house", "afrohouse", "bongo flava",
             "juju", "makossa",
@@ -480,7 +480,7 @@ object GenreIconProvider {
             "傳統", "民族音乐" -> R.drawable.rattle
 
             // ── GOSPEL / CHRISTIAN ────────────────────────────────────────────────
-            "gospel", "christian", "christian rock", "ccm", "contemporary christian",
+            "gospel & christian", "gospel", "christian", "christian rock", "ccm", "contemporary christian",
             "spiritual", "religious", "worship", "praise",
             // slash/conjunction
             "gospel/christian", "christian/gospel",

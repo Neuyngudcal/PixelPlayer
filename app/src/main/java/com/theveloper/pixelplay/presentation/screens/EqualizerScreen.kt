@@ -94,7 +94,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.theveloper.pixelplay.R
@@ -108,7 +107,6 @@ import com.theveloper.pixelplay.ui.theme.LocalPixelPlayWindowInfo
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Speed
@@ -848,7 +846,6 @@ private fun GraphBandSliders(
                     Text(
                         text = if (level > 0) "+$level" else "$level",
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
                         color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.height(20.dp)
                     )
@@ -876,7 +873,6 @@ private fun GraphBandSliders(
                     Text(
                         text = frequencies.getOrElse(index) { "" }.replace("Hz", "").replace("k", "k"),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
                         maxLines = 1,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -989,8 +985,7 @@ private fun VerticalBandSlider(
                 text = if (level >= 0) "+$level" else "$level",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isEnabled) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp
+                else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         
@@ -1552,16 +1547,7 @@ private fun IndividualEffectRow(
             }
             Switch(
                 checked = isEnabled,
-                onCheckedChange = onEnabledChange,
-                thumbContent = if (isEnabled) {
-                    {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else null
+                onCheckedChange = onEnabledChange
             )
         }
         
@@ -1708,7 +1694,7 @@ private fun HybridBandSliders(
                          listOf("60", "230", "910", "4k", "14k")
                     }
                     labels.forEach { 
-                        Text(it, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=0.5f))
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=0.5f))
                     }
                 }
              }

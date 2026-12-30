@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">Numero di riproduzioni: %1$s</string>
     <string name="sleep_timer_end_of_current_track">Fine traccia attuale</string>
     <string name="sleep_timer_eot_toast">La riproduzione si interromperà alla fine della traccia.</string>
-    <string name="sleep_timer_cd_switch_on">Accendi</string>
     <string name="sleep_timer_custom_time">Tempo personalizzato</string>
     <string name="sleep_timer_cancel_timer">Annulla timer</string>
     <string name="sleep_timer_display_eot">Fine traccia</string>

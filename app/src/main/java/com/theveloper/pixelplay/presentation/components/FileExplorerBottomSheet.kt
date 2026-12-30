@@ -84,7 +84,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.theveloper.pixelplay.R
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.theveloper.pixelplay.presentation.screens.TabAnimation
@@ -240,8 +239,8 @@ fun FileExplorerContent(
                     Text(
                         text = title ?: stringResource(R.string.file_explorer_excluded_folders),
                         fontFamily = GoogleSansRounded,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 22.sp,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Medium,
 //                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                         ),
                         color = MaterialTheme.colorScheme.onSurface,

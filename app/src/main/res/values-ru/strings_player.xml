@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">Количество повторов: %1$s</string>
     <string name="sleep_timer_end_of_current_track">После текущего трека</string>
     <string name="sleep_timer_eot_toast">Воспроизведение остановится после окончания трека.</string>
-    <string name="sleep_timer_cd_switch_on">Включить</string>
     <string name="sleep_timer_custom_time">Свое время</string>
     <string name="sleep_timer_cancel_timer">Отменить таймер</string>
     <string name="sleep_timer_display_eot">Конец трека</string>

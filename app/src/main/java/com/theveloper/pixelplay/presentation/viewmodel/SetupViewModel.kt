@@ -15,6 +15,7 @@ import com.theveloper.pixelplay.data.backup.model.BackupOperationType
 import com.theveloper.pixelplay.data.backup.model.BackupSection
 import com.theveloper.pixelplay.data.backup.model.RestorePlan
 import com.theveloper.pixelplay.data.backup.model.RestoreResult
+import com.theveloper.pixelplay.data.preferences.AppLanguage
 import com.theveloper.pixelplay.data.preferences.AppThemeMode
 import com.theveloper.pixelplay.data.preferences.ThemePreferencesRepository
 import com.theveloper.pixelplay.data.preferences.NavBarCorner
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.theveloper.pixelplay.utils.AppLocaleManager
 import java.io.File
 
 data class SetupUiState(
@@ -47,19 +49,15 @@ data class SetupUiState(
     val navBarCornerRadius: Int = 28,
     val navBarRoundedCorners: Set<NavBarCorner> = defaultNavBarCorners(NavBarStyle.DEFAULT),
     val alarmsPermissionGranted: Boolean = false,
+    /** The system leaves the app running in the background. */
+    val backgroundUnrestricted: Boolean = false,
     val appThemeMode: String = AppThemeMode.DARK,
+    val appLanguageTag: String = AppLanguage.SYSTEM.tag,
     val isInspectingBackup: Boolean = false,
     val isRestoringBackup: Boolean = false,
     val restorePlan: RestorePlan? = null,
     val backupTransferProgress: BackupTransferProgressUpdate? = null
-) {
-    val allPermissionsGranted: Boolean
-        get() {
-            val mediaOk = mediaPermissionGranted
-            val notificationsOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationsPermissionGranted else true
-            return mediaOk && notificationsOk
-        }
-}
+)
 
 sealed interface SetupEvent {
     data class Message(val value: String) : SetupEvent
@@ -76,11 +74,16 @@ class SetupViewModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SetupUiState())
+    private val _uiState = MutableStateFlow(
+        SetupUiState(appLanguageTag = AppLocaleManager.currentLanguageTag(context))
+    )
     val uiState = _uiState.asStateFlow()
     private val _events = MutableSharedFlow<SetupEvent>()
     val events = _events.asSharedFlow()
     
+    /** The language may have been chosen on the previous page, after the app context was created. */
+    private val localizedContext: Context get() = AppLocaleManager.wrapContext(context)
+
     /**
      * Expose sync progress for UI to show during initial setup
      */
@@ -171,11 +174,14 @@ class SetupViewModel @Inject constructor(
             true
         }
 
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+
         _uiState.update {
             it.copy(
                 mediaPermissionGranted = mediaPermissionGranted,
                 notificationsPermissionGranted = notificationsPermissionGranted,
-                alarmsPermissionGranted = alarmsPermissionGranted
+                alarmsPermissionGranted = alarmsPermissionGranted,
+                backgroundUnrestricted = powerManager.isIgnoringBatteryOptimizations(context.packageName)
             )
         }
     }
@@ -259,6 +265,13 @@ class SetupViewModel @Inject constructor(
         }
     }
 
+    /** Takes effect once the activity is created again. */
+    fun setAppLanguage(languageTag: String) {
+        val normalized = AppLanguage.normalize(languageTag)
+        AppLocaleManager.applyLanguage(context, normalized)
+        _uiState.update { it.copy(appLanguageTag = normalized) }
+    }
+
     fun setAppThemeMode(mode: String) {
         viewModelScope.launch {
             themePreferencesRepository.setAppThemeMode(mode)
@@ -305,9 +318,9 @@ class SetupViewModel @Inject constructor(
                     _uiState.update { it.copy(isInspectingBackup = false) }
                     _events.emit(
                         SetupEvent.Message(
-                            context.getString(
+                            localizedContext.getString(
                                 R.string.settings_backup_invalid_format,
-                                error.localizedMessage ?: context.getString(R.string.common_error_unknown),
+                                error.localizedMessage ?: localizedContext.getString(R.string.common_error_unknown),
                             )
                         )
                     )
@@ -347,8 +360,8 @@ class SetupViewModel @Inject constructor(
                         operation = BackupOperationType.IMPORT,
                         step = 0,
                         totalSteps = 1,
-                        title = context.getString(R.string.settings_backup_progress_preparing_restore),
-                        detail = context.getString(R.string.settings_backup_progress_starting_task),
+                        title = localizedContext.getString(R.string.settings_backup_progress_preparing_restore),
+                        detail = localizedContext.getString(R.string.settings_backup_progress_starting_task),
                     )
                 )
             }
@@ -359,20 +372,20 @@ class SetupViewModel @Inject constructor(
 
             when (result) {
                 is RestoreResult.Success -> {
-                    _events.emit(SetupEvent.RestoreCompleted(context.getString(R.string.settings_restore_completed_success)))
+                    _events.emit(SetupEvent.RestoreCompleted(localizedContext.getString(R.string.settings_restore_completed_success)))
                 }
                 is RestoreResult.PartialFailure -> {
                     val canFinishSetup = result.succeeded.isNotEmpty() || !result.rolledBack
                     if (canFinishSetup) {
                         _events.emit(
                             SetupEvent.RestoreCompleted(
-                                context.getString(R.string.settings_restore_completed_partial_issues),
+                                localizedContext.getString(R.string.settings_restore_completed_partial_issues),
                             )
                         )
                     } else {
                         _events.emit(
                             SetupEvent.Message(
-                                context.getString(
+                                localizedContext.getString(
                                     R.string.settings_restore_could_not_complete,
                                     result.failed.values.joinToString(),
                                 ),
@@ -381,7 +394,7 @@ class SetupViewModel @Inject constructor(
                     }
                 }
                 is RestoreResult.TotalFailure -> {
-                    _events.emit(SetupEvent.Message(context.getString(R.string.settings_restore_failed_format, result.error)))
+                    _events.emit(SetupEvent.Message(localizedContext.getString(R.string.settings_restore_failed_format, result.error)))
                 }
             }
 

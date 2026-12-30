@@ -9,72 +9,19 @@
 
     <!-- SetupScreen -->
     <string name="setup_lets_go">Let\'s Go!</string>
-    <string name="setup_step_format">Step %1$d of %2$d</string>
-    <string name="setup_toast_grant_permission_first">Please grant the required permission first.</string>
-    <string name="setup_toast_grant_all_permissions">Please grant all required permissions.</string>
-    <string name="setup_welcome_prefix">Welcome to </string>
-    <string name="setup_beta_symbol">β</string>
-    <string name="setup_beta_label">Beta</string>
     <string name="setup_intro_body">Let\'s get everything set up for you.</string>
     <string name="setup_permission_media_title">Media Permission</string>
-    <string name="setup_permission_media_description">PixelPlayer needs access to your audio files to build your music library.</string>
     <string name="setup_permission_granted">Permission Granted</string>
-    <string name="setup_grant_media_permission">Grant Media Permission</string>
     <string name="setup_permission_notifications_title">Notifications</string>
-    <string name="setup_permission_notifications_description">Enable notifications to control your music from the lock screen and notification shade.</string>
-    <string name="setup_enable_notifications">Enable Notifications</string>
-    <string name="setup_backup_have_title">Do you have a backup?</string>
-    <string name="setup_backup_have_description">If you already have a PixelPlayer backup, restore it now and skip most of the remaining setup on this device.</string>
-    <string name="setup_import_backup">Import backup</string>
-    <string name="setup_inspecting_backup">Inspecting backup</string>
     <string name="setup_checking_backup">Checking backup package…</string>
     <string name="setup_restoring_backup">Restoring backup</string>
-    <string name="setup_skip_for_now">Skip / Not now</string>
     <string name="setup_restore_backup_title">Restore Backup</string>
-    <string name="setup_restore_backup_subtitle">Review what you want to import before finishing setup.</string>
-    <string name="setup_modules_selected_format">%1$d of %2$d modules selected</string>
-    <string name="setup_backup_created_format">Created %1$s</string>
-    <string name="setup_backup_from_version">Backup from %1$s</string>
-    <string name="setup_backup_unknown_version">Unknown version</string>
-    <string name="setup_restore_selected">Restore selected</string>
-    <string name="setup_restoring">Restoring</string>
-    <string name="setup_excluded_folders_title">Excluded folders</string>
-    <string name="setup_excluded_folders_description">All folders are scanned by default. Pick any locations you want to ignore when building your library.</string>
-    <string name="setup_choose_folders_ignore">Choose folders to ignore</string>
-    <string name="setup_toast_grant_storage_first">Grant storage permissions first</string>
     <string name="setup_theme_title">App Theme</string>
-    <string name="setup_theme_subtitle">Pick the look you want before you start exploring your library.</string>
     <string name="setup_theme_dark_title">Dark</string>
-    <string name="setup_theme_dark_description">The default Material 3 dark look for PixelPlayer.</string>
     <string name="setup_theme_light_title">Light</string>
-    <string name="setup_theme_light_description">A brighter Material 3 look across the app.</string>
     <string name="setup_theme_follow_title">Follow system</string>
-    <string name="setup_theme_follow_description">Match your phone\'s current appearance setting.</string>
-    <string name="setup_recommended">Recommended</string>
-    <string name="setup_theme_footer">You can change this later in Settings &gt; Appearance &gt; App Theme.</string>
-    <string name="setup_library_layout_title">Library Layout</string>
-    <string name="setup_library_layout_subtitle">Choose your preferred way to navigate your library.</string>
-    <string name="setup_preview_songs_label">Songs</string>
-    <string name="setup_compact_mode">Compact Mode</string>
-    <string name="setup_compact_mode_pill_hint">Using minimal pill navigation</string>
-    <string name="setup_compact_mode_tab_hint">Using standard tab row</string>
-    <string name="setup_tab_songs">SONGS</string>
-    <string name="setup_tab_albums">ALBUMS</string>
-    <string name="setup_tab_artists">ARTISTS</string>
-    <string name="setup_library_layout_footer">You can change this later in Settings &gt; Appearance &gt; Library Navigation.</string>
-    <string name="setup_app_navigation_title">App Navigation</string>
-    <string name="setup_app_navigation_subtitle">Choose the style of the bottom navigation bar.</string>
-    <string name="setup_navbar_default_style">Default Style</string>
-    <string name="setup_nav_floating_pill_description">Floating pill with rounded corners</string>
-    <string name="setup_nav_full_width_description">Standard full-width bar</string>
     <string name="setup_customize_corner_radius">Customize Corner Radius</string>
-    <string name="setup_navbar_footer">You can change this later in Settings &gt; Appearance &gt; Navbar Style.</string>
     <string name="setup_permission_alarms_title">Alarms &amp; Reminders</string>
-    <string name="setup_permission_alarms_description">Optional, but recommended if you use Sleep Timer and want PixelPlayer to stop playback exactly on time.</string>
-    <string name="setup_grant_permission_generic">Grant Permission</string>
-    <string name="setup_battery_optimization_title">Battery Optimization</string>
-    <string name="setup_battery_optimization_description">Some Android devices aggressively kill background apps. Disable battery optimization for PixelPlayer to prevent unexpected playback interruptions.</string>
-    <string name="setup_disable_battery_optimization">Disable Optimization</string>
     <string name="setup_all_set_title">All Set!</string>
     <string name="setup_all_set_body">You\'re ready to enjoy your music.</string>
 
@@ -219,6 +166,8 @@
     <string name="genre_sort_title_option">Title</string>
     <string name="genre_cd_generic_artist">Generic artist</string>
     <string name="genre_shuffle_label">%1$s Shuffle</string>
+    <string name="genre_filter_guessed">Guessed from artist</string>
+    <string name="genre_filter_with_count" translatable="false">%1$s · %2$d</string>
 
     <!-- QuickFillScreen -->
     <string name="quick_fill_select_songs">Select Songs</string>
@@ -252,4 +201,56 @@
     <string name="mashup_speed_multiplier">x%1$.2f</string>
     <string name="mashup_nudge_back_symbol">&lt;&lt;</string>
     <string name="mashup_nudge_forward_symbol">&gt;&gt;</string>
+    <string name="setup_permissions_title">Allow access</string>
+    <string name="setup_permissions_description">PixelPlayer only asks for what it needs to play your music.</string>
+    <string name="setup_permission_media_summary">Required. Finds the songs on this device.</string>
+    <string name="setup_permission_notifications_summary">Required. Shows the playback controls on the lock screen.</string>
+    <string name="setup_permission_alarms_summary">Optional. Lets the sleep timer stop right on time.</string>
+    <string name="setup_permission_background_title">Background playback</string>
+    <string name="setup_permission_background_summary">Optional. Keeps the system from cutting off your music.</string>
+    <string name="setup_allow">Allow</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_library_title">Your library</string>
+    <string name="setup_library_description">First time here? You can leave everything as it is.</string>
+    <string name="setup_folders_title">Music folders</string>
+    <string name="setup_folders_all">All folders on this device</string>
+    <string name="setup_folders_ignored">Ignored folders: %1$d</string>
+    <string name="setup_backup_summary">Bring back your playlists, lyrics and settings</string>
+    <string name="setup_appearance_title">Choose your look</string>
+    <string name="setup_appearance_description">The preview follows your choices. You can change them later in Settings.</string>
+    <string name="setup_library_nav_tabs">Tabs</string>
+    <string name="setup_library_nav_compact">Compact</string>
+    <string name="setup_open_library">Open library</string>
+    <string name="setup_language_title">Choose your language</string>
+    <string name="setup_language_description">You can change it later in Settings.</string>
+    <string-array name="setup_greeting_languages" translatable="false">
+        <item>en</item>
+        <item>vi</item>
+        <item>es</item>
+        <item>fr</item>
+        <item>de</item>
+        <item>ko</item>
+        <item>it</item>
+        <item>zh-CN</item>
+        <item>tr</item>
+        <item>ru</item>
+        <item>nb</item>
+        <item>in</item>
+        <item>ar</item>
+    </string-array>
+    <string-array name="setup_greetings" translatable="false">
+        <item>Hello</item>
+        <item>Xin chào</item>
+        <item>Hola</item>
+        <item>Bonjour</item>
+        <item>Hallo</item>
+        <item>안녕하세요</item>
+        <item>Ciao</item>
+        <item>你好</item>
+        <item>Merhaba</item>
+        <item>Привет</item>
+        <item>Hei</item>
+        <item>Halo</item>
+        <item>مرحبًا</item>
+    </string-array>
 </resources>

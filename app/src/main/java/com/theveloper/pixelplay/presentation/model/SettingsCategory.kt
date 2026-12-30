@@ -2,12 +2,12 @@ package com.theveloper.pixelplay.presentation.model
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.theveloper.pixelplay.R
@@ -19,6 +19,18 @@ enum class SettingsCategory(
     val icon: ImageVector? = null,
     val iconRes: Int? = null
 ) {
+    PLAYER(
+        id = "player",
+        titleRes = R.string.settings_category_player_title,
+        subtitleRes = R.string.settings_category_player_subtitle,
+        icon = Icons.Rounded.PlayCircle
+    ),
+    LYRICS(
+        id = "lyrics",
+        titleRes = R.string.settings_category_lyrics_title,
+        subtitleRes = R.string.settings_category_lyrics_subtitle,
+        icon = Icons.Rounded.Lyrics
+    ),
     LIBRARY(
         id = "library",
         titleRes = R.string.settings_category_music_management_title,
@@ -35,7 +47,7 @@ enum class SettingsCategory(
         id = "playback",
         titleRes = R.string.settings_category_playback_title,
         subtitleRes = R.string.settings_category_playback_subtitle,
-        icon = Icons.Rounded.MusicNote // Using MusicNote again or maybe PlayCircle if available
+        icon = Icons.Rounded.GraphicEq
     ),
     BEHAVIOR(
         id = "behavior",
@@ -60,18 +72,6 @@ enum class SettingsCategory(
         titleRes = R.string.settings_category_developer_title,
         subtitleRes = R.string.settings_category_developer_subtitle,
         icon = Icons.Rounded.DeveloperMode
-    ),
-    EQUALIZER(
-        id = "equalizer",
-        titleRes = R.string.settings_category_equalizer_title,
-        subtitleRes = R.string.settings_category_equalizer_subtitle,
-        icon = Icons.Rounded.GraphicEq
-    ),
-    DEVICE_CAPABILITIES(
-        id = "device_capabilities",
-        titleRes = R.string.settings_category_device_capabilities_title,
-        subtitleRes = R.string.settings_category_device_capabilities_subtitle,
-        icon = Icons.Rounded.DeveloperBoard // Placeholder, maybe Memory or SettingsInputComponent
     ),
     ABOUT(
         id = "about",

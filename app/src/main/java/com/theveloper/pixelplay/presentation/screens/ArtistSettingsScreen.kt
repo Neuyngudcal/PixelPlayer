@@ -10,12 +10,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,40 +26,21 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,7 +48,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -81,20 +59,14 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.CollapsibleCommonTopBar
-import com.theveloper.pixelplay.presentation.components.ExpressiveTopBarContent
 import com.theveloper.pixelplay.presentation.components.LocalInsideFloatingPane
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import androidx.compose.foundation.layout.navigationBars
@@ -102,6 +74,7 @@ import com.theveloper.pixelplay.presentation.viewmodel.ArtistSettingsViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.theveloper.pixelplay.ui.theme.AppMotion
+import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -218,17 +191,10 @@ fun ArtistSettingsScreen(
             // Multi-Artist Parsing Section
             item {
                 SettingsSection(
-                    title = stringResource(R.string.multi_artist_parsing_section),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.multi_artist_parsing_section)
                 ) {
                     Column(
-                        modifier = Modifier.clip(shape = RoundedCornerShape(24.dp)),
+                        modifier = Modifier.clip(shape = RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius)),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         // Configure Character Delimiters
@@ -238,20 +204,6 @@ fun ArtistSettingsScreen(
                                 R.string.multi_artist_char_delimiters_subtitle,
                                 uiState.artistDelimiters.joinToString(", ")
                             ),
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = stringResource(R.string.multi_artist_cd_configure),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
                             onClick = {
                                 onOpenDelimiterConfig?.invoke() ?: navController.navigateSafely("delimiter_config")
                             }
@@ -270,20 +222,6 @@ fun ArtistSettingsScreen(
                                     preview
                                 )
                             },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
-                                    contentDescription = stringResource(R.string.multi_artist_cd_configure),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
                             onClick = {
                                 onOpenWordDelimiterConfig?.invoke() ?: navController.navigateSafely("word_delimiter_config")
                             }
@@ -294,14 +232,7 @@ fun ArtistSettingsScreen(
                             title = stringResource(R.string.multi_artist_extract_from_title),
                             subtitle = stringResource(R.string.multi_artist_extract_from_subtitle),
                             checked = uiState.extractArtistsFromTitle,
-                            onCheckedChange = { viewModel.setExtractArtistsFromTitle(it) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.LibraryMusic,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                            }
+                            onCheckedChange = { viewModel.setExtractArtistsFromTitle(it) }
                         )
                     }
                 }
@@ -310,28 +241,14 @@ fun ArtistSettingsScreen(
             // Library Organization Section
             item {
                 SettingsSection(
-                    title = stringResource(R.string.lib_org_section),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.LibraryMusic,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.lib_org_section)
                 ) {
-                    Column(modifier = Modifier.clip(shape = RoundedCornerShape(24.dp))) {
+                    Column(modifier = Modifier.clip(shape = RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius))) {
                         SwitchSettingItem(
                             title = stringResource(R.string.lib_org_group_by_album_artist_title),
                             subtitle = stringResource(R.string.lib_org_group_by_album_artist_subtitle),
                             checked = uiState.groupByAlbumArtist,
-                            onCheckedChange = { viewModel.setGroupByAlbumArtist(it) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Album,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary
-                                )
-                            }
+                            onCheckedChange = { viewModel.setGroupByAlbumArtist(it) }
                         )
                     }
                 }

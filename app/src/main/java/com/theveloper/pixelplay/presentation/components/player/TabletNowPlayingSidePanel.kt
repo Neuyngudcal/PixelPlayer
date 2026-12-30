@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -78,13 +79,16 @@ import com.theveloper.pixelplay.data.preferences.LyricsUiPreferences
 import com.theveloper.pixelplay.presentation.components.LocalMaterialTheme
 import com.theveloper.pixelplay.presentation.components.LyricsSheetColors
 import com.theveloper.pixelplay.presentation.components.LyricsSyncControls
+import com.theveloper.pixelplay.presentation.components.QueueDragHandle
 import com.theveloper.pixelplay.presentation.components.QueuePlaylistSongItem
+import com.theveloper.pixelplay.presentation.components.QueueReorderableRow
 import com.theveloper.pixelplay.presentation.components.QueueUndoBar
 import com.theveloper.pixelplay.presentation.components.QueueUndoBarState
 import com.theveloper.pixelplay.presentation.components.SyncedLyricsList
 import com.theveloper.pixelplay.presentation.components.hasRomanization
 import com.theveloper.pixelplay.presentation.components.hasTranslation
 import com.theveloper.pixelplay.presentation.components.lyricsSheetColors
+import com.theveloper.pixelplay.presentation.components.rememberQueueReorderState
 import com.theveloper.pixelplay.presentation.components.resolveSeekPositionMs
 import com.theveloper.pixelplay.presentation.components.subcomps.LyricsMoreBottomSheet
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
@@ -135,6 +139,8 @@ internal fun TabletNowPlayingSidePanel(
     onFetchLyricsClick: () -> Unit,
     onPlayQueueSong: (Song, Int) -> Unit,
     onRemoveQueueSong: (String, Int) -> Unit,
+    onReorderQueueSong: (from: Int, to: Int) -> Unit,
+    onQueueSongInfoClick: (Song, Int) -> Unit,
     queueUndoBarState: QueueUndoBarState,
     onUndoRemoveQueueSong: () -> Unit,
     modifier: Modifier = Modifier
@@ -325,7 +331,8 @@ internal fun TabletNowPlayingSidePanel(
                                     isPlaying = isPlaying,
                                     onPlayQueueSong = onPlayQueueSong,
                                     onRemoveQueueSong = onRemoveQueueSong,
-                                    onExpandQueueSheet = { onExpandFullPanel(NowPlayingSidePanel.QUEUE) }
+                                    onReorderQueueSong = onReorderQueueSong,
+                                    onQueueSongInfoClick = onQueueSongInfoClick
                                 )
                                 QueueUndoBar(
                                     state = queueUndoBarState,
@@ -660,7 +667,8 @@ private fun InlineQueuePanelContent(
     isPlaying: Boolean,
     onPlayQueueSong: (Song, Int) -> Unit,
     onRemoveQueueSong: (String, Int) -> Unit,
-    onExpandQueueSheet: () -> Unit
+    onReorderQueueSong: (from: Int, to: Int) -> Unit,
+    onQueueSongInfoClick: (Song, Int) -> Unit
 ) {
     val scheme = LocalMaterialTheme.current
     val isSolidStyle = LocalSolidPlayerControls.current
@@ -697,8 +705,15 @@ private fun InlineQueuePanelContent(
     }
 
     val listState = rememberLazyListState()
+    val reorder = rememberQueueReorderState(
+        queue = queue,
+        displaySongs = queue,
+        queueIndexOffset = 0,
+        lazyListState = listState,
+        onReorder = onReorderQueueSong
+    )
     LaunchedEffect(resolvedCurrentIndex) {
-        if (resolvedCurrentIndex >= 0) {
+        if (resolvedCurrentIndex >= 0 && !reorder.isActive) {
             listState.scrollToItem((resolvedCurrentIndex - 1).coerceAtLeast(0))
         }
     }
@@ -733,58 +748,88 @@ private fun InlineQueuePanelContent(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !reorder.isActive,
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(
-                items = queue,
-                key = { index, song -> "${song.id}_$index" }
-            ) { index, song ->
-                val isCurrent = index == resolvedCurrentIndex
-                QueuePlaylistSongItem(
-                    onClick = { onPlayQueueSong(song, index) },
-                    song = song,
-                    isCurrentSong = isCurrent,
-                    isPlaying = isPlaying,
-                    isDragging = false,
-                    onRemoveClick = { onRemoveQueueSong(song.id, index) },
-                    dragHandle = {},
-                    isReorderModeEnabled = false,
-                    onMoreOptionsClick = { onExpandQueueSheet() },
-                    isDragHandleVisible = false,
-                    isRemoveButtonVisible = !isCurrent,
-                    enableSwipeToDismiss = !isCurrent,
-                    swipeStateIdentity = index.toLong(),
-                    onDismissSong = { onRemoveQueueSong(song.id, index) },
-                    isFromPlaylist = true,
-                    containerColorOverride = if (isCurrent) {
-                        currentColors.container
-                    } else {
-                        scheme.onPrimaryContainer.copy(alpha = 0.10f)
-                    },
-                    titleColorOverride = if (isCurrent) {
-                        currentColors.content
-                    } else {
-                        scheme.onPrimaryContainer
-                    },
-                    artistColorOverride = if (isCurrent) {
-                        currentColors.content.copy(alpha = 0.78f)
-                    } else {
-                        scheme.onPrimaryContainer.copy(alpha = 0.72f)
-                    },
-                    playingEqColorOverride = currentColors.content,
-                    moreButtonContainerColorOverride = if (isCurrent) {
-                        currentColors.content.copy(alpha = 0.16f)
-                    } else {
-                        moreButtonColors.container
-                    },
-                    moreButtonContentColorOverride = if (isCurrent) {
-                        currentColors.content
-                    } else {
-                        moreButtonColors.content
-                    },
-                    flatElevation = true
-                )
+            items(
+                count = queue.size,
+                key = { index -> reorder.keyAt(index) },
+                contentType = { "queue_song" }
+            ) { index ->
+                val song = reorder.songAt(index) ?: return@items
+                val queueIndex = reorder.queueIndexAt(index)
+                val rowKey = reorder.keyAt(index)
+                val isCurrent = queueIndex == resolvedCurrentIndex
+                // Same rule as the phone queue: only songs that are still to come can move.
+                val canReorder = queueIndex > resolvedCurrentIndex
+                QueueReorderableRow(
+                    reorder = reorder,
+                    rowKey = rowKey,
+                    canReorder = canReorder
+                ) { rowModifier, isDragging ->
+                    // The row is see-through at rest; it turns solid so the rows below it do not show.
+                    val restingContainer = scheme.onPrimaryContainer.copy(alpha = 0.10f)
+                    val rowContainer by animateColorAsState(
+                        targetValue = if (isDragging) {
+                            scheme.onPrimaryContainer.copy(alpha = 0.28f).compositeOver(scheme.primaryContainer)
+                        } else {
+                            restingContainer
+                        },
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                        label = "queueRowContainer"
+                    )
+                    QueuePlaylistSongItem(
+                        modifier = rowModifier,
+                        onClick = { onPlayQueueSong(song, queueIndex) },
+                        song = song,
+                        isCurrentSong = isCurrent,
+                        isPlaying = isPlaying,
+                        isDragging = isDragging,
+                        onRemoveClick = { onRemoveQueueSong(song.id, queueIndex) },
+                        dragHandle = {
+                            QueueDragHandle(
+                                reorder = reorder,
+                                tint = scheme.onPrimaryContainer.copy(alpha = 0.72f)
+                            )
+                        },
+                        isReorderModeEnabled = false,
+                        onMoreOptionsClick = { onQueueSongInfoClick(song, queueIndex) },
+                        isDragHandleVisible = canReorder,
+                        isRemoveButtonVisible = !isCurrent,
+                        enableSwipeToDismiss = !isCurrent,
+                        swipeStateIdentity = rowKey,
+                        onDismissSong = { onRemoveQueueSong(song.id, queueIndex) },
+                        isFromPlaylist = true,
+                        containerColorOverride = if (isCurrent) {
+                            currentColors.container
+                        } else {
+                            rowContainer
+                        },
+                        titleColorOverride = if (isCurrent) {
+                            currentColors.content
+                        } else {
+                            scheme.onPrimaryContainer
+                        },
+                        artistColorOverride = if (isCurrent) {
+                            currentColors.content.copy(alpha = 0.78f)
+                        } else {
+                            scheme.onPrimaryContainer.copy(alpha = 0.72f)
+                        },
+                        playingEqColorOverride = currentColors.content,
+                        moreButtonContainerColorOverride = if (isCurrent) {
+                            currentColors.content.copy(alpha = 0.16f)
+                        } else {
+                            moreButtonColors.container
+                        },
+                        moreButtonContentColorOverride = if (isCurrent) {
+                            currentColors.content
+                        } else {
+                            moreButtonColors.content
+                        },
+                        flatElevation = true
+                    )
+                }
             }
         }
     }

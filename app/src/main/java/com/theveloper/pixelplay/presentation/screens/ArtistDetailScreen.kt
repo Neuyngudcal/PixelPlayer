@@ -1339,7 +1339,6 @@ private fun CustomCollapsingTopBar(
                         Text(
                             text = artist.name,
                             style = MaterialTheme.typography.headlineMedium.copy(
-                                fontSize = 26.sp,
                                 textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                             ),
                             fontWeight = FontWeight.Bold,

@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Musikkbehandling</string>
-    <string name="settings_category_music_management_subtitle">Administrer mapper, oppdater bibliotek, alternativer for skanning</string>
+    <string name="settings_category_music_management_title">Musikkbibliotek</string>
+    <string name="settings_category_music_management_subtitle">Mapper, artister, filtre</string>
     <string name="settings_category_appearance_title">Utseende</string>
-    <string name="settings_category_appearance_subtitle">Temaer, layout og visuelle stiler</string>
-    <string name="settings_category_playback_title">Avspilling</string>
-    <string name="settings_category_playback_subtitle">Lydatferd, crossfade og bakgrunnsavspilling</string>
-    <string name="settings_category_behavior_title">Atferd</string>
-    <string name="settings_category_behavior_subtitle">Gester, haptikk og navigasjonsatferd</string>
+    <string name="settings_category_appearance_subtitle">Tema, språk, effekter</string>
+    <string name="settings_category_playback_title">Lyd og avspilling</string>
+    <string name="settings_category_playback_subtitle">Equalizer, kryssfading, volum</string>
+    <string name="settings_category_behavior_title">Navigasjon og bevegelser</string>
+    <string name="settings_category_behavior_subtitle">Navigasjonslinje, tilbakebevegelse, vibrasjon</string>
     <string name="settings_category_ai_title">AI-integrasjon (β)</string>
-    <string name="settings_category_ai_subtitle">AI-leverandører, API-nøkler og modellinnstillinger</string>
+    <string name="settings_category_ai_subtitle">Leverandør, modell, bruk</string>
     <string name="settings_category_backup_title">Sikkerhetskopiering og gjenoppretting</string>
-    <string name="settings_category_backup_subtitle">Eksporter og gjenopprett dine personlige app-data</string>
-    <string name="settings_category_developer_title">Utvikleralternativer</string>
-    <string name="settings_category_developer_subtitle">Eksperimentelle funksjoner og feilsøking</string>
+    <string name="settings_category_backup_subtitle">Google-synkronisering, eksport, gjenoppretting</string>
+    <string name="settings_category_developer_title">Avansert</string>
+    <string name="settings_category_developer_subtitle">Enhet, eksperimenter, vedlikehold</string>
     <string name="settings_category_equalizer_title">Equalizer</string>
-    <string name="settings_category_equalizer_subtitle">Juster lydfrekvenser og forhåndsinnstillinger</string>
     <string name="settings_category_device_capabilities_title">Enhetsfunksjoner</string>
-    <string name="settings_category_device_capabilities_subtitle">Lydspesifikasjoner, kodeker og dekoderinfo</string>
     <string name="settings_category_accounts_title">Kontoer</string>
     <string name="settings_category_accounts_subtitle">Administrer Telegram, Google Drive, NetEase og andre tjenester</string>
     <string name="settings_category_about_title">Om</string>
-    <string name="settings_category_about_subtitle">App-info, versjon og bidragsytere</string>
+    <string name="settings_category_about_subtitle">Versjon, lisenser</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">På</string>
-    <string name="settings_label_off">Av</string>
-    <string name="settings_label_enabled">Aktivert</string>
-    <string name="settings_label_disabled">Deaktivert</string>
-    <string name="settings_cd_open">Åpne</string>
     <string name="settings_cd_select_all">Velg alle</string>
     <string name="settings_cd_clear_selection">Tøm valg</string>
     <string name="settings_cd_close_notice">Lukk varsel</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Bibliotekstruktur</string>
     <string name="settings_excluded_directories_title">Ekskluderte mapper</string>
-    <string name="settings_excluded_directories_subtitle">Mapper her vil bli hoppet over ved skanning av biblioteket.</string>
     <string name="settings_artists_title">Artister</string>
-    <string name="settings_artists_subtitle">Alternativer for flere artister og organisering.</string>
     <string name="settings_filtering_section">Filtrering</string>
     <string name="settings_min_song_duration">Minimum varighet for sang</string>
     <string name="settings_min_tracks_per_album">Minimum antall spor per album</string>
     <string name="settings_album_art_cache_limit">Grense for albumkunst-cache</string>
-    <string name="settings_sync_scanning_section">Synkronisering og skanning</string>
     <string name="settings_refresh_library_title">Oppdater bibliotek</string>
     <string name="settings_refresh_library_subtitle">Skann hele biblioteket etter nye og endrede filer.</string>
-    <string name="settings_action_full_rescan">Full reskanning</string>
     <string name="settings_label_sync_full_rescan">Kjører fullstendig reskanning</string>
     <string name="settings_toast_full_rescan_started">Fullstendig reskanning startet…</string>
     <string name="settings_toast_library_sync_finished">Biblioteksynkronisering fullført</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Gjenoppbygger database</string>
     <string name="settings_toast_rebuilding_database">Gjenoppbygger database…</string>
     <string name="settings_auto_scan_lrc_title">Skann .lrc-filer automatisk</string>
-    <string name="settings_auto_scan_lrc_subtitle">Skann og tildel .lrc-filer i samme mappe automatisk under synkronisering.</string>
-    <string name="settings_lyrics_management_section">Administrasjon av sangtekster</string>
     <string name="settings_lyrics_source_priority_title">Prioritet for sangtekstkilde</string>
     <string name="settings_lyrics_source_priority_subtitle">Velg hvilken kilde som skal prøves først ved henting av sangtekster.</string>
     <string name="settings_lyrics_embedded_first">Innebygd først</string>
     <string name="settings_lyrics_online_first">Online først</string>
     <string name="settings_lyrics_local_first">Lokal (.lrc) først</string>
     <string name="settings_reset_imported_lyrics_title">Nullstill importerte sangtekster</string>
-    <string name="settings_reset_imported_lyrics_subtitle">Fjern alle importerte sangtekster fra databasen.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">Nullstill importerte sangtekster?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Denne handlingen kan ikke angres.</string>
 
@@ -159,41 +144,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Globalt tema</string>
     <string name="settings_app_language_title">App-språk</string>
-    <string name="settings_app_language_subtitle">Velg språket som skal brukes i appen.</string>
     <string name="settings_language_system">Systemstandard</string>
-    <string name="settings_language_english">Engelsk</string>
-    <string name="settings_language_spanish">Spansk</string>
-    <string name="settings_language_german">Tysk</string>
-    <string name="settings_language_french">Fransk</string>
-    <string name="settings_language_russian">Russisk</string>
-    <string name="settings_language_chinese">Kinesisk (forenklet)</string>
-    <string name="settings_language_indonesian">Indonesisk</string>
-    <string name="settings_language_italian">Italiensk</string>
-    <string name="settings_language_korean">Koreansk</string>
-    <string name="settings_language_norwegian_bokmal">Norsk bokmål</string>
-    <string name="settings_language_turkish">Tyrkisk</string>
     <string name="settings_app_theme_title">App-tema</string>
-    <string name="settings_app_theme_subtitle">Bytt mellom lyst, mørkt eller følg systemets utseende.</string>
     <string name="settings_theme_light">Lyst tema</string>
     <string name="settings_theme_dark">Mørkt tema</string>
     <string name="settings_theme_follow_system">Følg system</string>
     <string name="settings_smooth_corners_title">Bruk glatte hjørner</string>
-    <string name="settings_smooth_corners_subtitle">Bruker kompleks formede hjørner for å forbedre estetikken, men kan påvirke ytelsen på eldre enheter</string>
-    <string name="settings_disable_blur_all_over_title">Deaktiver sløringseffekter</string>
-    <string name="settings_disable_blur_all_over_subtitle">Slå av sløringseffekter i appen for å spare batteri og ressurser.</string>
     <string name="settings_show_scrollbar_title">Vis rullefelt</string>
-    <string name="settings_show_scrollbar_subtitle">Vis rullefelt på siden av musikklisten for rask rulling</string>
-    <string name="settings_now_playing_section">Spilles nå</string>
     <string name="settings_player_theme_title">Spiller-tema</string>
     <string name="settings_player_theme_subtitle">Velg utseende for den flytende spilleren.</string>
     <string name="settings_player_theme_album_art">Albumkunst</string>
     <string name="settings_player_theme_dynamic">Systemdynamisk</string>
     <string name="settings_show_player_file_info_title">Vis filinfo i spiller</string>
-    <string name="settings_show_player_file_info_subtitle">Vis kodek, bitrate og samplingsfrekvens i spillerens fremdriftsfelt.</string>
     <string name="settings_album_art_palette_title">Palettstil for albumkunst</string>
-    <string name="settings_album_art_palette_subtitle">Gjeldende: %1$s. Åpne forhåndsvisning og velg stil.</string>
     <string name="settings_carousel_style_title">Karusell-stil</string>
     <string name="settings_carousel_style_subtitle">Velg utseende for albumkarusellen.</string>
     <string name="settings_carousel_no_peek">Ingen kikk</string>
@@ -202,7 +166,6 @@
     <string name="settings_collage_pattern_title">Kollasj-mønster</string>
     <string name="settings_collage_pattern_subtitle">Velg formarrangement for Din Mix-kollasjen.</string>
     <string name="settings_auto_rotate_patterns_title">Roter mønstre automatisk</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Bytt mønster hver gang du besøker Hjem-skjermen.</string>
     <string name="settings_navigation_bar_section">Navigasjonslinje</string>
     <string name="settings_navbar_style_title">NavBar-stil</string>
     <string name="settings_navbar_style_subtitle">Velg utseende for navigasjonslinjen.</string>
@@ -211,8 +174,6 @@
     <string name="settings_compact_mode_title">Kompakt modus</string>
     <string name="settings_compact_mode_subtitle">Vis bare ikoner og reduser høyden på NavBar.</string>
     <string name="settings_navbar_corner_title">NavBar hjørneradius</string>
-    <string name="settings_navbar_corner_subtitle">Juster hjørneradius for navigasjonslinjen.</string>
-    <string name="settings_lyrics_screen_section">Sangtekst-skjerm</string>
     <string name="settings_player_button_style_title">Farger på spillerknapper</string>
     <string name="settings_player_button_style_subtitle">Knapper i spilleren, sangteksten og køen. Heldekkende knapper får albumfargen når de trykkes eller er på.</string>
     <string name="settings_player_button_style_blended">Gjennomsiktige knapper</string>
@@ -229,7 +190,6 @@
     <string name="settings_auto_hide_delay_4s">4s</string>
     <string name="settings_auto_hide_delay_5s">5s</string>
     <string name="settings_auto_hide_delay_6s">6s</string>
-    <string name="settings_app_navigation_section">App-navigasjon</string>
     <string name="settings_default_tab_title">Standardfane</string>
     <string name="settings_default_tab_subtitle">Velg standardfane ved oppstart.</string>
     <string name="settings_default_tab_home">Hjem</string>
@@ -267,9 +227,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Bakgrunnsavspilling</string>
     <string name="settings_keep_playing_title">Fortsett avspilling etter lukking</string>
-    <string name="settings_keep_playing_subtitle">Hvis av, vil avspillingen stoppe når appen fjernes fra nylige apper.</string>
     <string name="settings_battery_optimization_title">Batterioptimalisering</string>
-    <string name="settings_battery_optimization_subtitle">Deaktiver batterioptimalisering for å unngå avbrudd i avspillingen.</string>
     <string name="settings_toast_battery_already_disabled">Batterioptimalisering er allerede deaktivert</string>
     <string name="settings_toast_battery_settings_unavailable">Kunne ikke åpne batteriinnstillinger</string>
     <string name="settings_replaygain_section">Volumnormalisering (ReplayGain)</string>
@@ -279,43 +237,26 @@
     <string name="settings_gain_mode_subtitle">Spor: normaliser hver sang. Album: normaliser per album.</string>
     <string name="settings_gain_mode_track">Spor</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
     <string name="settings_cast_autoplay_title">Auto-spill ved cast-tilkobling/-frakobling</string>
-    <string name="settings_cast_autoplay_subtitle">Start avspilling umiddelbart etter bytte av cast-tilkoblinger.</string>
-    <string name="settings_headphones_section">Hodetelefoner</string>
     <string name="settings_headphones_resume_title">Gjenoppta når hodetelefoner kobles til</string>
-    <string name="settings_headphones_resume_subtitle">Hvis avspillingen stoppet fordi hodetelefoner ble fjernet, gjenoppta automatisk når de kobles til igjen.</string>
-    <string name="settings_queue_transitions_section">Kø og overganger</string>
     <string name="settings_crossfade_title">Crossfade</string>
-    <string name="settings_crossfade_subtitle">Aktiver sømløs overgang mellom sanger.</string>
     <string name="settings_crossfade_duration_title">Varighet for crossfade</string>
     <string name="settings_hifi_mode_title">Hi-Fi-modus</string>
-    <string name="settings_hifi_mode_supported_subtitle">Float 32-bit lydutgang. Deaktiver hvis avspillingen hakker på enheten din.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Ikke støttet på denne enheten (PCM_FLOAT AudioTrack utilgjengelig).</string>
     <string name="settings_persistent_shuffle_title">Vedvarende blanding</string>
-    <string name="settings_persistent_shuffle_subtitle">Husk blandingsinnstilling selv etter at appen er lukket.</string>
     <string name="settings_show_queue_history_title">Vis køhistorikk</string>
-    <string name="settings_show_queue_history_subtitle">Vis tidligere spilte sanger i køen.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Mapper</string>
     <string name="settings_folder_back_gesture_title">Tilbake-bevegelse styrer mapper</string>
     <string name="settings_folder_back_gesture_subtitle">I Mapper-fanen vil systemets tilbake-knapp navigere i mapper før biblioteket forlates.</string>
-    <string name="settings_player_gestures_section">Spiller-gester</string>
     <string name="settings_tap_bg_closes_title">Trykk på bakgrunn lukker spiller</string>
-    <string name="settings_tap_bg_closes_subtitle">Trykk på den uskarpe bakgrunnen for å lukke spilleren.</string>
-    <string name="settings_haptics_section">Haptikk</string>
     <string name="settings_haptic_feedback_title">Haptisk tilbakemelding</string>
-    <string name="settings_haptic_feedback_subtitle">Aktiver vibrasjonstilbakemelding i appen.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">AI-leverandør</string>
     <string name="settings_ai_provider_title">Leverandør</string>
-    <string name="settings_ai_provider_subtitle">Velg din AI-leverandør</string>
     <string name="settings_safe_token_title">Sikker token-modus</string>
     <string name="settings_safe_token_on">PÅ — Raskt &amp; billig. Sender minimalt med data (~1K tokens) til AI.</string>
     <string name="settings_safe_token_off">AV — Dyp kontekst. Sender full lytteprofil (~8K tokens) for rikere resultater.</string>
-    <string name="settings_credentials_section">Innloggingsinformasjon</string>
     <string name="settings_ai_api_key_title">%1$s API-nøkkel</string>
     <string name="settings_ai_api_key_subtitle">Hent fra %1$s</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -326,13 +267,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">Modellvalg</string>
     <string name="settings_loading_models">Laster tilgjengelige modeller…</string>
     <string name="settings_models_fetch_failed">Kunne ikke laste modeller</string>
     <string name="settings_ai_model_title">AI-modell</string>
-    <string name="settings_ai_model_subtitle">Velg en modell.</string>
     <string name="settings_enter_api_key_placeholder">Skriv inn API-nøkkel</string>
-    <string name="settings_prompt_behavior_section">Prompt-atferd</string>
     <string name="settings_system_prompt_title">System-prompt</string>
     <string name="settings_system_prompt_subtitle">Tilpass hvordan AI-en oppfører seg.</string>
     <string name="settings_preset_prompts">Forhåndsinnstilte prompter</string>
@@ -355,23 +293,12 @@
     <string name="settings_ai_clear_logs">Tøm logger</string>
     <string name="settings_ai_activity_log_title">AI-aktivitetslogg (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Vis</string>
-    <string name="settings_ai_hide_logs">Skjul</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Hvordan sikkerhetskopi fungerer</string>
     <string name="settings_backup_how_dialog_body">Velg seksjoner, eksporter en .pxpl-fil, og importer den senere. Gjenoppretting erstatter bare de valgte seksjonene.</string>
-    <string name="settings_create_backup_section">Opprett sikkerhetskopi</string>
     <string name="settings_export_backup_title">Eksporter sikkerhetskopi</string>
-    <string name="settings_export_backup_none">Ingen seksjoner valgt.</string>
-    <string name="settings_export_backup_all">Alle seksjoner valgt.</string>
-    <string name="settings_export_backup_partial">Valgt %1$d av %2$d seksjoner.</string>
-    <string name="settings_export_backup_subtitle">%1$s Oppretter en .pxpl-fil.</string>
-    <string name="settings_action_select_export">Velg og eksporter</string>
-    <string name="settings_restore_backup_section">Gjenopprett sikkerhetskopi</string>
     <string name="settings_import_backup_title">Importer sikkerhetskopi</string>
-    <string name="settings_action_select_restore">Velg og gjenopprett</string>
-    <string name="settings_import_backup_subtitle">Bla gjennom eller velg fra nylige sikkerhetskopier. Valgte data vil erstatte gjeldende data.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Velg nøyaktig hva du vil inkludere i sikkerhetskopien.</string>
@@ -428,38 +355,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Eksperimenter</string>
     <string name="settings_experimental_title">Eksperimentelt</string>
-    <string name="settings_experimental_subtitle">Eksperimenter med innlasting av spiller-UI.</string>
     <string name="settings_test_setup_title">Test oppsettsprosess</string>
-    <string name="settings_test_setup_subtitle">Start onboarding-skjermen for testing.</string>
     <string name="settings_maintenance_section">Vedlikehold</string>
     <string name="settings_force_daily_mix_title">Tving regenerering av Daily Mix</string>
-    <string name="settings_force_daily_mix_subtitle">Gjenskaper Daily Mix-spillelisten umiddelbart.</string>
-    <string name="settings_action_regenerate_daily_mix">Regenerer Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Regenerer Daily Mix?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Dette vil forkaste gjeldende miks og generere en ny basert på lyttevaner.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Regenerering av Daily Mix startet</string>
     <string name="settings_force_stats_title">Tving regenerering av statistikk</string>
-    <string name="settings_force_stats_subtitle">Tømmer cache og beregner statistikk på nytt.</string>
     <string name="settings_action_regenerate">Regenerer</string>
     <string name="settings_working_label">Arbeider…</string>
-    <string name="settings_action_regenerate_stats">Regenerer statistikk</string>
     <string name="settings_dialog_regenerate_stats_title">Regenerer statistikk?</string>
     <string name="settings_dialog_regenerate_stats_body">Dette vil tømme statistikk-cachen og tvinge en ny beregning fra databasen.</string>
     <string name="settings_toast_stats_regeneration_started">Regenerering av statistikk startet</string>
     <string name="settings_force_palette_title">Tving regenerering av album-palett</string>
-    <string name="settings_force_palette_subtitle">Gjenoppbygg alle cachede palettvarianter for hver albumkunst, eller velg en sang for å oppdatere.</string>
-    <string name="settings_action_regenerate_all">Regenerer alle</string>
     <string name="settings_dialog_regenerate_palettes_title">Regenerer alle album-paletter?</string>
     <string name="settings_dialog_regenerate_palettes_body">Dette vil tømme cachede temadata og gjenoppbygge alle palettstiler for %1$d unike albumkunst-bilder.</string>
-    <string name="settings_regenerating">Regenererer…</string>
     <string name="settings_dialog_regenerating_palettes_title">Regenererer album-paletter…</string>
     <string name="settings_dialog_regenerating_palettes_body">Gjenoppbygger cachede palettvarianter for %1$d unike albumkunst-bilder. Dette kan ta tid for store biblioteker.</string>
     <string name="settings_dialog_palette_progress_format">%1$d av %2$d fullført</string>
     <string name="settings_toast_regenerated_palettes_all">Regenererte %1$d paletter</string>
     <string name="settings_toast_regenerated_palettes_partial">Regenererte %1$d av %2$d paletter</string>
-    <string name="settings_action_choose_song">Velg sang</string>
     <string name="settings_force_palette_partial_hint">Velg en sang for å tømme cachede temadata og regenerere alle palettstiler fra albumkunsten.</string>
     <string name="settings_search_title_artist_album_placeholder">Søk etter tittel, artist eller album</string>
     <string name="settings_search_no_songs_match">Ingen sanger samsvarer med søket ditt.</string>
@@ -469,7 +385,6 @@
     <string name="settings_dialog_palette_regenerate_failed">Kunne ikke regenerere palett for %1$s</string>
     <string name="settings_diagnostics_section">Diagnostikk</string>
     <string name="settings_trigger_crash_title">Utløs test-krasj</string>
-    <string name="settings_trigger_crash_subtitle">Simuler et krasj for å teste rapporteringssystemet.</string>
     <string name="settings_dev_test_crash_message">Test-krasj utløst fra Utvikleralternativer – Dette er med hensikt for å teste rapporteringssystemet</string>
 
     <!-- Experimental settings -->
@@ -643,7 +558,94 @@
     <string name="about_cd_open_telegram">Åpne Telegram</string>
     <string name="about_cd_contributor_avatar">Avatar av %1$s</string>
     <string name="about_cd_contributor_icon">Ikon av %1$s</string>
-    <string name="settings_volume_section">Volum</string>
     <string name="settings_pause_on_volume_zero">Sett på pause når volumet er null</string>
-    <string name="settings_pause_on_volume_zero_desc">Sett automatisk avspillingen på pause når volumet settes til 0</string>
+    <string name="settings_category_player_title">Spiller</string>
+    <string name="settings_category_player_subtitle">Farger, albumbilde, kø</string>
+    <string name="settings_category_lyrics_title">Sangtekster</string>
+    <string name="settings_category_lyrics_subtitle">Fullskjerm, tekstkilde</string>
+    <string name="settings_ai_prompt_page_title">Ledetekst og parametere</string>
+    <string name="settings_album_art_section">Albumbilde og info</string>
+    <string name="settings_auto_play_pause_section">Automatisk avspilling og pause</string>
+    <string name="settings_battery_restricted">Begrenset. Systemet kan stoppe musikk i bakgrunnen.</string>
+    <string name="settings_battery_unrestricted">Ubegrenset</string>
+    <string name="settings_blur_effects_title">Uskarphetseffekter</string>
+    <string name="settings_crossfade_footer">Slutten av en sang tones ned mens den neste tones opp, så det ikke blir stille mellom dem.</string>
+    <string name="settings_crossfade_use">Bruk kryssfading</string>
+    <string name="settings_effects_footer">Slå av myke hjørner og uskarphet hvis appen er treg, eller for å spare batteri.</string>
+    <string name="settings_effects_section">Effekter</string>
+    <string name="settings_force_palette_song_title">Lag paletten på nytt for én sang</string>
+    <string name="settings_gestures_section">Bevegelser og vibrasjon</string>
+    <string name="settings_hifi_mode_summary">Sanger over 1000 kbps spilles i 32-bit</string>
+    <string name="settings_immersive_lyrics_use">Bruk oppslukende sangtekster</string>
+    <string name="settings_lyrics_source_section">Tekstkilde</string>
+    <string name="settings_queue_section">Kø</string>
+    <string name="settings_storage_section">Lagring og data</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Spillelister</string>
+    <string name="backup_section_playlists_desc">Dine egne spillelister og rekkefølgen på dem.</string>
+    <string name="backup_section_settings">Generelle innstillinger</string>
+    <string name="backup_section_settings_desc">Temaer, oppførsel, avspilling og appvalg.</string>
+    <string name="backup_section_favorites">Favoritter</string>
+    <string name="backup_section_favorites_desc">Sanger merket som favoritt.</string>
+    <string name="backup_section_lyrics">Lagrede sangtekster</string>
+    <string name="backup_section_lyrics_desc">Sangtekster du har lagret eller importert.</string>
+    <string name="backup_section_search_history">Søkehistorikk</string>
+    <string name="backup_section_search_history_desc">Nylige søk i appen.</string>
+    <string name="backup_section_transitions">Overgangsregler</string>
+    <string name="backup_section_transitions_desc">Egne overganger mellom sanger.</string>
+    <string name="backup_section_engagement">Lyttestatistikk</string>
+    <string name="backup_section_engagement_desc">Antall avspillinger og lyttetid per sang.</string>
+    <string name="backup_section_playback_history">Avspillingshistorikk</string>
+    <string name="backup_section_playback_history_desc">Lyttehistorikk over tid, brukt til statistikk.</string>
+    <string name="backup_section_quick_fill">Egne sjangre</string>
+    <string name="backup_section_quick_fill_desc">Sjangre du har laget, og ikonene deres.</string>
+    <string name="backup_section_artist_images">Artistbilder</string>
+    <string name="backup_section_artist_images_desc">Lagrede bildeadresser fra Deezer.</string>
+    <string name="backup_section_equalizer_desc">Dine forhåndsinnstillinger for equalizer og lydprofiler.</string>
+    <string name="backup_section_ai_logs">KI-logg</string>
+    <string name="backup_section_ai_logs_desc">Historikk over KI-forespørsler og tokenbruk.</string>
+    <string name="backup_progress_prepare_detail">Samler de valgte seksjonene.</string>
+    <string name="backup_progress_collecting">Samler inn: %1$s</string>
+    <string name="backup_progress_packaging">Pakker sikkerhetskopien</string>
+    <string name="backup_progress_packaging_detail">Oppretter .pxpl-filen.</string>
+    <string name="backup_progress_export_done">Sikkerhetskopien er ferdig</string>
+    <string name="backup_progress_export_done_detail">Sikkerhetskopien ble opprettet.</string>
+    <string name="backup_progress_snapshot">Lagrer en reservekopi</string>
+    <string name="backup_progress_snapshot_detail">Beholder gjeldende data i tilfelle noe går galt.</string>
+    <string name="backup_progress_restore_detail">De valgte seksjonene gjenopprettes én om gangen.</string>
+    <string name="backup_progress_checked">Kontrollert: %1$s</string>
+    <string name="backup_progress_restoring">Gjenoppretter: %1$s</string>
+    <string name="backup_progress_restore_done">Gjenopprettingen er ferdig</string>
+    <string name="backup_progress_restore_done_detail">Alle valgte seksjoner ble gjenopprettet.</string>
+    <string name="backup_error_empty">Sikkerhetskopien er tom eller kan ikke leses.</string>
+    <string name="backup_error_cannot_open">Kan ikke åpne sikkerhetskopien.</string>
+    <string name="backup_error_too_large">Sikkerhetskopien er over grensen på %1$d MB.</string>
+    <string name="backup_warning_extension">Filnavnet slutter ikke på .pxpl, så det er kanskje ikke en sikkerhetskopi.</string>
+    <string name="backup_error_unknown_format">Denne filen er ikke en PixelPlayer-sikkerhetskopi.</string>
+    <string name="backup_error_unsafe">Denne filen har utrygt innhold og ble ikke åpnet.</string>
+    <string name="backup_error_contents_too_large">Innholdet i filen er over grensen på %1$d MB.</string>
+    <string name="backup_warning_unexpected_file">Uventet fil i sikkerhetskopien: %1$s</string>
+    <string name="backup_error_corrupted">Sikkerhetskopien er skadet eller ufullstendig.</string>
+    <string name="backup_error_checksum">Dataene stemmer ikke med det som ble lagret, så filen kan være skadet.</string>
+    <string name="backup_error_schema_old">Versjon %1$d av sikkerhetskopien støttes ikke.</string>
+    <string name="backup_warning_schema_new">Sikkerhetskopien er laget med en nyere appversjon (v%1$d). Noen data blir kanskje ikke gjenopprettet.</string>
+    <string name="backup_warning_time_future">Datoen på sikkerhetskopien er i fremtiden.</string>
+    <string name="backup_warning_time_old">Datoen på sikkerhetskopien er uvanlig gammel.</string>
+    <string name="backup_warning_unknown_section">Appen kjenner ikke seksjonen \"%1$s\" og hopper over den.</string>
+    <string name="backup_warning_legacy">Dette er en gammel sikkerhetskopi (v%1$d). Noen nyere seksjoner kan mangle.</string>
+    <string name="backup_warning_preview_skipped">Denne seksjonen er på %1$d MB og er for stor til å sjekkes på forhånd.</string>
+    <string name="backup_error_section_missing">Denne seksjonen er ikke i sikkerhetskopien.</string>
+    <string name="backup_error_section_unreadable">Dataene kan ikke leses.</string>
+    <string name="backup_error_too_many">For mange oppføringer: %1$d (maks %2$d).</string>
+    <string name="backup_warning_item_incomplete">Oppføring %1$d mangler informasjon.</string>
+    <string name="backup_warning_item_invalid">Oppføring %1$d har en ugyldig verdi.</string>
+    <string name="backup_warning_item_too_long">Oppføring %1$d er for lang.</string>
+    <string name="backup_warning_item_duplicate">Oppføring %1$d er en duplikat.</string>
+    <string name="backup_warning_item_insecure_link">Lenken i oppføring %1$d er ikke sikker.</string>
+    <string name="backup_warning_sort_invalid">Sorteringen er ugyldig.</string>
+    <string name="backup_error_section_too_large">Dataene er på %1$d MB, over grensen på %2$d MB for gjenoppretting.</string>
+    <string name="backup_error_snapshot">Kunne ikke lagre en reservekopi, så ingenting ble endret.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. Alle endringer ble angret.</string>
+    <string name="backup_error_save">Kunne ikke lagre sikkerhetskopien på stedet du valgte.</string>
 </resources>

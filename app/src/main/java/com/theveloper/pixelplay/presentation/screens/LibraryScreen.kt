@@ -900,7 +900,7 @@ fun LibraryScreen(
                                 fontFamily = GoogleSansRounded,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontSize = 40.sp,
+                                style = MaterialTheme.typography.displaySmall,
                                 letterSpacing = 1.sp
                             )
                         }
@@ -2616,7 +2616,8 @@ private fun rememberLibraryNavigationPillTitleStyle(widthAxis: Float): TextStyle
         LibraryNavigationPillTitleWidthMin,
         LibraryNavigationPillTitleWidthMax
     ).roundToInt().toFloat()
-    return remember(quantizedAxis) {
+    val headlineSmall = MaterialTheme.typography.headlineSmall
+    return remember(quantizedAxis, headlineSmall) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
@@ -2632,8 +2633,8 @@ private fun rememberLibraryNavigationPillTitleStyle(widthAxis: Float): TextStyle
                 )
             ),
             fontWeight = FontWeight.SemiBold,
-            fontSize = 26.sp,
-            lineHeight = 28.sp,
+            fontSize = headlineSmall.fontSize,
+            lineHeight = headlineSmall.lineHeight,
             letterSpacing = (-0.2).sp
         )
     }

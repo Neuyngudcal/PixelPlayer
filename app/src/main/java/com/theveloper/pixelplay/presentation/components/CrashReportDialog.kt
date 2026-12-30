@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.utils.CrashLogData
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
@@ -111,9 +110,9 @@ fun CrashReportDialog(
                         
                         Text(
                             text = crashLog.exceptionMessage,
-                            style = MaterialTheme.typography.bodySmall.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp
+                                fontWeight = FontWeight.Normal
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 3,
@@ -131,10 +130,9 @@ fun CrashReportDialog(
 
                         Text(
                             text = crashLog.stackTrace.take(500) + if (crashLog.stackTrace.length > 500) "..." else "",
-                            style = MaterialTheme.typography.bodySmall.copy(
+                            style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
-                                lineHeight = 14.sp
+                                fontWeight = FontWeight.Normal
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 10,

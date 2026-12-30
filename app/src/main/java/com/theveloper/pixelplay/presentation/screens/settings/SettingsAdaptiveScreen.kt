@@ -1,13 +1,11 @@
 package com.theveloper.pixelplay.presentation.screens.settings
 
 import DelimiterConfigScreen
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -148,54 +147,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private data class SettingsMenuGroup(
-    val id: String,
-    @StringRes val labelRes: Int,
-    val categories: List<SettingsCategory>
-)
-
-private val SamsungGroupedSettingsMenu = listOf(
-    SettingsMenuGroup(
-        id = "music_appearance",
-        labelRes = R.string.settings_group_library_appearance,
-        categories = listOf(
-            SettingsCategory.LIBRARY,
-            SettingsCategory.APPEARANCE
-        )
-    ),
-    SettingsMenuGroup(
-        id = "audio_interaction",
-        labelRes = R.string.settings_group_audio_interaction,
-        categories = listOf(
-            SettingsCategory.PLAYBACK,
-            SettingsCategory.BEHAVIOR,
-            SettingsCategory.EQUALIZER
-        )
-    ),
-    SettingsMenuGroup(
-        id = "intelligence_data",
-        labelRes = R.string.settings_group_intelligence_data,
-        categories = listOf(
-            SettingsCategory.AI_INTEGRATION,
-            SettingsCategory.BACKUP_RESTORE
-        )
-    ),
-    SettingsMenuGroup(
-        id = "system_info",
-        labelRes = R.string.settings_group_system_info,
-        categories = listOf(
-            SettingsCategory.DEVICE_CAPABILITIES,
-            SettingsCategory.DEVELOPER,
-            SettingsCategory.ABOUT
-        )
-    )
+// Groups without titles, like the Android 17 settings home page: the gap alone separates them.
+private val SettingsMenuGroups: List<List<SettingsCategory>> = listOf(
+    listOf(SettingsCategory.PLAYER, SettingsCategory.LYRICS, SettingsCategory.PLAYBACK),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.BEHAVIOR),
+    listOf(SettingsCategory.LIBRARY, SettingsCategory.AI_INTEGRATION, SettingsCategory.BACKUP_RESTORE),
+    listOf(SettingsCategory.DEVELOPER, SettingsCategory.ABOUT)
 )
 
 private fun listWidthAnchor(width: Dp, isRtl: Boolean): PaneExpansionAnchor =
     if (isRtl) PaneExpansionAnchor.Offset.fromEnd(width) else PaneExpansionAnchor.Offset.fromStart(width)
 
 /**
- * Samsung Settings grouped 2-pane structure combined with Google Play Store's Material 3 Adaptive
+ * Android 17 Settings grouping in a 2-pane structure, combined with Google Play Store's Material 3 Adaptive
  * design language (`NavigableListDetailPaneScaffold` + `VerticalDragHandle` + rounded detail pane
  * canvas + fullscreen expand toggle + floating settings search bar).
  */
@@ -280,7 +244,7 @@ fun SettingsAdaptiveScreen(
     // Two panes always show a detail, so fall back to a sensible category until the user picks one.
     val currentDestination: SettingsDetailDestination =
         navigator.currentDestination?.contentKey
-            ?: SettingsDetailDestination.Category(SettingsCategory.LIBRARY.id)
+            ?: SettingsDetailDestination.Category(SettingsMenuGroups.first().first().id)
 
     // The corner radius screen previews the navigation bar where the mini player floats.
     val hidesMiniPlayer = currentDestination == SettingsDetailDestination.NavBarCornerRadius
@@ -579,45 +543,18 @@ private fun SettingsListPane(
                         top = spacing.xs,
                         bottom = floatingSearchBottomOffset + searchBarHeight + spacing.lg
                     ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                    verticalArrangement = Arrangement.spacedBy(spacing.xl)
                 ) {
-                    SamsungGroupedSettingsMenu.forEachIndexed { groupIndex, group ->
-                        item(key = "group_${group.id}") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(spacing.xxs)
-                            ) {
-                                group.categories.forEachIndexed { itemIndex, category ->
-                                    val isSelected = isTwoPane && activeCategory == category
-                                    val shape = if (isTwoPane) {
-                                        RoundedCornerShape(PixelPlayGroupShapes.ActiveNavigationPillRadius)
-                                    } else {
-                                        PixelPlayGroupShapes.segmentedItemShape(
-                                            index = itemIndex,
-                                            count = group.categories.size
-                                        )
-                                    }
-                                    SettingsCategoryMenuRow(
-                                        category = category,
-                                        selected = isSelected,
-                                        isTwoPane = isTwoPane,
-                                        shape = shape,
-                                        onClick = { onCategoryClick(category) }
-                                    )
-                                }
-                            }
-                            if (groupIndex < SamsungGroupedSettingsMenu.lastIndex) {
-                                if (isTwoPane) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(
-                                            horizontal = spacing.lg,
-                                            vertical = spacing.sm
-                                        ),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    )
-                                } else {
-                                    Spacer(modifier = Modifier.height(spacing.md))
-                                }
+                    items(SettingsMenuGroups, key = { group -> group.first().id }) { group ->
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.groupItemGap)) {
+                            group.forEachIndexed { index, category ->
+                                SettingsCategoryMenuRow(
+                                    category = category,
+                                    selected = isTwoPane && activeCategory == category,
+                                    isTwoPane = isTwoPane,
+                                    shape = PixelPlayGroupShapes.segmentedItemShape(index = index, count = group.size),
+                                    onClick = { onCategoryClick(category) }
+                                )
                             }
                         }
                     }
@@ -680,7 +617,7 @@ private fun SettingsCategoryMenuRow(
     val containerColor by animateColorAsState(
         targetValue = when {
             selected -> MaterialTheme.colorScheme.secondaryContainer
-            isTwoPane -> Color.Transparent
+            isTwoPane -> MaterialTheme.colorScheme.surfaceContainerLowest
             else -> MaterialTheme.colorScheme.surfaceContainer
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
@@ -765,7 +702,11 @@ private fun SettingsCategoryMenuRow(
                 )
                 Text(
                     text = stringResource(category.subtitleRes),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = if (isTwoPane) {
+                        MaterialTheme.typography.bodySmall
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
                     color = subtitleColor,
                     maxLines = if (isTwoPane) 1 else 2,
                     overflow = TextOverflow.Ellipsis
@@ -832,7 +773,7 @@ private fun SettingsSearchResultRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(entry.category.titleRes),
+                    text = stringResource(entry.subtitleRes),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -866,9 +807,7 @@ private fun FloatingSettingsSearchBar(
             }
         },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 3.dp,
-        shadowElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Row(
             modifier = Modifier
@@ -948,6 +887,9 @@ private fun SettingsDetailPane(
     val detailTitle = when (destination) {
         is SettingsDetailDestination.Category -> {
             stringResource(destination.parentCategory.titleRes)
+        }
+        is SettingsDetailDestination.Feature -> {
+            stringResource(destination.feature.titleRes)
         }
         SettingsDetailDestination.Equalizer -> {
             stringResource(R.string.settings_category_equalizer_title)
@@ -1040,7 +982,7 @@ private fun SettingsDetailPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (!isTwoPane) Modifier.statusBarsPadding() else Modifier)
-                    .height(64.dp)
+                    .heightIn(min = 64.dp)
                     .padding(horizontal = spacing.lg),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1064,7 +1006,7 @@ private fun SettingsDetailPane(
                     text = detailTitle,
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -1132,6 +1074,14 @@ private fun SettingsDetailPane(
                                     onBackClick = onBackClick,
                                     embeddedInPane = true,
                                     onOpenSubDestination = onOpenSubDestination
+                                )
+                            }
+                            is SettingsDetailDestination.Feature -> {
+                                SettingsFeatureScreen(
+                                    feature = targetDestination.feature,
+                                    settingsViewModel = settingsViewModel,
+                                    onBackClick = onBackClick,
+                                    embeddedInPane = true
                                 )
                             }
                             SettingsDetailDestination.Equalizer -> {

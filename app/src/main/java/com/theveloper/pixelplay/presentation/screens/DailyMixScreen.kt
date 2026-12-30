@@ -640,7 +640,8 @@ private fun ExpressiveDailyMixHeader(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberDailyMixTitleStyle(): TextStyle {
-    return remember {
+    val displayMedium = MaterialTheme.typography.displayMedium
+    return remember(displayMedium) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
@@ -657,7 +658,7 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
                 )
             ),
             fontWeight = FontWeight(760),
-            fontSize = 44.sp,
+            fontSize = displayMedium.fontSize,
             //lineHeight = 62.sp,
 //            letterSpacing = (-0.4).sp
         )

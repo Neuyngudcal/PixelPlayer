@@ -1,6 +1,8 @@
 package com.theveloper.pixelplay.data.backup.restore
 
 import android.net.Uri
+import com.theveloper.pixelplay.data.backup.BackupException
+import com.theveloper.pixelplay.data.backup.englishBackupStrings
 import com.theveloper.pixelplay.data.backup.format.BackupReader
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
 import com.theveloper.pixelplay.data.backup.model.BackupModuleInfo
@@ -37,7 +39,8 @@ class RestoreExecutorTest {
         handlers = mapOf(
             BackupSection.FAVORITES to favoritesHandler,
             BackupSection.PLAYBACK_HISTORY to playbackHistoryHandler
-        )
+        ),
+        strings = englishBackupStrings()
     )
 
     private val backupUri: Uri = mockk(relaxed = true)
@@ -65,7 +68,7 @@ class RestoreExecutorTest {
         val result = executor.execute(backupUri, plan) { }
 
         val failure = assertInstanceOf(RestoreResult.TotalFailure::class.java, result)
-        assertTrue(failure.error.contains("Playback History"))
+        assertEquals("Playback History: Unknown error. All changes were undone.", failure.error)
         coVerify(exactly = 1) { favoritesHandler.rollback("favorites-snapshot") }
         coVerify(exactly = 1) { playbackHistoryHandler.rollback("history-snapshot") }
     }
@@ -76,13 +79,13 @@ class RestoreExecutorTest {
 
         coEvery { favoritesHandler.snapshot() } returns "favorites-snapshot"
         coEvery { backupReader.readModulePayload(backupUri, BackupSection.FAVORITES.key) } returns
-            Result.failure(IllegalArgumentException("Module 'favorites' not found in backup"))
+            Result.failure(BackupException("This section isn't in the backup file."))
 
         val result = executor.execute(backupUri, plan) { }
 
         val failure = assertInstanceOf(RestoreResult.TotalFailure::class.java, result)
         assertEquals(
-            "Restore failed at Favorites: Module 'favorites' not found in backup. All applied changes were rolled back.",
+            "Favorites: This section isn't in the backup file. All changes were undone.",
             failure.error
         )
         coVerify(exactly = 0) { favoritesHandler.restore(any()) }
@@ -100,7 +103,7 @@ class RestoreExecutorTest {
         val result = executor.execute(backupUri, plan) { }
 
         val failure = assertInstanceOf(RestoreResult.TotalFailure::class.java, result)
-        assertTrue(failure.error.contains("restore safety limit"))
+        assertTrue(failure.error.contains("over the 16 MB limit for restoring"))
         coVerify(exactly = 0) { backupReader.readModulePayload(any(), any()) }
         coVerify(exactly = 0) { playbackHistoryHandler.restore(any()) }
     }

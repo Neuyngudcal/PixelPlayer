@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,8 +112,8 @@ fun GenreCategoriesGrid(
     }
 
     val gap = spacing.md
-    // Two title lines must still fit at large font scales.
-    val twoLineTitleHeight = with(LocalDensity.current) { 56.sp.toDp() } + 28.dp
+    // Two title lines and the song count must still fit at large font scales.
+    val cardContentHeight = with(LocalDensity.current) { 76.sp.toDp() } + 28.dp
     val gridState = rememberLazyGridState()
     val dockedGridState = rememberSaveable { mutableStateOf(false) }
     val cardGrid = rememberAdaptiveCardGrid(
@@ -124,7 +125,7 @@ fun GenreCategoriesGrid(
         verticalPadding = spacing.sm + bottomClearance,
         dockedGridState = dockedGridState,
         isCardLayout = isGridView,
-        cardHeightFor = { cardWidth -> maxOf(cardWidth / GenreCardAspectRatio, twoLineTitleHeight) }
+        cardHeightFor = { cardWidth -> maxOf(cardWidth / GenreCardAspectRatio, cardContentHeight) }
     )
     // One title width for both grids, so names keep their size and line breaks.
     val titleCardWidth = if (isGridView) {
@@ -154,8 +155,8 @@ fun GenreCategoriesGrid(
             contentType = { _, _ -> "genre" }
         ) { index, genre ->
             GenreCard(
-                modifier = remember(cardGrid, index, isGridView) {
-                    if (isGridView) cardGrid.cardModifier(index) else Modifier.height(GenreListCardHeight)
+                modifier = remember(cardGrid, index, isGridView, cardContentHeight) {
+                    if (isGridView) cardGrid.cardModifier(index) else Modifier.height(maxOf(GenreListCardHeight, cardContentHeight))
                 },
                 genre = genre,
                 customIcons = customGenreIcons,
@@ -328,7 +329,7 @@ private fun GenreCard(
                     softWrap = false,
                     minLines = 1,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -340,11 +341,25 @@ private fun GenreCard(
                         softWrap = false,
                         minLines = 1,
                         maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth(titlePresentation.secondLineWidthFraction)
                     )
                 }
             }
+
+            Text(
+                text = stringResource(
+                    if (genre.songCount == 1) R.string.song_count_singular else R.string.song_count_plural,
+                    genre.songCount
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = onBackgroundColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = titleStartPadding, end = titleStartPadding, bottom = 12.dp)
+            )
 
             if (isSelected) {
                 Box(

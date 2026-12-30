@@ -183,7 +183,8 @@ android {
     bundle {
         abi.enableSplit = true
         density.enableSplit = true
-        language.enableSplit = true
+        // The app has its own language setting, so every language must be on the device.
+        language.enableSplit = false
     }
 }
 

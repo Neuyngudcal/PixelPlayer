@@ -2,6 +2,9 @@ package com.theveloper.pixelplay.data.backup.restore
 
 import android.net.Uri
 import android.util.Log
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupException
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.format.BackupReader
 import com.theveloper.pixelplay.data.backup.model.BackupOperationType
 import com.theveloper.pixelplay.data.backup.model.BackupSection
@@ -20,7 +23,8 @@ import javax.inject.Singleton
 class RestoreExecutor @Inject constructor(
     private val backupReader: BackupReader,
     private val validationPipeline: ValidationPipeline,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
+    private val strings: BackupStrings
 ) {
     companion object {
         private const val TAG = "RestoreExecutor"
@@ -36,7 +40,7 @@ class RestoreExecutor @Inject constructor(
         var step = 0
 
         // ---- PHASE 1: SNAPSHOT ----
-        reportProgress(onProgress, ++step, totalSteps, "Creating safety snapshots", "Capturing current state for rollback.")
+        reportProgress(onProgress, ++step, totalSteps, strings.get(R.string.backup_progress_snapshot), strings.get(R.string.backup_progress_snapshot_detail))
 
         val snapshots = mutableMapOf<BackupSection, String>()
         try {
@@ -48,11 +52,11 @@ class RestoreExecutor @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Snapshot phase failed", e)
-            return@withContext RestoreResult.TotalFailure("Failed to capture current state: ${e.message}")
+            return@withContext RestoreResult.TotalFailure(strings.get(R.string.backup_error_snapshot))
         }
 
         // ---- PHASE 2: READ, VALIDATE, RESTORE ----
-        reportProgress(onProgress, ++step, totalSteps, "Preparing restore", "Selected modules will be processed one at a time.")
+        reportProgress(onProgress, ++step, totalSteps, strings.get(R.string.settings_backup_progress_preparing_restore), strings.get(R.string.backup_progress_restore_detail))
 
         val restoredModules = mutableListOf<BackupSection>()
         var currentSection: BackupSection? = null
@@ -63,9 +67,12 @@ class RestoreExecutor @Inject constructor(
                 if (moduleInfo != null &&
                     moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES
                 ) {
-                    throw IllegalStateException(
-                        "Backup payload for ${section.label} is ${moduleInfo.sizeBytes / (1024 * 1024)}MB, " +
-                            "which exceeds the ${BackupReader.MAX_MODULE_PAYLOAD_BYTES / (1024 * 1024)}MB restore safety limit."
+                    throw BackupException(
+                        strings.get(
+                            R.string.backup_error_section_too_large,
+                            moduleInfo.sizeBytes / (1024 * 1024),
+                            BackupReader.MAX_MODULE_PAYLOAD_BYTES / (1024 * 1024)
+                        )
                     )
                 }
 
@@ -76,22 +83,20 @@ class RestoreExecutor @Inject constructor(
                     section, payload, plan.manifest
                 )
                 if (validationResult is BackupValidationResult.Invalid && validationResult.fatalErrors.isNotEmpty()) {
-                    throw IllegalStateException(
-                        "Validation failed for ${section.label}: ${validationResult.fatalErrors.first().message}"
-                    )
+                    throw BackupException(validationResult.fatalErrors.first().message)
                 }
 
                 reportProgress(
                     onProgress, ++step, totalSteps,
-                    "Validated ${section.label}",
-                    section.description,
+                    strings.get(R.string.backup_progress_checked, strings.get(section.titleRes)),
+                    strings.get(section.descriptionRes),
                     section
                 )
 
                 reportProgress(
                     onProgress, ++step, totalSteps,
-                    "Restoring ${section.label}",
-                    section.description,
+                    strings.get(R.string.backup_progress_restoring, strings.get(section.titleRes)),
+                    strings.get(section.descriptionRes),
                     section
                 )
 
@@ -117,13 +122,18 @@ class RestoreExecutor @Inject constructor(
                 }
             }
 
-            val failedReason = e.message ?: "Unknown error"
+            val failedReason = (e as? BackupException)?.message
+                ?: strings.get(R.string.common_error_unknown)
             val failedSection = currentSection
 
             if (rollbackSuccess) {
-                val failedLabel = failedSection?.label ?: "unknown module"
+                val failedLabel = strings.get(failedSection?.titleRes ?: R.string.settings_backup_unknown)
                 return@withContext RestoreResult.TotalFailure(
-                    "Restore failed at $failedLabel: $failedReason. All applied changes were rolled back."
+                    strings.get(
+                        R.string.backup_error_rolled_back,
+                        failedLabel,
+                        failedReason.trimEnd('.', '。')
+                    )
                 )
             }
 
@@ -135,7 +145,7 @@ class RestoreExecutor @Inject constructor(
         }
 
         // ---- PHASE 3: FINALIZE ----
-        reportProgress(onProgress, ++step, totalSteps, "Restore complete", "All selected modules were restored successfully.")
+        reportProgress(onProgress, ++step, totalSteps, strings.get(R.string.backup_progress_restore_done), strings.get(R.string.backup_progress_restore_done_detail))
 
         RestoreResult.Success
     }

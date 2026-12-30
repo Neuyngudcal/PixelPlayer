@@ -90,4 +90,86 @@ class GenreDetailViewModelTest {
         assertThat(state.isLoadingSongs).isFalse()
         assertThat(state.sortedSongs.map { it.title }).containsExactly("Alpha", "Zeta").inOrder()
     }
+
+    private fun song(id: String, tag: String?) =
+        Song.emptySong().copy(id = id, title = "Song $id", artist = "Artist", album = "Album", genre = tag)
+
+    private fun viewModel(route: String, genres: List<Genre>, songs: List<Song>): GenreDetailViewModel {
+        val repository = mockk<MusicRepository>()
+        every { repository.getGenres() } returns flowOf(genres)
+        every { repository.getMusicByGenre(any()) } returns flowOf(songs)
+        every { repository.getArtists() } returns flowOf(emptyList())
+        return GenreDetailViewModel(
+            musicRepository = repository,
+            savedStateHandle = SavedStateHandle(mapOf("genreId" to route)),
+            defaultDispatcher = testDispatcher
+        )
+    }
+
+    private val library = listOf(
+        Genre(id = "electronic", name = "Dance & Electronic"),
+        Genre(id = "kpop", name = "K-Pop"),
+        Genre(id = "pop", name = "Pop"),
+        Genre(id = "rock", name = "Rock"),
+        Genre(id = "world", name = "World"),
+        Genre(id = "unknown", name = "Unknown")
+    )
+
+    @Test
+    fun `the whole tag of a song opens the right genre`() = runTest(testDispatcher) {
+        mapOf(
+            "Pop/Rock; Pop" to "pop",
+            "Asian Music, K-Pop" to "kpop",
+            "Electro, Dance" to "electronic",
+            "World; K-Pop" to "kpop",
+            "Other" to "unknown"
+        ).forEach { (tag, expected) ->
+            val viewModel = viewModel(tag, library, listOf(song("1", tag)))
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.genre?.id).isEqualTo(expected)
+        }
+    }
+
+    @Test
+    fun `a genre of the user goes before the catalog group`() = runTest(testDispatcher) {
+        val viewModel = viewModel("House", library + Genre(id = "house", name = "House"), listOf(song("1", "House")))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.genre?.id).isEqualTo("house")
+    }
+
+    @Test
+    fun `filters narrow the list and can be cleared`() = runTest(testDispatcher) {
+        val songs = listOf(song("1", "House"), song("2", "Techno/House"), song("3", "Dance"), song("4", null))
+        val viewModel = viewModel("electronic", library, songs)
+        advanceUntilIdle()
+
+        val filters = viewModel.uiState.value.filters
+        assertThat(filters).containsExactly(
+            GenreFilter.BySubgenre("house", "House", 2),
+            GenreFilter.BySubgenre("techno", "Techno", 1),
+            GenreFilter.Guessed(1)
+        ).inOrder()
+
+        viewModel.selectFilter(filters.first())
+        viewModel.updateSortOption(SortOption.TITLE)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.sortedSongs.map { it.id }).containsExactly("1", "2").inOrder()
+
+        viewModel.selectFilter(GenreFilter.Guessed(1))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.songs.map { it.id }).containsExactly("4")
+
+        viewModel.selectFilter(null)
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.songs).hasSize(4)
+    }
+
+    @Test
+    fun `opening from a subgenre tag selects its filter`() = runTest(testDispatcher) {
+        val viewModel = viewModel("Techno", library, listOf(song("1", "House"), song("2", "Techno")))
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertThat(state.selectedFilter).isEqualTo(GenreFilter.BySubgenre("techno", "Techno", 1))
+        assertThat(state.songs.map { it.id }).containsExactly("2")
+    }
 }

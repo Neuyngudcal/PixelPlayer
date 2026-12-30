@@ -1,5 +1,6 @@
 package com.theveloper.pixelplay.data.backup.model
 
+import com.theveloper.pixelplay.data.backup.englishBackupStrings
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,9 +16,9 @@ class BackupSectionTest {
     }
 
     @Test
-    fun `all sections have unique labels`() {
-        val labels = BackupSection.entries.map { it.label }
-        assertEquals(labels.size, labels.distinct().size, "BackupSection labels must be unique")
+    fun `all sections have unique titles and descriptions`() {
+        val texts = BackupSection.entries.flatMap { listOf(it.titleRes, it.descriptionRes) }
+        assertEquals(texts.size, texts.distinct().size, "BackupSection texts must be unique")
     }
 
     @Test
@@ -72,15 +73,16 @@ class BackupSectionTest {
             BackupSection.PLAYBACK_HISTORY
         )
         originalSections.forEach { section ->
-            assertEquals(1, section.sinceVersion, "${section.label} should have sinceVersion 1")
+            assertEquals(1, section.sinceVersion, "${section.key} should have sinceVersion 1")
         }
     }
 
     @Test
-    fun `all sections have non-empty labels and descriptions`() {
+    fun `all sections have non-empty titles and descriptions`() {
+        val strings = englishBackupStrings()
         BackupSection.entries.forEach { section ->
-            assertTrue(section.label.isNotBlank(), "${section.key} should have a non-empty label")
-            assertTrue(section.description.isNotBlank(), "${section.key} should have a non-empty description")
+            assertTrue(strings.get(section.titleRes).isNotBlank(), "${section.key} should have a non-empty title")
+            assertTrue(strings.get(section.descriptionRes).isNotBlank(), "${section.key} should have a non-empty description")
         }
     }
 }

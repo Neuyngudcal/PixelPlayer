@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">Çalma sayısı: %1$s</string>
     <string name="sleep_timer_end_of_current_track">Mevcut parçanın sonunda</string>
     <string name="sleep_timer_eot_toast">Oynatma parçanın sonunda duracak.</string>
-    <string name="sleep_timer_cd_switch_on">Aç</string>
     <string name="sleep_timer_custom_time">Özel süre</string>
     <string name="sleep_timer_cancel_timer">Zamanlayıcıyı iptal et</string>
     <string name="sleep_timer_display_eot">Parçanın sonu</string>

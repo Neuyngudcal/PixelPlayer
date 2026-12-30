@@ -95,7 +95,6 @@
     <string name="sleep_timer_play_count_label">Số lần phát: %1$s</string>
     <string name="sleep_timer_end_of_current_track">Hết bài hiện tại</string>
     <string name="sleep_timer_eot_toast">Nhạc sẽ dừng khi phát hết bài này.</string>
-    <string name="sleep_timer_cd_switch_on">Đang bật</string>
     <string name="sleep_timer_custom_time">Tùy chỉnh thời gian</string>
     <string name="sleep_timer_cancel_timer">Hủy hẹn giờ</string>
     <string name="sleep_timer_display_eot">Hết bài</string>

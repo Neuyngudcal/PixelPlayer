@@ -50,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.size.Size
 import kotlinx.coroutines.flow.StateFlow
@@ -239,8 +238,7 @@ fun ExternalPlayerOverlay(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = currentSong.title,
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontSize = 22.sp,
+                                    style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 2,

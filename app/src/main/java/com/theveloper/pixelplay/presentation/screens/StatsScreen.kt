@@ -1094,12 +1094,13 @@ private data class TrackShareSlice(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsSectionTitleStyle(): TextStyle {
-    return remember {
+    val headlineSmall = MaterialTheme.typography.headlineSmall
+    return remember(headlineSmall) {
         androidx.compose.ui.text.TextStyle(
             fontFamily = StatsSectionTitleFontFamily,
             fontWeight = FontWeight(570),
-            fontSize = 24.sp,
-            lineHeight = 28.sp,
+            fontSize = headlineSmall.fontSize,
+            lineHeight = headlineSmall.lineHeight,
             letterSpacing = (-0.2).sp
         )
     }

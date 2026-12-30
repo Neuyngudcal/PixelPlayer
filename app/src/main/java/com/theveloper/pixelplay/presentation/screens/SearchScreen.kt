@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -313,8 +312,6 @@ fun SearchScreen(
         showSongInfoBottomSheet = true
     }
 
-    val searchbarCornerRadius = 28.dp
-
     val dm = LocalPixelPlayDarkTheme.current
 
     val gradientColorsDark = listOf(
@@ -363,7 +360,7 @@ fun SearchScreen(
             val showGenreBrowse by remember(searchQuery) { derivedStateOf { searchQuery.isBlank() } }
             val searchBarInputFieldColors = SearchBarDefaults.inputFieldColors(
                 focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
                 cursorColor = MaterialTheme.colorScheme.primary
@@ -372,7 +369,10 @@ fun SearchScreen(
                 DockedSearchBar(
                     inputField = {
                         SearchBarDefaults.InputField(
-                            modifier = Modifier.focusRequester(searchInputFocusRequester),
+                            // The input field stops at 720dp on its own, short of the end of a wide bar.
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(searchInputFocusRequester),
                             query = searchQuery,
                             onQueryChange = {
                                 searchQuery = it
@@ -390,14 +390,16 @@ fun SearchScreen(
                                 Text(
                                     stringResource(R.string.search_placeholder),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Search,
                                     contentDescription = stringResource(R.string.search_cd_search_icon),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(24.dp)
                                 )
                             },
@@ -408,17 +410,12 @@ fun SearchScreen(
                                             searchQuery = ""
                                             playerViewModel.updateSearchQuery("")
                                         },
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-                                            )
+                                        modifier = Modifier.size(48.dp)
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
                                             contentDescription = stringResource(R.string.search_cd_clear_search_query),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -428,13 +425,15 @@ fun SearchScreen(
                     },
                     expanded = false,
                     onExpandedChange = {},
-                    modifier = searchBarModifier
-                        .clip(RoundedCornerShape(searchbarCornerRadius)),
+                    modifier = searchBarModifier,
+                    shape = CircleShape,
                     colors = SearchBarDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                         dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                         inputFieldColors = searchBarInputFieldColors
                     ),
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
                     content = {}
                 )
             }
@@ -497,7 +496,7 @@ fun SearchScreen(
                             fontFamily = GoogleSansRounded,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary,
-                            fontSize = 40.sp,
+                            style = MaterialTheme.typography.displaySmall,
                             letterSpacing = 1.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -508,11 +507,8 @@ fun SearchScreen(
                     headerActions()
                 }
                 if (hasTitleRow) {
-                    searchBar(
-                        Modifier
-                            .then(if (windowInfo.isTabletLayout) Modifier.widthIn(max = 720.dp) else Modifier)
-                            .fillMaxWidth()
-                    )
+                    // As wide as the pane with the genre cards below it.
+                    searchBar(Modifier.fillMaxWidth())
                 }
             }
 

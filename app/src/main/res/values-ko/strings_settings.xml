@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">음악 관리</string>
-    <string name="settings_category_music_management_subtitle">폴더 관리, 라이브러리 새로고침, 파싱 옵션</string>
+    <string name="settings_category_music_management_title">음악 라이브러리</string>
+    <string name="settings_category_music_management_subtitle">폴더, 아티스트, 필터</string>
     <string name="settings_category_appearance_title">디자인</string>
-    <string name="settings_category_appearance_subtitle">테마, 레이아웃 및 시각적 스타일</string>
-    <string name="settings_category_playback_title">재생</string>
-    <string name="settings_category_playback_subtitle">오디오 동작, 크로스페이드 및 백그라운드 재생</string>
-    <string name="settings_category_behavior_title">동작</string>
-    <string name="settings_category_behavior_subtitle">제스처, 햅틱 및 내비게이션 동작</string>
+    <string name="settings_category_appearance_subtitle">테마, 언어, 효과</string>
+    <string name="settings_category_playback_title">사운드 및 재생</string>
+    <string name="settings_category_playback_subtitle">이퀄라이저, 크로스페이드, 볼륨</string>
+    <string name="settings_category_behavior_title">탐색 및 제스처</string>
+    <string name="settings_category_behavior_subtitle">탐색 바, 뒤로 제스처, 진동</string>
     <string name="settings_category_ai_title">AI 연동 (β)</string>
-    <string name="settings_category_ai_subtitle">AI 제공업체, API 키 및 모델 설정</string>
+    <string name="settings_category_ai_subtitle">제공업체, 모델, 사용량</string>
     <string name="settings_category_backup_title">백업 및 복구</string>
-    <string name="settings_category_backup_subtitle">개인 앱 데이터 내보내기 및 복구</string>
-    <string name="settings_category_developer_title">개발자 옵션</string>
-    <string name="settings_category_developer_subtitle">실험적 기능 및 디버깅</string>
+    <string name="settings_category_backup_subtitle">Google 동기화, 내보내기, 복원</string>
+    <string name="settings_category_developer_title">고급</string>
+    <string name="settings_category_developer_subtitle">기기, 실험실, 유지관리</string>
     <string name="settings_category_equalizer_title">이퀄라이저</string>
-    <string name="settings_category_equalizer_subtitle">오디오 주파수 및 프리셋 조정</string>
     <string name="settings_category_device_capabilities_title">기기 성능</string>
-    <string name="settings_category_device_capabilities_subtitle">오디오 사양, 코덱 및 디코더 정보</string>
     <string name="settings_category_accounts_title">계정</string>
     <string name="settings_category_accounts_subtitle">Telegram, Google Drive, NetEase Music 및 기타 서비스 관리</string>
     <string name="settings_category_about_title">정보</string>
-    <string name="settings_category_about_subtitle">앱 정보, 버전 및 제작진</string>
+    <string name="settings_category_about_subtitle">버전, 라이선스</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">켜짐</string>
-    <string name="settings_label_off">꺼짐</string>
-    <string name="settings_label_enabled">활성화됨</string>
-    <string name="settings_label_disabled">비활성화됨</string>
-    <string name="settings_cd_open">열기</string>
     <string name="settings_cd_select_all">모두 선택</string>
     <string name="settings_cd_clear_selection">선택 해제</string>
     <string name="settings_cd_close_notice">알림 닫기</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">라이브러리 구조</string>
     <string name="settings_excluded_directories_title">제외된 디렉토리</string>
-    <string name="settings_excluded_directories_subtitle">여기에 있는 폴더는 라이브러리 스캔 시 제외됩니다.</string>
     <string name="settings_artists_title">아티스트</string>
-    <string name="settings_artists_subtitle">멀티 아티스트 파싱 및 구성 옵션.</string>
     <string name="settings_filtering_section">필터링</string>
     <string name="settings_min_song_duration">최소 곡 길이</string>
     <string name="settings_min_tracks_per_album">앨범당 최소 트랙 수</string>
     <string name="settings_album_art_cache_limit">앨범 아트 캐시 제한</string>
-    <string name="settings_sync_scanning_section">동기화 및 스캔</string>
     <string name="settings_refresh_library_title">라이브러리 새로고침</string>
     <string name="settings_refresh_library_subtitle">새 파일 및 수정된 파일을 찾기 위해 전체 라이브러리를 스캔합니다.</string>
-    <string name="settings_action_full_rescan">전체 재스캔</string>
     <string name="settings_label_sync_full_rescan">전체 재스캔 실행 중</string>
     <string name="settings_toast_full_rescan_started">전체 재스캔 시작됨…</string>
     <string name="settings_toast_library_sync_finished">라이브러리 동기화 완료</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">데이터베이스 다시 구축 중</string>
     <string name="settings_toast_rebuilding_database">데이터베이스 다시 구축 중…</string>
     <string name="settings_auto_scan_lrc_title">.lrc 파일 자동 스캔</string>
-    <string name="settings_auto_scan_lrc_subtitle">라이브러리 동기화 중 같은 폴더에 있는 .lrc 파일을 자동으로 스캔하여 할당합니다.</string>
-    <string name="settings_lyrics_management_section">가사 관리</string>
     <string name="settings_lyrics_source_priority_title">가사 소스 우선순위</string>
     <string name="settings_lyrics_source_priority_subtitle">가사를 가져올 때 먼저 시도할 소스를 선택하세요.</string>
     <string name="settings_lyrics_embedded_first">내장 가사 우선</string>
     <string name="settings_lyrics_online_first">온라인 우선</string>
     <string name="settings_lyrics_local_first">로컬(.lrc) 우선</string>
     <string name="settings_reset_imported_lyrics_title">가져온 가사 초기화</string>
-    <string name="settings_reset_imported_lyrics_subtitle">데이터베이스에서 가져온 모든 가사를 삭제합니다.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">가져온 가사를 초기화하시겠습니까?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">이 작업은 취소할 수 없습니다.</string>
 
@@ -159,41 +144,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">전체 테마</string>
     <string name="settings_app_language_title">앱 언어</string>
-    <string name="settings_app_language_subtitle">앱 인터페이스에서 사용할 언어를 선택하세요.</string>
     <string name="settings_language_system">시스템 기본값</string>
-    <string name="settings_language_english">영어</string>
-    <string name="settings_language_spanish">스페인어</string>
-    <string name="settings_language_german">독일 사람</string>
-    <string name="settings_language_french">프랑스어</string>
-    <string name="settings_language_russian">러시아어</string>
-    <string name="settings_language_chinese">중국어(간체)</string>
-    <string name="settings_language_indonesian">인도네시아어</string>
-    <string name="settings_language_italian">이탈리아어</string>
-    <string name="settings_language_korean">한국어</string>
-    <string name="settings_language_norwegian_bokmal">노르웨이어 (Bokmål)</string>
-    <string name="settings_language_turkish">터키어</string>
     <string name="settings_app_theme_title">앱 테마</string>
-    <string name="settings_app_theme_subtitle">밝은 테마, 어두운 테마 또는 시스템 설정 따르기 중에서 선택하세요.</string>
     <string name="settings_theme_light">밝은 테마</string>
     <string name="settings_theme_dark">어두운 테마</string>
     <string name="settings_theme_follow_system">시스템 설정 따르기</string>
     <string name="settings_smooth_corners_title">부드러운 모서리 사용</string>
-    <string name="settings_smooth_corners_subtitle">복잡한 모양의 모서리를 사용하여 미적 감각을 효과적으로 개선하지만, 저사양 기기에서는 성능에 영향을 줄 수 있습니다.</string>
-    <string name="settings_disable_blur_all_over_title">블러 효과 비활성화</string>
-    <string name="settings_disable_blur_all_over_subtitle">배터리와 리소스를 절약하기 위해 앱 전체의 블러 효과를 끕니다.</string>
     <string name="settings_show_scrollbar_title">스크롤바 표시</string>
-    <string name="settings_show_scrollbar_subtitle">빠른 스크롤을 위해 음악 목록에 측면 스크롤바를 표시합니다.</string>
-    <string name="settings_now_playing_section">현재 재생 중</string>
     <string name="settings_player_theme_title">플레이어 테마</string>
     <string name="settings_player_theme_subtitle">플로팅 플레이어의 디자인을 선택하세요.</string>
     <string name="settings_player_theme_album_art">앨범 아트</string>
     <string name="settings_player_theme_dynamic">시스템 다이내믹</string>
     <string name="settings_show_player_file_info_title">플레이어 파일 정보 표시</string>
-    <string name="settings_show_player_file_info_subtitle">플레이어 진행 영역에 코덱, 비트레이트, 샘플링 레이트를 표시합니다.</string>
     <string name="settings_album_art_palette_title">앨범 아트 팔레트 스타일</string>
-    <string name="settings_album_art_palette_subtitle">현재: %1$s. 실시간 미리보기를 열고 스타일을 선택하세요.</string>
     <string name="settings_carousel_style_title">캐러셀 스타일</string>
     <string name="settings_carousel_style_subtitle">앨범 캐러셀의 디자인을 선택하세요.</string>
     <string name="settings_carousel_no_peek">미리보기 없음</string>
@@ -202,7 +166,6 @@
     <string name="settings_collage_pattern_title">콜라주 패턴</string>
     <string name="settings_collage_pattern_subtitle">\'내 믹스\' 콜라주의 모양 배치를 선택하세요.</string>
     <string name="settings_auto_rotate_patterns_title">패턴 자동 회전</string>
-    <string name="settings_auto_rotate_patterns_subtitle">홈을 방문할 때마다 콜라주 패턴을 순환합니다.</string>
     <string name="settings_navigation_bar_section">내비게이션 바</string>
     <string name="settings_navbar_style_title">내비게이션 바 스타일</string>
     <string name="settings_navbar_style_subtitle">내비게이션 바의 디자인을 선택하세요.</string>
@@ -211,8 +174,6 @@
     <string name="settings_compact_mode_title">컴팩트 모드</string>
     <string name="settings_compact_mode_subtitle">아이콘만 표시하고 내비게이션 바 높이를 줄입니다.</string>
     <string name="settings_navbar_corner_title">내비게이션 바 모서리 반경</string>
-    <string name="settings_navbar_corner_subtitle">내비게이션 바의 모서리 반경을 조정합니다.</string>
-    <string name="settings_lyrics_screen_section">가사 화면</string>
     <string name="settings_player_button_style_title">플레이어 버튼 색상</string>
     <string name="settings_player_button_style_subtitle">플레이어, 가사, 재생목록의 버튼입니다. 단색 버튼은 누르거나 켜면 앨범 색상이 됩니다.</string>
     <string name="settings_player_button_style_blended">투명한 버튼</string>
@@ -229,7 +190,6 @@
     <string name="settings_auto_hide_delay_4s">4초</string>
     <string name="settings_auto_hide_delay_5s">5초</string>
     <string name="settings_auto_hide_delay_6s">6초</string>
-    <string name="settings_app_navigation_section">앱 내비게이션</string>
     <string name="settings_default_tab_title">기본 탭</string>
     <string name="settings_default_tab_subtitle">시작 시 열릴 기본 탭을 선택하세요.</string>
     <string name="settings_default_tab_home">홈</string>
@@ -267,9 +227,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">백그라운드 재생</string>
     <string name="settings_keep_playing_title">닫은 후에도 계속 재생</string>
-    <string name="settings_keep_playing_subtitle">꺼져 있으면 최근 앱 목록에서 앱을 제거할 때 재생이 중지됩니다.</string>
     <string name="settings_battery_optimization_title">배터리 최적화</string>
-    <string name="settings_battery_optimization_subtitle">재생 중단을 방지하기 위해 배터리 최적화를 비활성화합니다.</string>
     <string name="settings_toast_battery_already_disabled">배터리 최적화가 이미 비활성화되어 있습니다</string>
     <string name="settings_toast_battery_settings_unavailable">배터리 설정을 열 수 없습니다</string>
     <string name="settings_replaygain_section">볼륨 정규화 (ReplayGain)</string>
@@ -279,43 +237,26 @@
     <string name="settings_gain_mode_subtitle">트랙: 각 노래를 정규화합니다. 앨범: 앨범별로 정규화합니다.</string>
     <string name="settings_gain_mode_track">트랙</string>
     <string name="settings_gain_mode_album">앨범</string>
-    <string name="settings_cast_section">전송(Cast)</string>
     <string name="settings_cast_autoplay_title">전송 연결/해제 시 자동 재생</string>
-    <string name="settings_cast_autoplay_subtitle">전송 연결 전환 후 즉시 재생을 시작합니다.</string>
-    <string name="settings_headphones_section">헤드폰</string>
     <string name="settings_headphones_resume_title">헤드폰 재연결 시 재개</string>
-    <string name="settings_headphones_resume_subtitle">헤드폰이 제거되어 재생이 일시 중지된 경우, 다시 연결될 때 자동으로 재개합니다.</string>
-    <string name="settings_queue_transitions_section">대기열 및 전환</string>
     <string name="settings_crossfade_title">크로스페이드</string>
-    <string name="settings_crossfade_subtitle">노래 간 부드러운 전환을 활성화합니다.</string>
     <string name="settings_crossfade_duration_title">크로스페이드 지속 시간</string>
     <string name="settings_hifi_mode_title">Hi-Fi 모드</string>
-    <string name="settings_hifi_mode_supported_subtitle">32비트 부동 소수점 오디오 출력. 기기에서 재생이 끊기면 비활성화하세요.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">이 기기에서는 지원되지 않습니다 (PCM_FLOAT AudioTrack 사용 불가).</string>
     <string name="settings_persistent_shuffle_title">셔플 상태 유지</string>
-    <string name="settings_persistent_shuffle_subtitle">앱을 닫은 후에도 셔플 설정을 기억합니다.</string>
     <string name="settings_show_queue_history_title">대기열 기록 표시</string>
-    <string name="settings_show_queue_history_subtitle">대기열에서 이전에 재생된 노래를 표시합니다.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">폴더</string>
     <string name="settings_folder_back_gesture_title">뒤로 가기 제스처로 폴더 제어</string>
     <string name="settings_folder_back_gesture_subtitle">폴더 탭에서 시스템 뒤로 가기가 라이브러리를 나가기 전에 폴더 스택을 탐색합니다.</string>
-    <string name="settings_player_gestures_section">플레이어 제스처</string>
     <string name="settings_tap_bg_closes_title">배경 탭 시 플레이어 닫기</string>
-    <string name="settings_tap_bg_closes_subtitle">흐릿한 배경을 탭하여 플레이어 시트를 닫습니다.</string>
-    <string name="settings_haptics_section">햅틱</string>
     <string name="settings_haptic_feedback_title">햅틱 피드백</string>
-    <string name="settings_haptic_feedback_subtitle">앱 전반에서 진동 피드백을 활성화합니다.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">AI 제공업체</string>
     <string name="settings_ai_provider_title">제공업체</string>
-    <string name="settings_ai_provider_subtitle">AI 제공업체를 선택하세요</string>
     <string name="settings_safe_token_title">안전 토큰 모드</string>
     <string name="settings_safe_token_on">켜짐 — 빠르고 저렴함. AI에 최소한의 데이터(~1K 토큰)를 보냅니다.</string>
     <string name="settings_safe_token_off">꺼짐 — 깊은 문맥. 더 풍부한 결과를 위해 전체 청취 프로필(~8K 토큰)을 보냅니다.</string>
-    <string name="settings_credentials_section">인증 정보</string>
     <string name="settings_ai_api_key_title">%1$s API 키</string>
     <string name="settings_ai_api_key_subtitle">%1$s에서 가져오기</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -326,13 +267,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">모델 선택</string>
     <string name="settings_loading_models">사용 가능한 모델 로드 중…</string>
     <string name="settings_models_fetch_failed">모델 로드 실패</string>
     <string name="settings_ai_model_title">AI 모델</string>
-    <string name="settings_ai_model_subtitle">모델을 선택하세요.</string>
     <string name="settings_enter_api_key_placeholder">API 키 입력</string>
-    <string name="settings_prompt_behavior_section">프롬프트 동작</string>
     <string name="settings_system_prompt_title">시스템 프롬프트</string>
     <string name="settings_system_prompt_subtitle">AI의 동작 방식을 사용자 지정합니다.</string>
     <string name="settings_preset_prompts">프리셋 프롬프트</string>
@@ -355,23 +293,12 @@
     <string name="settings_ai_clear_logs">로그 지우기</string>
     <string name="settings_ai_activity_log_title">AI 활동 로그 (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">표시</string>
-    <string name="settings_ai_hide_logs">숨기기</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">백업 작동 방식</string>
     <string name="settings_backup_how_dialog_body">Choose sections, export a .pxpl file, and import it later. Restore only replaces the sections you select.</string>
-    <string name="settings_create_backup_section">백업 생성</string>
     <string name="settings_export_backup_title">백업 내보내기</string>
-    <string name="settings_export_backup_none">선택된 섹션이 없습니다.</string>
-    <string name="settings_export_backup_all">모든 섹션이 선택되었습니다.</string>
-    <string name="settings_export_backup_partial">%2$d개 중 %1$d개 섹션이 선택되었습니다.</string>
-    <string name="settings_export_backup_subtitle">%1$s .pxpl 백업 파일을 생성합니다.</string>
-    <string name="settings_action_select_export">선택 및 내보내기</string>
-    <string name="settings_restore_backup_section">백업 복구</string>
     <string name="settings_import_backup_title">백업 가져오기</string>
-    <string name="settings_action_select_restore">선택 및 복구</string>
-    <string name="settings_import_backup_subtitle">최근 백업에서 찾아보거나 선택하세요. 선택한 데이터가 현재 데이터를 대체합니다.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">백업 패키지에 포함할 항목을 정확히 선택하세요.</string>
@@ -428,38 +355,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">실험실</string>
     <string name="settings_experimental_title">실험적 기능</string>
-    <string name="settings_experimental_subtitle">플레이어 UI 로딩 실험 및 토글.</string>
     <string name="settings_test_setup_title">설정 프로세스 테스트</string>
-    <string name="settings_test_setup_subtitle">테스트를 위해 온보딩 설정 화면을 시작합니다.</string>
     <string name="settings_maintenance_section">유지 관리</string>
     <string name="settings_force_daily_mix_title">데일리 믹스 강제 재생성</string>
-    <string name="settings_force_daily_mix_subtitle">데일리 믹스 플레이리스트를 즉시 다시 생성합니다.</string>
-    <string name="settings_action_regenerate_daily_mix">데일리 믹스 재생성</string>
     <string name="settings_dialog_regenerate_daily_mix_title">데일리 믹스를 재생성하시겠습니까?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">현재 믹스를 버리고 최근 청취 습관을 바탕으로 새로운 믹스를 생성합니다.</string>
     <string name="settings_toast_daily_mix_regeneration_started">데일리 믹스 재생성 시작됨</string>
     <string name="settings_force_stats_title">통계 강제 재생성</string>
-    <string name="settings_force_stats_subtitle">캐시를 지우고 재생 통계를 다시 계산합니다.</string>
     <string name="settings_action_regenerate">재생성</string>
     <string name="settings_working_label">작업 중…</string>
-    <string name="settings_action_regenerate_stats">통계 재생성</string>
     <string name="settings_dialog_regenerate_stats_title">통계를 재생성하시겠습니까?</string>
     <string name="settings_dialog_regenerate_stats_body">통계 캐시를 지우고 데이터베이스 기록에서 다시 계산하도록 합니다.</string>
     <string name="settings_toast_stats_regeneration_started">통계 재생성 시작됨</string>
     <string name="settings_force_palette_title">앨범 팔레트 강제 재생성</string>
-    <string name="settings_force_palette_subtitle">모든 앨범 아트에 대해 캐시된 모든 팔레트 변형을 다시 빌드하거나, 새로 고칠 곡을 하나 선택하세요.</string>
-    <string name="settings_action_regenerate_all">모두 재생성</string>
     <string name="settings_dialog_regenerate_palettes_title">모든 앨범 팔레트를 재생성하시겠습니까?</string>
     <string name="settings_dialog_regenerate_palettes_body">캐시된 테마 데이터를 지우고 %1$d개의 고유한 앨범 아트에 대해 모든 팔레트 스타일을 다시 빌드합니다.</string>
-    <string name="settings_regenerating">재생성 중…</string>
     <string name="settings_dialog_regenerating_palettes_title">앨범 팔레트 재생성 중…</string>
     <string name="settings_dialog_regenerating_palettes_body">%1$d개의 고유한 앨범 아트에 대해 캐시된 팔레트 변형을 다시 빌드합니다. 라이브러리가 큰 경우 시간이 걸릴 수 있습니다.</string>
     <string name="settings_dialog_palette_progress_format">%2$d개 중 %1$d개 완료</string>
     <string name="settings_toast_regenerated_palettes_all">%1$d개의 앨범 아트 팔레트가 재생성되었습니다</string>
     <string name="settings_toast_regenerated_palettes_partial">%2$d개 중 %1$d개의 앨범 아트 팔레트가 재생성되었습니다</string>
-    <string name="settings_action_choose_song">곡 선택</string>
     <string name="settings_force_palette_partial_hint">곡을 선택하여 캐시된 테마 데이터를 지우고 앨범 아트에서 모든 팔레트 스타일을 재생성합니다.</string>
     <string name="settings_search_title_artist_album_placeholder">제목, 아티스트 또는 앨범으로 검색</string>
     <string name="settings_search_no_songs_match">검색 결과와 일치하는 노래가 없습니다.</string>
@@ -469,7 +385,6 @@
     <string name="settings_dialog_palette_regenerate_failed">%1$s의 팔레트를 재생성할 수 없습니다</string>
     <string name="settings_diagnostics_section">진단</string>
     <string name="settings_trigger_crash_title">테스트 크래시 발생</string>
-    <string name="settings_trigger_crash_subtitle">크래시 보고 시스템을 테스트하기 위해 크래시를 시뮬레이션합니다.</string>
     <string name="settings_dev_test_crash_message">개발자 옵션에서 테스트 크래시가 발생했습니다 - 이것은 크래시 보고 시스템을 테스트하기 위한 의도적인 현상입니다</string>
 
     <!-- Experimental settings -->
@@ -643,7 +558,94 @@
     <string name="about_cd_open_telegram">Telegram 열기</string>
     <string name="about_cd_contributor_avatar">%1$s 아바타</string>
     <string name="about_cd_contributor_icon">%1$s 아이콘</string>
-    <string name="settings_volume_section">볼륨</string>
     <string name="settings_pause_on_volume_zero">볼륨이 0이 되면 일시정지</string>
-    <string name="settings_pause_on_volume_zero_desc">볼륨이 0으로 설정되면 자동으로 재생을 일시정지합니다</string>
+    <string name="settings_category_player_title">플레이어</string>
+    <string name="settings_category_player_subtitle">색상, 앨범 아트, 대기열</string>
+    <string name="settings_category_lyrics_title">가사</string>
+    <string name="settings_category_lyrics_subtitle">전체 화면, 가사 출처</string>
+    <string name="settings_ai_prompt_page_title">프롬프트 및 매개변수</string>
+    <string name="settings_album_art_section">앨범 아트 및 정보</string>
+    <string name="settings_auto_play_pause_section">자동 재생 및 일시중지</string>
+    <string name="settings_battery_restricted">제한됨. 시스템이 백그라운드에서 음악을 중지할 수 있습니다.</string>
+    <string name="settings_battery_unrestricted">제한 없음</string>
+    <string name="settings_blur_effects_title">블러 효과</string>
+    <string name="settings_crossfade_footer">곡의 끝부분이 작아지는 동안 다음 곡이 커져 곡 사이에 끊김이 없습니다.</string>
+    <string name="settings_crossfade_use">크로스페이드 사용</string>
+    <string name="settings_effects_footer">앱이 느리거나 배터리를 절약하려면 부드러운 모서리와 블러를 끄세요.</string>
+    <string name="settings_effects_section">효과</string>
+    <string name="settings_force_palette_song_title">한 곡의 팔레트 다시 생성</string>
+    <string name="settings_gestures_section">제스처 및 진동</string>
+    <string name="settings_hifi_mode_summary">1000kbps를 넘는 곡은 32비트로 재생됩니다</string>
+    <string name="settings_immersive_lyrics_use">몰입형 가사 사용</string>
+    <string name="settings_lyrics_source_section">가사 출처</string>
+    <string name="settings_queue_section">대기열</string>
+    <string name="settings_storage_section">저장공간 및 데이터</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">재생목록</string>
+    <string name="backup_section_playlists_desc">직접 만든 재생목록과 정렬 설정입니다.</string>
+    <string name="backup_section_settings">전체 설정</string>
+    <string name="backup_section_settings_desc">테마, 동작, 재생 및 앱 환경설정입니다.</string>
+    <string name="backup_section_favorites">즐겨찾기</string>
+    <string name="backup_section_favorites_desc">즐겨찾기로 표시한 곡입니다.</string>
+    <string name="backup_section_lyrics">저장된 가사</string>
+    <string name="backup_section_lyrics_desc">저장하거나 가져온 가사입니다.</string>
+    <string name="backup_section_search_history">검색 기록</string>
+    <string name="backup_section_search_history_desc">앱에서 최근에 검색한 단어입니다.</string>
+    <string name="backup_section_transitions">전환 규칙</string>
+    <string name="backup_section_transitions_desc">곡 사이의 맞춤 전환 설정입니다.</string>
+    <string name="backup_section_engagement">감상 통계</string>
+    <string name="backup_section_engagement_desc">곡별 재생 횟수와 감상 시간입니다.</string>
+    <string name="backup_section_playback_history">재생 기록</string>
+    <string name="backup_section_playback_history_desc">통계에 쓰이는 시간순 감상 기록입니다.</string>
+    <string name="backup_section_quick_fill">맞춤 장르</string>
+    <string name="backup_section_quick_fill_desc">직접 만든 장르와 아이콘입니다.</string>
+    <string name="backup_section_artist_images">아티스트 이미지</string>
+    <string name="backup_section_artist_images_desc">Deezer에서 저장한 아티스트 이미지 주소입니다.</string>
+    <string name="backup_section_equalizer_desc">맞춤 이퀄라이저 프리셋과 오디오 프로필입니다.</string>
+    <string name="backup_section_ai_logs">AI 활동 기록</string>
+    <string name="backup_section_ai_logs_desc">AI 요청 및 토큰 사용 기록입니다.</string>
+    <string name="backup_progress_prepare_detail">선택한 섹션을 준비하고 있습니다.</string>
+    <string name="backup_progress_collecting">수집 중: %1$s</string>
+    <string name="backup_progress_packaging">백업 묶는 중</string>
+    <string name="backup_progress_packaging_detail">.pxpl 파일을 만들고 있습니다.</string>
+    <string name="backup_progress_export_done">백업 완료</string>
+    <string name="backup_progress_export_done_detail">백업을 만들었습니다.</string>
+    <string name="backup_progress_snapshot">안전 사본 저장 중</string>
+    <string name="backup_progress_snapshot_detail">문제가 생길 경우를 대비해 현재 데이터를 보관합니다.</string>
+    <string name="backup_progress_restore_detail">선택한 섹션을 하나씩 복구합니다.</string>
+    <string name="backup_progress_checked">확인됨: %1$s</string>
+    <string name="backup_progress_restoring">복구 중: %1$s</string>
+    <string name="backup_progress_restore_done">복구 완료</string>
+    <string name="backup_progress_restore_done_detail">선택한 섹션을 모두 복구했습니다.</string>
+    <string name="backup_error_empty">백업 파일이 비어 있거나 읽을 수 없습니다.</string>
+    <string name="backup_error_cannot_open">백업 파일을 열 수 없습니다.</string>
+    <string name="backup_error_too_large">백업 파일이 %1$d MB 제한을 초과합니다.</string>
+    <string name="backup_warning_extension">파일 이름이 .pxpl로 끝나지 않아 백업이 아닐 수 있습니다.</string>
+    <string name="backup_error_unknown_format">PixelPlayer 백업 파일이 아닙니다.</string>
+    <string name="backup_error_unsafe">안전하지 않은 내용이 있어 파일을 열지 않았습니다.</string>
+    <string name="backup_error_contents_too_large">파일 내용이 %1$d MB 제한을 초과합니다.</string>
+    <string name="backup_warning_unexpected_file">백업에 예상하지 못한 파일이 있습니다: %1$s</string>
+    <string name="backup_error_corrupted">백업 파일이 손상되었거나 불완전합니다.</string>
+    <string name="backup_error_checksum">데이터가 저장된 내용과 일치하지 않습니다. 파일이 손상되었을 수 있습니다.</string>
+    <string name="backup_error_schema_old">백업 버전 %1$d은(는) 지원되지 않습니다.</string>
+    <string name="backup_warning_schema_new">더 최신 버전의 앱에서 만든 백업입니다(v%1$d). 일부 데이터가 복구되지 않을 수 있습니다.</string>
+    <string name="backup_warning_time_future">백업 날짜가 미래입니다.</string>
+    <string name="backup_warning_time_old">백업 날짜가 지나치게 오래되었습니다.</string>
+    <string name="backup_warning_unknown_section">알 수 없는 섹션 \"%1$s\"은(는) 건너뜁니다.</string>
+    <string name="backup_warning_legacy">오래된 백업입니다(v%1$d). 일부 새 섹션이 없을 수 있습니다.</string>
+    <string name="backup_warning_preview_skipped">이 섹션은 %1$d MB로 너무 커서 미리 확인할 수 없습니다.</string>
+    <string name="backup_error_section_missing">백업 파일에 이 섹션이 없습니다.</string>
+    <string name="backup_error_section_unreadable">데이터를 읽을 수 없습니다.</string>
+    <string name="backup_error_too_many">항목이 너무 많습니다: %1$d개(최대 %2$d개).</string>
+    <string name="backup_warning_item_incomplete">%1$d번째 항목에 정보가 누락되었습니다.</string>
+    <string name="backup_warning_item_invalid">%1$d번째 항목의 값이 유효하지 않습니다.</string>
+    <string name="backup_warning_item_too_long">%1$d번째 항목이 너무 깁니다.</string>
+    <string name="backup_warning_item_duplicate">%1$d번째 항목이 중복됩니다.</string>
+    <string name="backup_warning_item_insecure_link">%1$d번째 항목의 링크가 안전하지 않습니다.</string>
+    <string name="backup_warning_sort_invalid">정렬 순서가 유효하지 않습니다.</string>
+    <string name="backup_error_section_too_large">데이터가 %1$d MB로 복구 제한 %2$d MB를 초과합니다.</string>
+    <string name="backup_error_snapshot">안전 사본을 저장할 수 없어 아무것도 변경하지 않았습니다.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. 모든 변경 사항을 되돌렸습니다.</string>
+    <string name="backup_error_save">선택한 위치에 백업을 저장할 수 없습니다.</string>
 </resources>

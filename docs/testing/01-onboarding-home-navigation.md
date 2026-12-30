@@ -2,15 +2,15 @@
 
 > **Phạm vi tài liệu (Milestone M1 — Phase R1):**
 > - **Cold start & Gate khởi động:** `MainActivity.kt` (`installSplashScreen()` `400L` ms gate, `SetupGateLoadingScreen`, deferred sync `1_800L` ms, pointer-blocking `LoadingOverlay` với `minimumDisplayDuration = 1500L`, `CrashReportDialog`).
-> - **Onboarding (`SetupScreen.kt`):** Đủ 11 `SetupPage` steps theo đúng thứ tự trong `buildSetupPages(Build.VERSION.SDK_INT)`: `Welcome`, `MediaPermission`, `NotificationsPermission` (API 33+), `BackupRestore` (`BackupModuleSelectionDialog`), `DirectorySelection` (`FileExplorerDialog`), `ThemeSelection`, `LibraryLayout`, `NavBarLayout` (`NavBarCornerRadiusContent`), `AlarmsPermission` (API 31+), `BatteryOptimization`, `Finish`.
+> - **Onboarding (`SetupScreen.kt`, `screens/setup/`):** 5 bước theo `SetupPage`: `WELCOME`, `PERMISSIONS` (gộp 4 quyền, theo `setupPermissions(sdkInt)`), `LIBRARY` (`FileExplorerDialog`, `BackupModuleSelectionDialog`), `APPEARANCE` (`NavBarCornerRadiusContent` chỉ khi không dùng thanh bên), `FINISH`.
 > - **Điều hướng Thích ứng (`MainActivity.kt`, `AppNavigation.kt`, `Transitions.kt`):** Floating/Full-Width Bottom Navigation Bar (`PlayerInternalNavigationBar.kt`), Tablet/Landscape `PixelPlayNavigationRail.kt` (`80.dp` ↔ `220.dp`), `AppSidebarDrawer.kt`, `NavBarCornerRadiusScreen.kt`, `DismissUndoBar.kt`, chuyển cảnh `topLevelFadeThrough*` vs `aospSharedAxis*`.
 > - **Màn hình Chính & Khám phá:** `HomeScreen.kt` (`YourMixHeader`, `AlbumArtCollage`, `DailyMixSection`, `RecentlyPlayedSection`, `StatsOverviewCard`, `HomeGradientTopBar`, `recentlyPlayedSongs` `rememberSaveable`), `DailyMixScreen.kt`, `RecentlyPlayedScreen.kt`, `StatsScreen.kt`.
 > - **App Shortcuts & Intent Contract:** `shortcuts.xml` (`shuffle_all`), `AppShortcutManager.kt` (`last_playlist`), `MainActivityIntentContract.kt` (`ACTION_SHUFFLE_ALL`, `ACTION_OPEN_PLAYLIST`, `ACTION_PLAY_SONG`, `ACTION_SHOW_PLAYER`).
 >
 > **Ghi chú xác minh từ mã nguồn (Source-Verified Scope Notes):**
-> 1. **Không có bước chọn ngôn ngữ trong `SetupScreen.kt`:** `SetupPage` chỉ gồm 11 bước nêu trên; việc đổi ngôn ngữ thuộc `AppLocaleManager` / Settings chứ không xuất hiện trong luồng Onboarding.
+> 1. **Không có bước chọn ngôn ngữ trong `SetupScreen.kt`:** `SetupPage` chỉ gồm 5 bước nêu trên; việc đổi ngôn ngữ thuộc `AppLocaleManager` / Settings chứ không xuất hiện trong luồng Onboarding.
 > 2. **`AllFilesAccessDialog.kt` & `MANAGE_EXTERNAL_STORAGE`:** `AllFilesAccessDialog` hiện được import trong `MainActivity.kt` cùng `requestAllFilesAccessLauncher`, nhưng không có caller hiển thị trong UI tree vì `AndroidManifest.xml` đã gỡ `MANAGE_EXTERNAL_STORAGE` để tuân thủ Google Play (quyền ghi/xóa file dùng `MediaStore.createWriteRequest()` / `createDeleteRequest()`).
-> 3. **`SetupRestoreDialog` vs `BackupModuleSelectionDialog`:** Ở bước `BackupRestore` trong `SetupScreen.kt`, UI hiện gọi shared dialog `BackupModuleSelectionDialog` (`BackupModuleSelectionDialog.kt`); `SetupRestoreDialog` là `@Composable` `private` trong `SetupScreen.kt` không được gọi trực tiếp.
+> 3. **Khôi phục bản sao lưu khi thiết lập:** dòng "Khôi phục bản sao lưu" ở bước `LIBRARY` mở dialog dùng chung `BackupModuleSelectionDialog`.
 > 4. **`AppSidebarDrawer.kt` trên Phone:** `MainActivity.kt` bọc `Scaffold` trong `AppSidebarDrawer` với `gesturesEnabled = false` và truyền `onOpenSidebar` xuống `HomeScreen.kt`, nhưng `HomeScreen.kt` hiện gắn nút Settings trên `HomeGradientTopBar` đi thẳng tới `Screen.Settings.route` và không gọi `onOpenSidebar()`. Vì vậy trên Phone, `AppSidebarDrawer` không có trigger mở từ `HomeScreen` (mục `Equalizer` mở từ `Settings` hoặc `PixelPlayNavigationRail` trên Tablet).
 
 ---
@@ -125,7 +125,9 @@
 
 ---
 
-## 2. `SetupScreen` (11 `SetupPage` Steps & Permission Gates)
+## 2. `SetupScreen` (5 `SetupPage` & Permission Gates)
+
+> **Đã thay thế (30/12/2026):** phần thiết lập gộp từ 11 trang còn 6 bước (kể cả bước chọn ngôn ngữ, **TC-NEW-042**). Các test case trong mục này mô tả giao diện cũ; dùng **TC-NEW-040** trong `07-pending-fixes.md` thay cho chúng.
 
 ### TC-NAV-006: Onboarding Bước 1–3 (`Welcome`, `MediaPermission`, `NotificationsPermission`) & Gate chặn tiến tiếp
 - **Màn hình / Tính năng:** `SetupScreen` các bước 1–3 — `SetupScreen.kt` (`WelcomePage`, `MediaPermissionPage`, `NotificationsPermissionPage`, `SetupBottomBar`, `isPermissionGateSatisfied`)

@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Müzik Yönetimi</string>
-    <string name="settings_category_music_management_subtitle">Klasörleri yönetin, kitaplığı yenileyin, ayrıştırma seçenekleri</string>
+    <string name="settings_category_music_management_title">Müzik kitaplığı</string>
+    <string name="settings_category_music_management_subtitle">Klasörler, sanatçılar, filtreler</string>
     <string name="settings_category_appearance_title">Görünüm</string>
-    <string name="settings_category_appearance_subtitle">Temalar, düzen ve görsel stiller</string>
-    <string name="settings_category_playback_title">Oynatma</string>
-    <string name="settings_category_playback_subtitle">Ses davranışı, geçişli yumuşatma (crossfade) ve arka planda oynatma</string>
-    <string name="settings_category_behavior_title">Davranış</string>
-    <string name="settings_category_behavior_subtitle">Hareketler, dokunsal geri bildirim ve gezinme davranışı</string>
+    <string name="settings_category_appearance_subtitle">Tema, dil, efektler</string>
+    <string name="settings_category_playback_title">Ses ve oynatma</string>
+    <string name="settings_category_playback_subtitle">Ekolayzer, çapraz geçiş, ses düzeyi</string>
+    <string name="settings_category_behavior_title">Gezinme ve hareketler</string>
+    <string name="settings_category_behavior_subtitle">Gezinme çubuğu, geri hareketi, titreşim</string>
     <string name="settings_category_ai_title">Yapay Zeka Entegrasyonu (β)</string>
-    <string name="settings_category_ai_subtitle">YZ sağlayıcıları, API anahtarları ve model ayarları</string>
+    <string name="settings_category_ai_subtitle">Sağlayıcı, model, kullanım</string>
     <string name="settings_category_backup_title">Yedekle ve Geri Yükle</string>
-    <string name="settings_category_backup_subtitle">Kişisel uygulama verilerinizi dışa aktarın ve kurtarın</string>
-    <string name="settings_category_developer_title">Geliştirici Seçenekleri</string>
-    <string name="settings_category_developer_subtitle">Deneysel özellikler ve hata ayıklama</string>
+    <string name="settings_category_backup_subtitle">Google eşitleme, dışa aktarma, geri yükleme</string>
+    <string name="settings_category_developer_title">Gelişmiş</string>
+    <string name="settings_category_developer_subtitle">Cihaz, deneyler, bakım</string>
     <string name="settings_category_equalizer_title">Ekolayzer</string>
-    <string name="settings_category_equalizer_subtitle">Ses frekanslarını ve hazır ayarları düzenleyin</string>
     <string name="settings_category_device_capabilities_title">Cihaz Yetenekleri</string>
-    <string name="settings_category_device_capabilities_subtitle">Ses özellikleri, kodekler ve çözücü bilgileri</string>
     <string name="settings_category_accounts_title">Hesaplar</string>
     <string name="settings_category_accounts_subtitle">Telegram, Google Drive, NetEase ve diğer hizmetleri yönetin</string>
     <string name="settings_category_about_title">Hakkında</string>
-    <string name="settings_category_about_subtitle">Uygulama bilgisi, sürüm ve katkıda bulunanlar</string>
+    <string name="settings_category_about_subtitle">Sürüm, lisanslar</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">Açık</string>
-    <string name="settings_label_off">Kapalı</string>
-    <string name="settings_label_enabled">Etkin</string>
-    <string name="settings_label_disabled">Devre Dışı</string>
-    <string name="settings_cd_open">Aç</string>
     <string name="settings_cd_select_all">Tümünü seç</string>
     <string name="settings_cd_clear_selection">Seçimi temizle</string>
     <string name="settings_cd_close_notice">Bildirimi kapat</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Kitaplık Yapısı</string>
     <string name="settings_excluded_directories_title">Hariç Tutulan Dizinler</string>
-    <string name="settings_excluded_directories_subtitle">Buradaki klasörler kitaplığınız taranırken atlanacaktır.</string>
     <string name="settings_artists_title">Sanatçılar</string>
-    <string name="settings_artists_subtitle">Çoklu sanatçı ayrıştırma ve düzenleme seçenekleri.</string>
     <string name="settings_filtering_section">Filtreleme</string>
     <string name="settings_min_song_duration">Minimum Şarkı Süresi</string>
     <string name="settings_min_tracks_per_album">Albüm Başına Minimum Parça</string>
     <string name="settings_album_art_cache_limit">Albüm Kapağı Önbellek Sınırı</string>
-    <string name="settings_sync_scanning_section">Senkronizasyon ve Tarama</string>
     <string name="settings_refresh_library_title">Kitaplığı Yenile</string>
     <string name="settings_refresh_library_subtitle">Yeni ve değiştirilmiş dosyalar için kitaplığın tamamını tarayın.</string>
-    <string name="settings_action_full_rescan">Tam Yeniden Tarama</string>
     <string name="settings_label_sync_full_rescan">Tam tarama çalıştırılıyor</string>
     <string name="settings_toast_full_rescan_started">Tam yeniden tarama başlatıldı…</string>
     <string name="settings_toast_library_sync_finished">Kitaplık senkronizasyonu tamamlandı</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Veri tabanı yeniden oluşturuluyor</string>
     <string name="settings_toast_rebuilding_database">Veri tabanı yeniden oluşturuluyor…</string>
     <string name="settings_auto_scan_lrc_title">.lrc dosyalarını otomatik tara</string>
-    <string name="settings_auto_scan_lrc_subtitle">Kitaplık senkronizasyonu sırasında aynı klasördeki .lrc dosyalarını otomatik olarak tara ve ata.</string>
-    <string name="settings_lyrics_management_section">Şarkı Sözü Yönetimi</string>
     <string name="settings_lyrics_source_priority_title">Şarkı Sözü Kaynak Önceliği</string>
     <string name="settings_lyrics_source_priority_subtitle">Şarkı sözleri alınırken ilk olarak hangi kaynağın deneneceğini seçin.</string>
     <string name="settings_lyrics_embedded_first">Önce Gömülü Olanlar</string>
     <string name="settings_lyrics_online_first">Önce Çevrimici Olanlar</string>
     <string name="settings_lyrics_local_first">Önce Yerel (.lrc) Olanlar</string>
     <string name="settings_reset_imported_lyrics_title">İçe Aktarılan Şarkı Sözlerini Sıfırla</string>
-    <string name="settings_reset_imported_lyrics_subtitle">İçe aktarılan tüm şarkı sözlerini veri tabanından kaldırın.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">İçe aktarılan şarkı sözleri sıfırlansın mı?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Bu işlem geri alınamaz.</string>
 
@@ -159,41 +144,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Genel Tema</string>
     <string name="settings_app_language_title">Uygulama Dili</string>
-    <string name="settings_app_language_subtitle">Uygulama arayüzünde kullanılacak dili seçin.</string>
     <string name="settings_language_system">Sistem varsayılanı</string>
-    <string name="settings_language_english">İngilizce</string>
-    <string name="settings_language_spanish">Español</string>
-    <string name="settings_language_german">Almanca</string>
-    <string name="settings_language_french">Fransızca</string>
-    <string name="settings_language_russian">Rusça</string>
-    <string name="settings_language_chinese">Basitleştirilmiş Çince</string>
-    <string name="settings_language_indonesian">Endonezce</string>
-    <string name="settings_language_italian">İtalyanca</string>
-    <string name="settings_language_korean">Korece</string>
-    <string name="settings_language_norwegian_bokmal">Norveççe (Bokmål)</string>
-    <string name="settings_language_turkish">Türkçe</string>
     <string name="settings_app_theme_title">Uygulama Teması</string>
-    <string name="settings_app_theme_subtitle">Açık, koyu tema arasında geçiş yapın veya sistem görünümünü takip edin.</string>
     <string name="settings_theme_light">Açık Tema</string>
     <string name="settings_theme_dark">Koyu Tema</string>
     <string name="settings_theme_follow_system">Sistemi Takip Et</string>
     <string name="settings_smooth_corners_title">Yumuşak Köşeleri Kullan</string>
-    <string name="settings_smooth_corners_subtitle">Estetiği etkili bir şekilde artırmak için karmaşık şekilli köşeler kullanır ancak düşük donanımlı cihazlarda performansı etkileyebilir</string>
-    <string name="settings_disable_blur_all_over_title">Bulanıklık Efektlerini Devre Dışı Bırak</string>
-    <string name="settings_disable_blur_all_over_subtitle">Pil ve kaynak tasarrufu sağlamak için uygulama genelindeki bulanıklık efektlerini kapatın.</string>
     <string name="settings_show_scrollbar_title">Kaydırma Çubuğunu Göster</string>
-    <string name="settings_show_scrollbar_subtitle">Hızlı kaydırma için müzik listesinin kenarında kaydırma çubuğunu göster</string>
-    <string name="settings_now_playing_section">Şu An Çalınan</string>
     <string name="settings_player_theme_title">Oynatıcı Teması</string>
     <string name="settings_player_theme_subtitle">Yüzen oynatıcının görünümünü seçin.</string>
     <string name="settings_player_theme_album_art">Albüm Kapağı</string>
     <string name="settings_player_theme_dynamic">Sistem Dinamik</string>
     <string name="settings_show_player_file_info_title">Oynatıcı dosya bilgisini göster</string>
-    <string name="settings_show_player_file_info_subtitle">Oynatıcı ilerleme bölümünde kodek, bit hızı (bitrate) ve örnekleme hızını gösterir.</string>
     <string name="settings_album_art_palette_title">Albüm Kapağı Palet Stili</string>
-    <string name="settings_album_art_palette_subtitle">Mevcut: %1$s. Canlı önizlemeyi açın ve stil seçin.</string>
     <string name="settings_carousel_style_title">Atlıkarınca (Carousel) Stili</string>
     <string name="settings_carousel_style_subtitle">Albüm atlıkarıncasının görünümünü seçin.</string>
     <string name="settings_carousel_no_peek">Göz Atma Yok</string>
@@ -202,7 +166,6 @@
     <string name="settings_collage_pattern_title">Kolaj Deseni</string>
     <string name="settings_collage_pattern_subtitle">Miksleriniz kolajı için şekil düzenini seçin.</string>
     <string name="settings_auto_rotate_patterns_title">Desenleri Otomatik Döndür</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Ana Sayfa\'yı her ziyaret ettiğinizde kolaj desenleri arasında geçiş yapın.</string>
     <string name="settings_navigation_bar_section">Gezinme Çubuğu</string>
     <string name="settings_navbar_style_title">Gezinme Çubuğu Stili</string>
     <string name="settings_navbar_style_subtitle">Gezinme çubuğunun görünümünü seçin.</string>
@@ -211,8 +174,6 @@
     <string name="settings_compact_mode_title">Kompakt mod</string>
     <string name="settings_compact_mode_subtitle">Yalnızca simgeleri gösterir ve gezinme çubuğu yüksekliğini azaltır.</string>
     <string name="settings_navbar_corner_title">Gezinme Çubuğu Köşe Yarıçapı</string>
-    <string name="settings_navbar_corner_subtitle">Gezinme çubuğunun köşe yarıçapını ayarlayın.</string>
-    <string name="settings_lyrics_screen_section">Şarkı Sözü Ekranı</string>
     <string name="settings_player_button_style_title">Oynatıcı düğme renkleri</string>
     <string name="settings_player_button_style_subtitle">Oynatıcı, şarkı sözü ve kuyruk düğmeleri. Düz düğmeler basılınca veya açıkken albüm rengini alır.</string>
     <string name="settings_player_button_style_blended">Saydam düğmeler</string>
@@ -229,7 +190,6 @@
     <string name="settings_auto_hide_delay_4s">4sn</string>
     <string name="settings_auto_hide_delay_5s">5sn</string>
     <string name="settings_auto_hide_delay_6s">6sn</string>
-    <string name="settings_app_navigation_section">Uygulama Gezinmesi</string>
     <string name="settings_default_tab_title">Varsayılan Sekme</string>
     <string name="settings_default_tab_subtitle">Varsayılan açılış sekmesini seçin.</string>
     <string name="settings_default_tab_home">Ana Sayfa</string>
@@ -267,9 +227,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Arka Planda Oynatma</string>
     <string name="settings_keep_playing_title">Kapatıldıktan sonra oynatmaya devam et</string>
-    <string name="settings_keep_playing_subtitle">Kapalıysa, uygulama son kullanılanlardan kaldırıldığında oynatma durdurulur.</string>
     <string name="settings_battery_optimization_title">Pil Optimizasyonu</string>
-    <string name="settings_battery_optimization_subtitle">Oynatmanın kesintiye uğramasını önlemek için pil optimizasyonunu devre dışı bırakın.</string>
     <string name="settings_toast_battery_already_disabled">Pil optimizasyonu zaten devre dışı bırakılmış</string>
     <string name="settings_toast_battery_settings_unavailable">Pil ayarları açılamadı</string>
     <string name="settings_replaygain_section">Ses Seviyesi Normalleştirme (ReplayGain)</string>
@@ -279,43 +237,26 @@
     <string name="settings_gain_mode_subtitle">Parça: Her şarkıyı tek tek normalleştirir. Albüm: Albüm bazında normalleştirir.</string>
     <string name="settings_gain_mode_track">Parça</string>
     <string name="settings_gain_mode_album">Albüm</string>
-    <string name="settings_cast_section">Yayınla (Cast)</string>
     <string name="settings_cast_autoplay_title">Yayın bağlantısı kurulduğunda/kesildiğinde otomatik oynat</string>
-    <string name="settings_cast_autoplay_subtitle">Yayın bağlantıları arasında geçiş yaptıktan hemen sonra oynatmaya başlayın.</string>
-    <string name="settings_headphones_section">Kulaklıklar</string>
     <string name="settings_headphones_resume_title">Kulaklık tekrar bağlandığında devam et</string>
-    <string name="settings_headphones_resume_subtitle">Kulaklık çıkarıldığı için oynatma duraklatıldıysa, tekrar bağlandığında otomatik olarak devam ettirilir.</string>
-    <string name="settings_queue_transitions_section">Kuyruk ve Geçişler</string>
     <string name="settings_crossfade_title">Geçişli Yumuşatma (Crossfade)</string>
-    <string name="settings_crossfade_subtitle">Şarkılar arasında yumuşak geçişi etkinleştirin.</string>
     <string name="settings_crossfade_duration_title">Geçişli Yumuşatma Süresi</string>
     <string name="settings_hifi_mode_title">Hi-Fi Modu</string>
-    <string name="settings_hifi_mode_supported_subtitle">Float 32-bit ses çıkışı. Cihazınızda oynatırken takılmalar oluyorsa devre dışı bırakın.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Bu cihazda desteklenmiyor (PCM_FLOAT AudioTrack mevcut değil).</string>
     <string name="settings_persistent_shuffle_title">Kalıcı Karışık Çal</string>
-    <string name="settings_persistent_shuffle_subtitle">Uygulama kapatıldıktan sonra bile karışık çalma ayarını hatırla.</string>
     <string name="settings_show_queue_history_title">Kuyruk geçmişini göster</string>
-    <string name="settings_show_queue_history_subtitle">Kuyrukta daha önce çalınan şarkıları gösterir.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Klasörler</string>
     <string name="settings_folder_back_gesture_title">Geri hareketi klasörleri kontrol eder</string>
     <string name="settings_folder_back_gesture_subtitle">Klasörler sekmesinde, sistem geri hareketi Kitaplık\'tan çıkmadan önce klasör geçmişinde geriye gider.</string>
-    <string name="settings_player_gestures_section">Oynatıcı Hareketleri</string>
     <string name="settings_tap_bg_closes_title">Arka plana dokunulduğunda oynatıcıyı kapatır</string>
-    <string name="settings_tap_bg_closes_subtitle">Oynatıcı panelini kapatmak için bulanık arka plana dokunun.</string>
-    <string name="settings_haptics_section">Dokunsal Geribildirim</string>
     <string name="settings_haptic_feedback_title">Dokunsal geribildirim</string>
-    <string name="settings_haptic_feedback_subtitle">Uygulama genelinde titreşimli geri bildirimi etkinleştirin.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">Yapay Zeka Sağlayıcısı</string>
     <string name="settings_ai_provider_title">Sağlayıcı</string>
-    <string name="settings_ai_provider_subtitle">Yapay zeka sağlayıcınızı seçin</string>
     <string name="settings_safe_token_title">Güvenli Token Modu</string>
     <string name="settings_safe_token_on">AÇIK — Hızlı ve ucuz. YZ\'ye minimum veri (~1K token) gönderir.</string>
     <string name="settings_safe_token_off">KAPALI — Derin bağlam. Daha zengin sonuçlar için tam dinleme profilini (~8K token) gönderir.</string>
-    <string name="settings_credentials_section">Kimlik Bilgileri</string>
     <string name="settings_ai_api_key_title">%1$s API Anahtarı</string>
     <string name="settings_ai_api_key_subtitle">%1$s üzerinden edinin</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -326,13 +267,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">Model Seçimi</string>
     <string name="settings_loading_models">Kullanılabilir modeller yükleniyor…</string>
     <string name="settings_models_fetch_failed">Modeller yüklenemedi</string>
     <string name="settings_ai_model_title">YZ Modeli</string>
-    <string name="settings_ai_model_subtitle">Bir model seçin.</string>
     <string name="settings_enter_api_key_placeholder">API Anahtarını Girin</string>
-    <string name="settings_prompt_behavior_section">Komut Sistemi Davranışı</string>
     <string name="settings_system_prompt_title">Sistem Komutu (System Prompt)</string>
     <string name="settings_system_prompt_subtitle">Yapay zekanın nasıl davranacağını özelleştirin.</string>
     <string name="settings_preset_prompts">Hazır Komutlar</string>
@@ -355,23 +293,12 @@
     <string name="settings_ai_clear_logs">Günlükleri Temizle</string>
     <string name="settings_ai_activity_log_title">YZ Etkinlik Günlüğü (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Göster</string>
-    <string name="settings_ai_hide_logs">Gizle</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Yedekleme nasıl çalışır?</string>
     <string name="settings_backup_how_dialog_body">Bölümleri seçin, bir .pxpl dosyası olarak dışa aktarın ve daha sonra içe aktarın. Geri yükleme işlemi yalnızca seçtiğiniz bölümleri değiştirir.</string>
-    <string name="settings_create_backup_section">Yedek Oluştur</string>
     <string name="settings_export_backup_title">Yedeği Dışa Aktar</string>
-    <string name="settings_export_backup_none">Hiçbir bölüm seçilmedi.</string>
-    <string name="settings_export_backup_all">Tüm bölümler seçildi.</string>
-    <string name="settings_export_backup_partial">%2$d bölümden %1$d tanesi seçildi.</string>
-    <string name="settings_export_backup_subtitle">%1$s Bir .pxpl yedekleme dosyası oluşturur.</string>
-    <string name="settings_action_select_export">Seç ve Dışa Aktar</string>
-    <string name="settings_restore_backup_section">Yedeği Geri Yükle</string>
     <string name="settings_import_backup_title">Yedeği İçe Aktar</string>
-    <string name="settings_action_select_restore">Seç ve Geri Yükle</string>
-    <string name="settings_import_backup_subtitle">Son yedeklemelere göz atın veya seçin. Seçilen veriler mevcut verilerin yerine geçecektir.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Yedekleme paketine tam olarak neleri dahil etmek istediğinizi seçin.</string>
@@ -428,38 +355,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Deneyler</string>
     <string name="settings_experimental_title">Deneysel</string>
-    <string name="settings_experimental_subtitle">Oynatıcı arayüzü yükleme deneyleri ve geçişleri.</string>
     <string name="settings_test_setup_title">Kurulum Akışını Test Et</string>
-    <string name="settings_test_setup_subtitle">Test etmek için ilk kurulum ekranını başlatın.</string>
     <string name="settings_maintenance_section">Bakım</string>
     <string name="settings_force_daily_mix_title">Günlük Miksi Yeniden Oluşturmaya Zorla</string>
-    <string name="settings_force_daily_mix_subtitle">Günlük miks çalma listesini hemen yeniden oluşturur.</string>
-    <string name="settings_action_regenerate_daily_mix">Günlük Miksi Yeniden Oluştur</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Günlük Miks Yeniden Oluşturulsun mu?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Bu işlem mevcut miksi silecek ve son dinleme alışkanlıklarınıza göre yeni bir miks oluşturacaktır.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Günlük Miks yeniden oluşturma işlemi başlatıldı</string>
     <string name="settings_force_stats_title">İstatistikleri Yeniden Oluşturmaya Zorla</string>
-    <string name="settings_force_stats_subtitle">Önbelleği temizler ve oynatma istatistiklerini yeniden hesaplar.</string>
     <string name="settings_action_regenerate">Yeniden Oluştur</string>
     <string name="settings_working_label">Çalışıyor…</string>
-    <string name="settings_action_regenerate_stats">İstatistikleri Yeniden Oluştur</string>
     <string name="settings_dialog_regenerate_stats_title">İstatistikler Yeniden Oluşturulsun mu?</string>
     <string name="settings_dialog_regenerate_stats_body">Bu işlem istatistik önbelleğini temizleyecek ve veri tabanı geçmişinden yeniden hesaplama yapılmasını zorunlu kılacaktır.</string>
     <string name="settings_toast_stats_regeneration_started">İstatistikleri yeniden oluşturma işlemi başlatıldı</string>
     <string name="settings_force_palette_title">Albüm Paletini Yeniden Oluşturmaya Zorla</string>
-    <string name="settings_force_palette_subtitle">Her albüm kapağı için önbelleğe alınmış tüm palet varyasyonlarını yeniden oluşturun veya yenilemek için tek bir tane seçin.</string>
-    <string name="settings_action_regenerate_all">Tümünü Yeniden Oluştur</string>
     <string name="settings_dialog_regenerate_palettes_title">Tüm albüm paletleri yeniden oluşturulsun mu?</string>
     <string name="settings_dialog_regenerate_palettes_body">Bu işlem, önbelleğe alınmış tema verilerini temizleyecek ve %1$d benzersiz albüm kapağı için tüm palet stillerini yeniden oluşturacaktır.</string>
-    <string name="settings_regenerating">Yeniden oluşturuluyor…</string>
     <string name="settings_dialog_regenerating_palettes_title">Albüm paletleri yeniden oluşturuluyor…</string>
     <string name="settings_dialog_regenerating_palettes_body">%1$d benzersiz albüm kapağı için önbelleğe alınmış palet varyasyonları yeniden oluşturuluyor. Büyük kitaplıklarda bu işlem biraz zaman alabilir.</string>
     <string name="settings_dialog_palette_progress_format">%1$d / %2$d tamamlandı</string>
     <string name="settings_toast_regenerated_palettes_all">%1$d albüm kapağı paleti yeniden oluşturuldu</string>
     <string name="settings_toast_regenerated_palettes_partial">%2$d albüm kapağı paletinden %1$d tanesi yeniden oluşturuldu</string>
-    <string name="settings_action_choose_song">Şarkı Seç</string>
     <string name="settings_force_palette_partial_hint">Önbelleğe alınmış tema verilerini temizlemek ve albüm kapağından tüm palet stillerini yeniden oluşturmak için bir şarkı seçin.</string>
     <string name="settings_search_title_artist_album_placeholder">Başlık, sanatçı veya albüme göre ara</string>
     <string name="settings_search_no_songs_match">Aramanızla eşleşen şarkı bulunamadı.</string>
@@ -469,7 +385,6 @@
     <string name="settings_dialog_palette_regenerate_failed">%1$s için palet yeniden oluşturulamadı</string>
     <string name="settings_diagnostics_section">Tanılama</string>
     <string name="settings_trigger_crash_title">Test Çökmesi Tetikle</string>
-    <string name="settings_trigger_crash_subtitle">Çökme raporlama sistemini test etmek için bir çökme simüle edin.</string>
     <string name="settings_dev_test_crash_message">Geliştirici Seçeneklerinden tetiklenen test çökmesi - Bu, çökme raporlama sistemini test etmek için kasıtlıdır</string>
 
     <!-- Experimental settings -->
@@ -643,7 +558,94 @@
     <string name="about_cd_open_telegram">Telegram\'ı aç</string>
     <string name="about_cd_contributor_avatar">%1$s avatarı</string>
     <string name="about_cd_contributor_icon">%1$s simgesi</string>
-    <string name="settings_volume_section">Ses</string>
     <string name="settings_pause_on_volume_zero">Ses sıfıra ulaştığında duraklat</string>
-    <string name="settings_pause_on_volume_zero_desc">Ses seviyesi 0\'a ayarlandığında oynatmayı otomatik olarak duraklat</string>
+    <string name="settings_category_player_title">Oynatıcı</string>
+    <string name="settings_category_player_subtitle">Renkler, albüm kapağı, sıra</string>
+    <string name="settings_category_lyrics_title">Şarkı sözleri</string>
+    <string name="settings_category_lyrics_subtitle">Tam ekran, söz kaynağı</string>
+    <string name="settings_ai_prompt_page_title">İstem ve parametreler</string>
+    <string name="settings_album_art_section">Albüm kapağı ve bilgiler</string>
+    <string name="settings_auto_play_pause_section">Otomatik oynatma ve duraklatma</string>
+    <string name="settings_battery_restricted">Kısıtlı. Sistem arka planda müziği durdurabilir.</string>
+    <string name="settings_battery_unrestricted">Kısıtlama yok</string>
+    <string name="settings_blur_effects_title">Bulanıklık efektleri</string>
+    <string name="settings_crossfade_footer">Bir şarkının sonu kısılırken sonraki şarkı yükselir, böylece arada sessizlik olmaz.</string>
+    <string name="settings_crossfade_use">Çapraz geçişi kullan</string>
+    <string name="settings_effects_footer">Uygulama yavaşsa veya pil tasarrufu için yumuşak köşeleri ve bulanıklığı kapatın.</string>
+    <string name="settings_effects_section">Efektler</string>
+    <string name="settings_force_palette_song_title">Tek bir şarkının paletini yeniden oluştur</string>
+    <string name="settings_gestures_section">Hareketler ve titreşim</string>
+    <string name="settings_hifi_mode_summary">1000 kbps üzerindeki şarkılar 32 bit çalınır</string>
+    <string name="settings_immersive_lyrics_use">Sürükleyici şarkı sözlerini kullan</string>
+    <string name="settings_lyrics_source_section">Söz kaynağı</string>
+    <string name="settings_queue_section">Sıra</string>
+    <string name="settings_storage_section">Depolama ve veriler</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Çalma Listeleri</string>
+    <string name="backup_section_playlists_desc">Kendi çalma listeleriniz ve sıralamaları.</string>
+    <string name="backup_section_settings">Genel Ayarlar</string>
+    <string name="backup_section_settings_desc">Temalar, davranış, oynatma ve uygulama tercihleri.</string>
+    <string name="backup_section_favorites">Favoriler</string>
+    <string name="backup_section_favorites_desc">Favori olarak işaretlenen şarkılar.</string>
+    <string name="backup_section_lyrics">Kayıtlı Sözler</string>
+    <string name="backup_section_lyrics_desc">Kaydettiğiniz veya içe aktardığınız şarkı sözleri.</string>
+    <string name="backup_section_search_history">Arama Geçmişi</string>
+    <string name="backup_section_search_history_desc">Uygulamadaki son aramalar.</string>
+    <string name="backup_section_transitions">Geçiş Kuralları</string>
+    <string name="backup_section_transitions_desc">Şarkılar arasındaki özel geçiş ayarları.</string>
+    <string name="backup_section_engagement">Dinleme İstatistikleri</string>
+    <string name="backup_section_engagement_desc">Şarkı başına çalma sayısı ve dinleme süresi.</string>
+    <string name="backup_section_playback_history">Oynatma Geçmişi</string>
+    <string name="backup_section_playback_history_desc">İstatistikler için zamana göre dinleme geçmişi.</string>
+    <string name="backup_section_quick_fill">Özel Türler</string>
+    <string name="backup_section_quick_fill_desc">Oluşturduğunuz türler ve simgeleri.</string>
+    <string name="backup_section_artist_images">Sanatçı Görselleri</string>
+    <string name="backup_section_artist_images_desc">Deezer\'dan kaydedilen sanatçı görseli adresleri.</string>
+    <string name="backup_section_equalizer_desc">Ekolayzer ön ayarlarınız ve ses profilleriniz.</string>
+    <string name="backup_section_ai_logs">Yapay Zekâ Kayıtları</string>
+    <string name="backup_section_ai_logs_desc">Yapay zekâ istekleri ve token kullanımı geçmişi.</string>
+    <string name="backup_progress_prepare_detail">Seçtiğiniz bölümler hazırlanıyor.</string>
+    <string name="backup_progress_collecting">Toplanıyor: %1$s</string>
+    <string name="backup_progress_packaging">Yedek paketleniyor</string>
+    <string name="backup_progress_packaging_detail">.pxpl dosyası oluşturuluyor.</string>
+    <string name="backup_progress_export_done">Yedekleme tamamlandı</string>
+    <string name="backup_progress_export_done_detail">Yedeğiniz başarıyla oluşturuldu.</string>
+    <string name="backup_progress_snapshot">Güvenlik kopyası kaydediliyor</string>
+    <string name="backup_progress_snapshot_detail">Bir sorun olursa diye mevcut verileriniz saklanıyor.</string>
+    <string name="backup_progress_restore_detail">Seçilen bölümler tek tek geri yüklenir.</string>
+    <string name="backup_progress_checked">Denetlendi: %1$s</string>
+    <string name="backup_progress_restoring">Geri yükleniyor: %1$s</string>
+    <string name="backup_progress_restore_done">Geri yükleme tamamlandı</string>
+    <string name="backup_progress_restore_done_detail">Seçilen tüm bölümler geri yüklendi.</string>
+    <string name="backup_error_empty">Yedek dosyası boş veya okunamıyor.</string>
+    <string name="backup_error_cannot_open">Yedek dosyası açılamıyor.</string>
+    <string name="backup_error_too_large">Yedek dosyası %1$d MB sınırını aşıyor.</string>
+    <string name="backup_warning_extension">Dosya adı .pxpl ile bitmiyor, bu yüzden yedek olmayabilir.</string>
+    <string name="backup_error_unknown_format">Bu dosya bir PixelPlayer yedeği değil.</string>
+    <string name="backup_error_unsafe">Bu dosyada güvenli olmayan içerik var, bu yüzden açılmadı.</string>
+    <string name="backup_error_contents_too_large">Dosyanın içeriği %1$d MB sınırını aşıyor.</string>
+    <string name="backup_warning_unexpected_file">Yedekte beklenmeyen bir dosya var: %1$s</string>
+    <string name="backup_error_corrupted">Yedek dosyası bozuk veya eksik.</string>
+    <string name="backup_error_checksum">Veriler kaydedilenle eşleşmiyor, dosya bozulmuş olabilir.</string>
+    <string name="backup_error_schema_old">%1$d numaralı yedek sürümü desteklenmiyor.</string>
+    <string name="backup_warning_schema_new">Bu yedek daha yeni bir uygulama sürümüyle oluşturulmuş (v%1$d). Bazı veriler geri yüklenmeyebilir.</string>
+    <string name="backup_warning_time_future">Yedek tarihi gelecekte görünüyor.</string>
+    <string name="backup_warning_time_old">Yedek tarihi alışılmadık derecede eski.</string>
+    <string name="backup_warning_unknown_section">Uygulama \"%1$s\" bölümünü tanımıyor, bu yüzden atlayacak.</string>
+    <string name="backup_warning_legacy">Bu eski bir yedek (v%1$d). Bazı yeni bölümler bulunmayabilir.</string>
+    <string name="backup_warning_preview_skipped">Bu bölüm %1$d MB, önceden denetlemek için çok büyük.</string>
+    <string name="backup_error_section_missing">Bu bölüm yedek dosyasında yok.</string>
+    <string name="backup_error_section_unreadable">Veriler okunamıyor.</string>
+    <string name="backup_error_too_many">Çok fazla öge var: %1$d (en fazla %2$d).</string>
+    <string name="backup_warning_item_incomplete">%1$d. ögede eksik bilgi var.</string>
+    <string name="backup_warning_item_invalid">%1$d. ögede geçersiz bir değer var.</string>
+    <string name="backup_warning_item_too_long">%1$d. öge çok uzun.</string>
+    <string name="backup_warning_item_duplicate">%1$d. öge yineleniyor.</string>
+    <string name="backup_warning_item_insecure_link">%1$d. ögedeki bağlantı güvenli değil.</string>
+    <string name="backup_warning_sort_invalid">Sıralama düzeni geçersiz.</string>
+    <string name="backup_error_section_too_large">Veriler %1$d MB, %2$d MB geri yükleme sınırını aşıyor.</string>
+    <string name="backup_error_snapshot">Güvenlik kopyası kaydedilemedi, bu yüzden hiçbir şey değiştirilmedi.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. Tüm değişiklikler geri alındı.</string>
+    <string name="backup_error_save">Yedek, seçtiğiniz konuma kaydedilemedi.</string>
 </resources>

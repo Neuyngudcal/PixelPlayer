@@ -61,7 +61,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.theveloper.pixelplay.R
@@ -178,8 +177,8 @@ fun ReorderPresetsSheet(
                                 Text(
                                     text = stringResource(R.string.equalizer_manage_presets_title),
                                     fontFamily = GoogleSansRounded,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontSize = 22.sp,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Medium,
                                         textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface,

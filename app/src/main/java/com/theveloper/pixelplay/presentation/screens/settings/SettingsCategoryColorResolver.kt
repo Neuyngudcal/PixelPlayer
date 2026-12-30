@@ -34,8 +34,8 @@ object SettingsCategoryColorResolver {
         SettingsCategory.BEHAVIOR -> 0xFF3949AB.toInt()           // Deep Indigo
         SettingsCategory.AI_INTEGRATION -> 0xFF00897B.toInt()     // Emerald Teal
         SettingsCategory.BACKUP_RESTORE -> 0xFF5C6BC0.toInt()     // Cobalt Slate
-        SettingsCategory.EQUALIZER -> 0xFFEF6C00.toInt()          // Warm Amber
-        SettingsCategory.DEVICE_CAPABILITIES -> 0xFF0097A7.toInt()// Cyan
+        SettingsCategory.PLAYER -> 0xFFEF6C00.toInt()             // Warm Amber
+        SettingsCategory.LYRICS -> 0xFF0097A7.toInt()             // Cyan
         SettingsCategory.DEVELOPER -> 0xFF2E7D32.toInt()          // Forest Green
         SettingsCategory.ABOUT -> 0xFF546E7A.toInt()              // Cool Neutral
     }

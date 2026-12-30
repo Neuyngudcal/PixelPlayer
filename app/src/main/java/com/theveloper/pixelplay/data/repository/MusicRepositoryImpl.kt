@@ -10,6 +10,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 
+import com.theveloper.pixelplay.data.genre.GenreClassifier
+import com.theveloper.pixelplay.data.genre.GenreGuesser
+import com.theveloper.pixelplay.data.genre.GenreTile
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.repository.ArtistImageRepository
 import dagger.Lazy
@@ -27,6 +30,7 @@ import com.theveloper.pixelplay.data.database.MusicDao
 import com.theveloper.pixelplay.data.database.SearchHistoryDao
 import com.theveloper.pixelplay.data.database.SearchHistoryEntity
 import com.theveloper.pixelplay.data.database.SongEntity
+import com.theveloper.pixelplay.data.database.SongGenreRow
 import com.theveloper.pixelplay.data.database.toAlbum
 import com.theveloper.pixelplay.data.database.toArtist
 import com.theveloper.pixelplay.data.database.toSearchHistoryItem
@@ -754,44 +758,56 @@ class MusicRepositoryImpl @Inject constructor(
         }
     }
 
+    private val genreClassifierFlow: Flow<GenreClassifier>
+        get() = userPreferencesRepository.customGenresFlow
+            .distinctUntilChanged()
+            .map { customGenres -> GenreClassifier(customGenres) }
+
+    /** Every song of the allowed folders with the genre cards it belongs to. */
+    private val songGenresFlow: Flow<SongGenres>
+        get() = combine(
+            directoryFilterFlow,
+            genreClassifierFlow,
+            musicDao.getSongGenreRows()
+        ) { filter, classifier, rows ->
+            val allowedDirs = if (filter.applyFilter) filter.allowedParentDirs.toHashSet() else null
+            SongGenres(
+                rows = rows.filter { allowedDirs == null || it.id < 0 || it.parentDirectoryPath in allowedDirs },
+                classifier = classifier
+            )
+        }
+
+    /** The genre list and the genre pages both read this, so a card's count matches its page. */
+    private class SongGenres(val rows: List<SongGenreRow>, val classifier: GenreClassifier) {
+        private val guesser by lazy {
+            GenreGuesser(rows.asSequence().map { it.artistName to classifier.resolve(it.genre) })
+        }
+
+        fun isUnknown(row: SongGenreRow): Boolean = classifier.resolve(row.genre).isUnknown
+
+        fun tilesOf(row: SongGenreRow): List<GenreTile> {
+            val genre = classifier.resolve(row.genre)
+            return if (genre.isUnknown) listOfNotNull(guesser.guess(row.artistName)) else genre.tiles
+        }
+    }
+
     override fun getMusicByGenre(genreId: String): Flow<List<Song>> {
         return combine(
             userPreferencesRepository.mockGenresEnabledFlow.distinctUntilChanged(),
-            directoryFilterFlow
-        ) { mockEnabled, filter ->
-            mockEnabled to filter
-        }.flatMapLatest { (mockEnabled, filter) ->
-            val genreName = if (mockEnabled) "Mock" else genreId
-            val filterInMemory = shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)
-            val daoDirs = if (filterInMemory) emptyList() else filter.allowedParentDirs
-            val daoApply = filter.applyFilter && !filterInMemory
-            val rawFlow = if (genreName.equals("unknown", ignoreCase = true)) {
-                musicDao.getSongsWithNullGenre(
-                    allowedParentDirs = daoDirs,
-                    applyDirectoryFilter = daoApply
-                )
-            } else {
-                // getSongsByGenreContaining uses a LIKE query so that a song stored as
-                // "Rock, Pop" is returned when browsing either "Rock" or "Pop".
-                musicDao.getSongsByGenreContaining(
-                    genreName = genreName,
-                    genrePrefix = "$genreName,%",          // "Rock,..." / "Rock, ..."
-                    genreSuffixWithSpace = "%, $genreName", // "..., Rock"
-                    genreSuffix = "%,$genreName",          // "...,Rock"
-                    genreMiddleWithSpace = "%, $genreName,%", // "..., Rock,..."
-                    genreMiddle = "%,$genreName,%",        // "...,Rock,..."
-                    allowedParentDirs = daoDirs,
-                    applyDirectoryFilter = daoApply
-                )
-            }
-            if (filterInMemory) {
-                val allowedDirSet = filter.allowedParentDirs.toHashSet()
-                rawFlow.map { entities -> entities.filter { it.isAllowedByDirs(allowedDirSet) } }
-            } else {
-                rawFlow
-            }
-        }.map { entities ->
-            entities.map { it.toSong() }
+            songGenresFlow
+        ) { mockEnabled, songGenres ->
+            val tile = songGenres.classifier.tileFor(if (mockEnabled) "Mock" else genreId)
+            songGenres.rows
+                .filter { row ->
+                    if (tile == null) songGenres.isUnknown(row) else songGenres.tilesOf(row).any { it.id == tile.id }
+                }
+                .map { it.id }
+        }.distinctUntilChanged().flatMapLatest { ids ->
+            querySongsByIdsSafely(ids, allowedParentDirs = emptyList(), applyDirectoryFilter = false)
+                .map { entities ->
+                    val entitiesById = entities.associateBy { it.id }
+                    ids.mapNotNull { entitiesById[it]?.toSong() }
+                }
         }.flowOn(Dispatchers.IO)
     }
 
@@ -1007,61 +1023,23 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getGenres(): Flow<List<Genre>> {
-        return directoryFilterFlow.flatMapLatest { filter ->
-            val genreFlow = if (shouldFilterDirsInMemory(filter.allowedParentDirs, filter.applyFilter)) {
-                val allowedDirSet = filter.allowedParentDirs.toHashSet()
-                musicDao.getAllSongs(emptyList(), false).map { entities ->
-                    val allowedSongs = entities.filter { it.isAllowedByDirs(allowedDirSet) }
-                    val names = allowedSongs
-                        .mapNotNull { it.genre?.takeIf { g -> g.isNotEmpty() } }
-                        .distinct()
-                        .sorted()
-                    val hasUnknown = allowedSongs.any { it.genre.isNullOrEmpty() }
-                    names to hasUnknown
-                }
+        return songGenresFlow.map { songGenres ->
+            val knownGenres = songGenres.rows
+                .flatMap { songGenres.tilesOf(it) }
+                .groupBy { it.id }
+                // An unlisted genre can be spelled in several ways. Always show the same one.
+                .map { (id, tiles) -> buildGenre(id, tiles.minOf { it.name }, tiles.size) }
+                .sortedWith(compareByDescending<Genre> { it.songCount }.thenBy { it.name.lowercase() })
+            val unknownCount = songGenres.rows.count { songGenres.isUnknown(it) }
+            if (unknownCount > 0) {
+                knownGenres + buildGenre(UNKNOWN_GENRE_ID, UNKNOWN_GENRE_NAME, unknownCount)
             } else {
-                combine(
-                    musicDao.getUniqueGenres(
-                        allowedParentDirs = filter.allowedParentDirs,
-                        applyDirectoryFilter = filter.applyFilter
-                    ),
-                    musicDao.hasUnknownGenre(
-                        allowedParentDirs = filter.allowedParentDirs,
-                        applyDirectoryFilter = filter.applyFilter
-                    )
-                ) { genreNames, hasUnknown ->
-                    genreNames to hasUnknown
-                }
+                knownGenres
             }
-            genreFlow.map { (genreNames, hasUnknown) ->
-                val knownGenres = genreNames
-                    .asSequence()
-                    .flatMap { raw -> raw.split(",") } // split "Rock, Pop" → ["Rock", "Pop"]
-                    .map { it.trim() }
-                    .filter { it.isNotBlank() }
-                    .map { buildGenre(it) }
-                    .distinctBy { it.id }
-                    .sortedBy { it.name.lowercase() }
-                    .toList()
-                val unknownAlreadyPresent = knownGenres.any { it.id == UNKNOWN_GENRE_ID }
-                if (hasUnknown && !unknownAlreadyPresent) {
-                    knownGenres + buildGenre(UNKNOWN_GENRE_NAME)
-                } else {
-                    knownGenres
-                }
-            }
-        }.conflate().flowOn(Dispatchers.IO)
+        }.distinctUntilChanged().conflate().flowOn(Dispatchers.IO)
     }
 
-    private fun buildGenre(genreName: String): Genre {
-        val id = if (genreName.equals(UNKNOWN_GENRE_NAME, ignoreCase = true)) {
-            UNKNOWN_GENRE_ID
-        } else {
-            genreName
-                .lowercase()
-                .replace(" ", "_")
-                .replace("/", "_")
-        }
+    private fun buildGenre(id: String, genreName: String, songCount: Int): Genre {
         val lightThemeColor = GenreThemeUtils.getGenreThemeColor(id, isDark = false)
         val darkThemeColor = GenreThemeUtils.getGenreThemeColor(id, isDark = true)
         return Genre(
@@ -1070,7 +1048,8 @@ class MusicRepositoryImpl @Inject constructor(
             lightColorHex = lightThemeColor.container.toHexString(),
             onLightColorHex = lightThemeColor.onContainer.toHexString(),
             darkColorHex = darkThemeColor.container.toHexString(),
-            onDarkColorHex = darkThemeColor.onContainer.toHexString()
+            onDarkColorHex = darkThemeColor.onContainer.toHexString(),
+            songCount = songCount
         )
     }
 

@@ -77,7 +77,6 @@
     <string name="sleep_timer_play_count_label">재생 횟수: %1$s</string>
     <string name="sleep_timer_end_of_current_track">현재 트랙 끝</string>
     <string name="sleep_timer_eot_toast">트랙 끝에서 재생이 중지됩니다.</string>
-    <string name="sleep_timer_cd_switch_on">켜기</string>
     <string name="sleep_timer_custom_time">사용자 지정 시간</string>
     <string name="sleep_timer_cancel_timer">타이머 취소</string>
     <string name="sleep_timer_display_eot">트랙 끝</string>

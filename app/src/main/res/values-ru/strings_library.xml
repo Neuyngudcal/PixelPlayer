@@ -250,7 +250,6 @@
     <string name="library_sort_tap_ascending">Нажмите, чтобы переключить на сортировку по возрастанию</string>
     <string name="library_sort_tap_descending">Нажмите, чтобы переключить на сортировку по убыванию</string>
     <string name="library_sort_keeps_order">Этот способ сортировки сохраняет исходный порядок</string>
-    <string name="library_sort_cd_switch_on">Переключатель включён</string>
 
     <!-- ReorderTabsSheet-->
     <string name="reorder_tabs_sheet_title">Изменить порядок вкладок библиотеки</string>

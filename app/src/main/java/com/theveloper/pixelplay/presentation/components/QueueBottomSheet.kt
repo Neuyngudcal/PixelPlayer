@@ -45,7 +45,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -99,7 +98,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -152,8 +150,6 @@ import com.theveloper.pixelplay.presentation.utils.performAppCompatHapticFeedbac
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
 import com.theveloper.pixelplay.ui.theme.ShapeCache
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -192,7 +188,6 @@ import java.util.RandomAccess
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlin.math.abs
-import com.theveloper.pixelplay.ui.theme.AppMotion
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
@@ -304,124 +299,22 @@ fun QueueBottomSheet(
     val queueCoroutineScope = rememberCoroutineScope()
     val displaySongCount = displaySongs.size
 
-    // Local order used only while previewing a drag reorder.
-    var reorderPreviewOrder by remember { mutableStateOf<List<Int>?>(null) }
-    var reorderPreviewKeys by remember { mutableStateOf<List<Long>?>(null) }
-    var reorderPreviewBaseQueue by remember { mutableStateOf<List<Song>?>(null) }
-    var pendingReorderExpectedIds by remember { mutableStateOf<List<String>?>(null) }
-    var pendingReorderGraceUpdates by remember { mutableIntStateOf(0) }
-
-    // Stable keys for queue rows to prevent state recycling glitches on remove/reorder.
-    // Derived deterministically inside remember(displaySongs, queueIndexOffset) with zero
-    // mutableStateOf writes during composition.
-    val committedKeyTracker = remember { CommittedKeyTracker() }
-    val committedDisplayKeys = remember(displaySongs, queueIndexOffset) {
-        computeCommittedKeys(
-            tracker = committedKeyTracker,
-            newSongs = displaySongs,
-            queueIndexOffset = queueIndexOffset,
-            pendingExpectedIds = pendingReorderExpectedIds,
-            previewKeys = reorderPreviewKeys
-        )
-    }
-    val updatedCommittedDisplayKeys by rememberUpdatedState(committedDisplayKeys)
-
-    // --- REORDER STATE ---
-    var lastMovedFrom by remember { mutableStateOf<Int?>(null) }
-    var lastMovedTo by remember { mutableStateOf<Int?>(null) }
-    var reorderHandleInUse by remember { mutableStateOf(false) }
-    val updatedReorderHandleInUse by rememberUpdatedState(reorderHandleInUse)
-
-    val reorderableState = rememberReorderableLazyListState(
+    val reorder = rememberQueueReorderState(
+        queue = queue,
+        displaySongs = displaySongs,
+        queueIndexOffset = queueIndexOffset,
         lazyListState = listState,
-        onMove = { from, to ->
-            if (reorderPreviewOrder == null) {
-                reorderPreviewBaseQueue = queue
-            }
-            val currentOrder = reorderPreviewOrder
-                ?: List(displaySongCount) { queueIndexOffset + it }
-            val currentKeys = reorderPreviewKeys
-                ?: updatedCommittedDisplayKeys.takeIf { it.size == displaySongCount }
-                ?: List(displaySongCount) { (queueIndexOffset + it).toLong() }
-
-            val keyToLocalIndex = HashMap<Long, Int>(displaySongCount).apply {
-                for (index in 0 until displaySongCount) {
-                    val stableKey = currentKeys.getOrNull(index) ?: (queueIndexOffset + index).toLong()
-                    put(stableKey, index)
-                }
-            }
-
-            fun resolveKeyToIndex(key: Any?): Int? {
-                val stableKey = key as? Long ?: return null
-                keyToLocalIndex[stableKey]?.let { return it }
-                val defaultIndex = (stableKey - queueIndexOffset).toInt()
-                return defaultIndex.takeIf { it in 0 until displaySongCount }
-            }
-
-            val fromLocalIndex = resolveKeyToIndex(from.key) ?: return@rememberReorderableLazyListState
-            val toLocalIndex = resolveKeyToIndex(to.key) ?: return@rememberReorderableLazyListState
-            if (fromLocalIndex == toLocalIndex) return@rememberReorderableLazyListState
-
-            reorderPreviewOrder = currentOrder.toMutableList().apply {
-                add(toLocalIndex, removeAt(fromLocalIndex))
-            }
-            reorderPreviewKeys = currentKeys.toMutableList().apply {
-                add(toLocalIndex, removeAt(fromLocalIndex))
-            }
-            if (lastMovedFrom == null) {
-                lastMovedFrom = fromLocalIndex
-            }
-            lastMovedTo = toLocalIndex
-        },
+        onReorder = onReorder
     )
-    val isReordering by remember {
-        derivedStateOf { reorderableState.isAnyItemDragging }
-    }
-    val updatedIsReordering by rememberUpdatedState(isReordering)
-
-    // Reset local reorder preview outside composition when the queue truly changes.
-    var hasSeenInitialDisplaySongs by remember { mutableStateOf(false) }
-    LaunchedEffect(displaySongs, queueIndexOffset) {
-        val expectedIds = pendingReorderExpectedIds
-        var isProcessed = false
-
-        if (expectedIds != null) {
-            val matchesExpected = displaySongs.size == expectedIds.size &&
-                displaySongs.indices.all { displaySongs[it].id == expectedIds[it] }
-            if (matchesExpected) {
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
-                pendingReorderExpectedIds = null
-                pendingReorderGraceUpdates = 0
-                isProcessed = true
-            } else if (reorderPreviewOrder != null && pendingReorderGraceUpdates > 0) {
-                pendingReorderGraceUpdates -= 1
-                isProcessed = true
-            } else {
-                pendingReorderExpectedIds = null
-                pendingReorderGraceUpdates = 0
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
-            }
-        }
-
-        if (!isProcessed && hasSeenInitialDisplaySongs) {
-            // Queue data changed from external source - safe to clear preview
-            reorderPreviewOrder = null
-            reorderPreviewKeys = null
-            reorderPreviewBaseQueue = null
-        }
-        hasSeenInitialDisplaySongs = true
-    }
+    val isReorderActive = reorder.isActive
+    val updatedIsReorderActive by rememberUpdatedState(isReorderActive)
 
     // Only jump to current song when the actual current song changes (e.g. track skip).
     // This prevents annoying jumps when adding/removing other items in the queue.
     var isFirstScrollByCurrentSongId by remember(currentSongId) { mutableStateOf(true) }
 
     LaunchedEffect(currentSongId) {
-        if (!isReordering && !reorderHandleInUse && currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
+        if (!isReorderActive && currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
             val firstVisible = listState.firstVisibleItemIndex
             val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
             
@@ -444,68 +337,10 @@ fun QueueBottomSheet(
     val updatedCanDragSheet by rememberUpdatedState(canDragSheetFromList)
     var draggingSheetFromList by remember { mutableStateOf(false) }
     var listDragAccumulated by remember { mutableStateOf(0f) }
-    val view = LocalView.current
-    val appHapticsConfig = LocalAppHapticsConfig.current
 
     val updatedOnQueueDragStart by rememberUpdatedState(onQueueDragStart)
     val updatedOnQueueDrag by rememberUpdatedState(onQueueDrag)
     val updatedOnQueueRelease by rememberUpdatedState(onQueueRelease)
-
-    val isAnyItemDragging = reorderableState.isAnyItemDragging
-    var wasDragging by remember { mutableStateOf(false) }
-
-    if (wasDragging && !isAnyItemDragging) {
-        wasDragging = false
-        val fromIndex = lastMovedFrom
-        val toIndex = lastMovedTo
-
-        lastMovedFrom = null
-        lastMovedTo = null
-
-        if (fromIndex != null && toIndex != null) {
-            // Convert display indices to queue indices by adding the offset
-            val fromQueueIndex = fromIndex + queueIndexOffset
-            val toQueueIndex = toIndex + queueIndexOffset
-
-            val fromWithinQueue = fromQueueIndex in queue.indices
-            val toWithinQueue = toQueueIndex in queue.indices
-
-            if (fromWithinQueue && toWithinQueue && fromQueueIndex != toQueueIndex) {
-                val previewBase = reorderPreviewBaseQueue ?: queue
-                val expectedIds = reorderPreviewOrder
-                    ?.mapNotNull { previewBase.getOrNull(it)?.id }
-                    ?.takeIf { it.size == displaySongCount }
-                pendingReorderExpectedIds = expectedIds
-                pendingReorderGraceUpdates = if (expectedIds != null) 6 else 0
-                // Keep reorderPreviewOrder alive so items don't snap back
-                // while we wait for the new queue data to propagate.
-                onReorder(fromQueueIndex, toQueueIndex)
-            } else {
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
-                pendingReorderExpectedIds = null
-                pendingReorderGraceUpdates = 0
-            }
-        } else {
-            reorderPreviewOrder = null
-            reorderPreviewKeys = null
-            reorderPreviewBaseQueue = null
-            pendingReorderExpectedIds = null
-            pendingReorderGraceUpdates = 0
-        }
-    } else if (isAnyItemDragging) {
-        wasDragging = true
-    }
-
-    val activeKeys = reorderPreviewKeys
-        ?: committedDisplayKeys.takeIf { it.size == displaySongCount }
-    val activeSongSource = reorderPreviewBaseQueue ?: queue
-    fun activeQueueIndexAt(index: Int): Int =
-        reorderPreviewOrder?.getOrNull(index) ?: (queueIndexOffset + index)
-
-    fun activeKeyAt(index: Int): Long =
-        activeKeys?.getOrNull(index) ?: (queueIndexOffset + index).toLong()
 
     val queueListShape = remember {
         RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
@@ -522,7 +357,7 @@ fun QueueBottomSheet(
     val listDragConnection = remember(updatedCanDragSheet) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (updatedIsReordering || updatedReorderHandleInUse) return Offset.Zero
+                if (updatedIsReorderActive) return Offset.Zero
 
                 if (draggingSheetFromList) {
                     // While dragging the sheet from the list, keep consuming vertical
@@ -554,7 +389,7 @@ fun QueueBottomSheet(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (updatedIsReordering || updatedReorderHandleInUse) return Velocity.Zero
+                if (updatedIsReorderActive) return Velocity.Zero
 
                 if (draggingSheetFromList && available.y < 0f) {
                     finalizeListDrag(available.y)
@@ -576,7 +411,7 @@ fun QueueBottomSheet(
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (updatedIsReordering || updatedReorderHandleInUse) return Offset.Zero
+                if (updatedIsReorderActive) return Offset.Zero
 
                 if (draggingSheetFromList && source == NestedScrollSource.UserInput && available.y != 0f) {
                     listDragAccumulated += available.y
@@ -587,7 +422,7 @@ fun QueueBottomSheet(
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (updatedIsReordering || updatedReorderHandleInUse) return Velocity.Zero
+                if (updatedIsReorderActive) return Velocity.Zero
 
                 if (draggingSheetFromList) return available.also { finalizeListDrag(available.y) }
                 return Velocity.Zero
@@ -596,7 +431,7 @@ fun QueueBottomSheet(
     }
 
     val directSheetDragModifier =
-        if (updatedIsReordering || updatedReorderHandleInUse) {
+        if (updatedIsReorderActive) {
             Modifier
         } else {
             Modifier.pointerInput(updatedOnQueueDragStart, updatedOnQueueDrag, updatedOnQueueRelease) {
@@ -736,13 +571,13 @@ fun QueueBottomSheet(
                                     shape = queueListShape
                                 )
                                 .then(
-                                    if (isReordering || reorderHandleInUse) {
+                                    if (isReorderActive) {
                                         Modifier
                                     } else {
                                         Modifier.nestedScroll(listDragConnection)
                                     }
                                 ),
-                            userScrollEnabled = !(isReordering || reorderHandleInUse),
+                            userScrollEnabled = !isReorderActive,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(
                                 start = 0.dp,
@@ -756,43 +591,20 @@ fun QueueBottomSheet(
 
                             items(
                                 count = displaySongCount,
-                                key = { index -> activeKeyAt(index) },
+                                key = { index -> reorder.keyAt(index) },
                                 contentType = { "queue_song" }
                             ) { index ->
-                                val queueIndex = activeQueueIndexAt(index)
-                                if (queueIndex !in activeSongSource.indices) return@items
-                                val itemStableKey = activeKeyAt(index)
-                                val song = activeSongSource[queueIndex]
+                                val song = reorder.songAt(index) ?: return@items
+                                val queueIndex = reorder.queueIndexAt(index)
+                                val itemStableKey = reorder.keyAt(index)
                                 val canReorder = index > currentSongDisplayIndex
-                                ReorderableItem(
-                                    state = reorderableState,
-                                    key = itemStableKey,
-                                    enabled = canReorder,
-                                    animateItemModifier = when {
-                                        isReordering || reorderHandleInUse || reorderPreviewOrder != null -> Modifier.animateItem(
-                                            placementSpec = MaterialTheme.motionScheme.slowEffectsSpec()
-                                        )
-                                        else -> Modifier.animateItem(
-                                            fadeInSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT),
-                                            fadeOutSpec = AppMotion.emphasized(AppMotion.DURATION_QUICK),
-                                            placementSpec = AppMotion.emphasized(AppMotion.DURATION_EXIT)
-                                        )
-                                    }
-                                ) { isDragging ->
-                                    val scale by animateFloatAsState(
-                                        targetValue = if (isDragging) 1.015f else 1f,
-                                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                                        label = "scaleAnimation"
-                                    )
-
+                                QueueReorderableRow(
+                                    reorder = reorder,
+                                    rowKey = itemStableKey,
+                                    canReorder = canReorder
+                                ) { rowModifier, isDragging ->
                                     QueuePlaylistSongItem(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 0.dp)
-                                            .graphicsLayer {
-                                                scaleX = scale
-                                                scaleY = scale
-                                            },
+                                        modifier = rowModifier,
                                         onClick = { onPlaySong(song, queueIndex) },
                                         song = song,
                                         isCurrentSong = index == currentSongDisplayIndex,
@@ -809,36 +621,11 @@ fun QueueBottomSheet(
                                         onMoreOptionsClick = { onSongInfoClick(song, queueIndex) },
                                         flatElevation = true,
                                         dragHandle = {
-                                            IconButton(
-                                                onClick = {},
-                                                modifier = Modifier
-                                                    .draggableHandle(
-                                                        onDragStarted = {
-                                                            draggingSheetFromList = false
-                                                            reorderHandleInUse = true
-                                                            performAppCompatHapticFeedback(
-                                                                view,
-                                                                appHapticsConfig,
-                                                                HapticFeedbackConstantsCompat.GESTURE_START
-                                                            )
-                                                        },
-                                                        onDragStopped = {
-                                                            reorderHandleInUse = false
-                                                            performAppCompatHapticFeedback(
-                                                                view,
-                                                                appHapticsConfig,
-                                                                HapticFeedbackConstantsCompat.GESTURE_END
-                                                            )
-                                                        }
-                                                    )
-                                                    .size(48.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.DragIndicator,
-                                                    contentDescription = stringResource(R.string.queue_cd_reorder_song),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
+                                            QueueDragHandle(
+                                                reorder = reorder,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                onDragStarted = { draggingSheetFromList = false }
+                                            )
                                         }
                                     )
                                 }
@@ -2246,82 +2033,4 @@ fun QueuePlaylistSongItem(
             }
         }
     }
-}
-
-private class CommittedKeyTracker(
-    var songIds: List<String> = emptyList(),
-    var keys: List<Long> = emptyList(),
-    var nextKey: Long = 0L
-)
-
-private fun computeCommittedKeys(
-    tracker: CommittedKeyTracker,
-    newSongs: List<Song>,
-    queueIndexOffset: Int,
-    pendingExpectedIds: List<String>?,
-    previewKeys: List<Long>?
-): List<Long> {
-    if (
-        pendingExpectedIds != null &&
-        previewKeys != null &&
-        previewKeys.size == newSongs.size &&
-        newSongs.size == pendingExpectedIds.size &&
-        newSongs.indices.all { newSongs[it].id == pendingExpectedIds[it] }
-    ) {
-        tracker.songIds = pendingExpectedIds
-        tracker.keys = previewKeys
-        return previewKeys
-    }
-
-    // Fast path: common queue-skip case where display list is just a suffix of previous display list.
-    if (tracker.songIds.isNotEmpty() && newSongs.isNotEmpty()) {
-        val firstNewId = newSongs.first().id
-        val startIndex = tracker.songIds.indexOf(firstNewId)
-        if (startIndex >= 0 && startIndex + newSongs.size <= tracker.songIds.size) {
-            var suffixMatches = true
-            for (i in newSongs.indices) {
-                if (tracker.songIds[startIndex + i] != newSongs[i].id) {
-                    suffixMatches = false
-                    break
-                }
-            }
-            if (suffixMatches) {
-                val slicedIds = tracker.songIds.subList(startIndex, startIndex + newSongs.size).toList()
-                val slicedKeys = tracker.keys.subList(startIndex, startIndex + newSongs.size).toList()
-                tracker.songIds = slicedIds
-                tracker.keys = slicedKeys
-                return slicedKeys
-            }
-        }
-    }
-
-    val reusableKeysBySongId = HashMap<String, ArrayDeque<Long>>(tracker.songIds.size)
-    tracker.songIds.forEachIndexed { index, songId ->
-        val key = tracker.keys.getOrNull(index) ?: return@forEachIndexed
-        reusableKeysBySongId.getOrPut(songId) { ArrayDeque() }.addLast(key)
-    }
-
-    var nextKey = if (tracker.songIds.isEmpty() && tracker.keys.isEmpty()) {
-        queueIndexOffset.toLong()
-    } else {
-        tracker.nextKey
-    }
-    val newKeys = ArrayList<Long>(newSongs.size)
-    val newSongIds = ArrayList<String>(newSongs.size)
-    newSongs.forEach { song ->
-        newSongIds.add(song.id)
-        val bucket = reusableKeysBySongId[song.id]
-        val reusedKey = if (bucket != null && bucket.isNotEmpty()) bucket.removeFirst() else null
-        if (reusedKey != null) {
-            newKeys.add(reusedKey)
-        } else {
-            newKeys.add(nextKey)
-            nextKey++
-        }
-    }
-
-    tracker.songIds = newSongIds
-    tracker.keys = newKeys
-    tracker.nextKey = nextKey
-    return newKeys
 }

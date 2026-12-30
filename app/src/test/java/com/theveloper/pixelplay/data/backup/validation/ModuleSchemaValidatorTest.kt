@@ -1,5 +1,6 @@
 package com.theveloper.pixelplay.data.backup.validation
 
+import com.theveloper.pixelplay.data.backup.englishBackupStrings
 import com.theveloper.pixelplay.data.backup.model.BackupSection
 import com.theveloper.pixelplay.data.backup.model.BackupValidationResult
 import com.theveloper.pixelplay.data.backup.model.Severity
@@ -9,7 +10,7 @@ import org.junit.jupiter.api.Test
 class ModuleSchemaValidatorTest {
 
     private val sanitizer = ContentSanitizer()
-    private val validator = ModuleSchemaValidator(sanitizer)
+    private val validator = ModuleSchemaValidator(sanitizer, englishBackupStrings())
 
     @Test
     fun `valid favorites array passes validation`() {

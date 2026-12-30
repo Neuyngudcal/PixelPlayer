@@ -254,7 +254,6 @@
     <string name="library_sort_tap_ascending">Chạm để chuyển sang tăng dần</string>
     <string name="library_sort_tap_descending">Chạm để chuyển sang giảm dần</string>
     <string name="library_sort_keeps_order">Kiểu sắp xếp này giữ nguyên thứ tự gốc</string>
-    <string name="library_sort_cd_switch_on">Công tắc đang bật</string>
 
     <!-- ReorderTabsSheet-->
     <string name="reorder_tabs_sheet_title">Sắp xếp lại thẻ thư viện</string>

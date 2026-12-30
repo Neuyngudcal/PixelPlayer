@@ -10,5 +10,7 @@ data class Genre(
     val lightColorHex: String? = null,
     val onLightColorHex: String? = null,
     val darkColorHex: String? = null,
-    val onDarkColorHex: String? = null
+    val onDarkColorHex: String? = null,
+    /** Songs on the genre page, including those whose genre was guessed. */
+    val songCount: Int = 0
 )

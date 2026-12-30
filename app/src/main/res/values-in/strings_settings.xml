@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Manajemen Musik</string>
-    <string name="settings_category_music_management_subtitle">Kelola folder, segarkan pustaka, opsi penguraian</string>
+    <string name="settings_category_music_management_title">Pustaka musik</string>
+    <string name="settings_category_music_management_subtitle">Folder, artis, filter</string>
     <string name="settings_category_appearance_title">Tampilan</string>
-    <string name="settings_category_appearance_subtitle">Tema, tata letak, dan gaya visual</string>
-    <string name="settings_category_playback_title">Pemutaran</string>
-    <string name="settings_category_playback_subtitle">Perilaku audio, crossfade, dan putar latar belakang</string>
-    <string name="settings_category_behavior_title">Perilaku</string>
-    <string name="settings_category_behavior_subtitle">Gerakan, haptik, dan perilaku navigasi</string>
+    <string name="settings_category_appearance_subtitle">Tema, bahasa, efek</string>
+    <string name="settings_category_playback_title">Suara &amp; pemutaran</string>
+    <string name="settings_category_playback_subtitle">Equalizer, crossfade, volume</string>
+    <string name="settings_category_behavior_title">Navigasi &amp; gestur</string>
+    <string name="settings_category_behavior_subtitle">Bilah navigasi, gestur kembali, getaran</string>
     <string name="settings_category_ai_title">Integrasi AI (β)</string>
-    <string name="settings_category_ai_subtitle">Penyedia AI, kunci API, dan pengaturan model</string>
+    <string name="settings_category_ai_subtitle">Penyedia, model, penggunaan</string>
     <string name="settings_category_backup_title">Cadangkan &amp; Pulihkan</string>
-    <string name="settings_category_backup_subtitle">Ekspor dan pulihkan data aplikasi pribadi Anda</string>
-    <string name="settings_category_developer_title">Opsi Pengembang</string>
-    <string name="settings_category_developer_subtitle">Fitur eksperimental dan debugging</string>
+    <string name="settings_category_backup_subtitle">Sinkronisasi Google, ekspor, pulihkan</string>
+    <string name="settings_category_developer_title">Lanjutan</string>
+    <string name="settings_category_developer_subtitle">Perangkat, eksperimen, pemeliharaan</string>
     <string name="settings_category_equalizer_title">Equalizer</string>
-    <string name="settings_category_equalizer_subtitle">Sesuaikan frekuensi audio dan preset</string>
     <string name="settings_category_device_capabilities_title">Kemampuan Perangkat</string>
-    <string name="settings_category_device_capabilities_subtitle">Spek audio, codec, dan info dekoder</string>
     <string name="settings_category_accounts_title">Akun</string>
     <string name="settings_category_accounts_subtitle">Kelola Telegram, Google Drive, NetEase, dan layanan lainnya</string>
     <string name="settings_category_about_title">Tentang</string>
-    <string name="settings_category_about_subtitle">Info aplikasi, versi, dan kredit</string>
+    <string name="settings_category_about_subtitle">Versi, lisensi</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">Nyala</string>
-    <string name="settings_label_off">Mati</string>
-    <string name="settings_label_enabled">Diaktifkan</string>
-    <string name="settings_label_disabled">Dinonaktifkan</string>
-    <string name="settings_cd_open">Buka</string>
     <string name="settings_cd_select_all">Pilih semua</string>
     <string name="settings_cd_clear_selection">Bersihkan pilihan</string>
     <string name="settings_cd_close_notice">Tutup pemberitahuan</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Struktur Pustaka</string>
     <string name="settings_excluded_directories_title">Direktori yang Dikecualikan</string>
-    <string name="settings_excluded_directories_subtitle">Folder di sini akan dilewati saat memindai pustaka Anda.</string>
     <string name="settings_artists_title">Artis</string>
-    <string name="settings_artists_subtitle">Opsi penguraian dan pengorganisasian multi-artis.</string>
     <string name="settings_filtering_section">Penyaringan</string>
     <string name="settings_min_song_duration">Durasi Lagu Minimum</string>
     <string name="settings_min_tracks_per_album">Jumlah Trek Minimum per Album</string>
     <string name="settings_album_art_cache_limit">Batas Cache Sampul Album</string>
-    <string name="settings_sync_scanning_section">Sinkronisasi dan Pemindaian</string>
     <string name="settings_refresh_library_title">Segarkan Pustaka</string>
     <string name="settings_refresh_library_subtitle">Pindai seluruh pustaka untuk file baru dan yang dimodifikasi.</string>
-    <string name="settings_action_full_rescan">Pindai Ulang Penuh</string>
     <string name="settings_label_sync_full_rescan">Menjalankan pemindaian ulang penuh</string>
     <string name="settings_toast_full_rescan_started">Pemindaian ulang penuh dimulai…</string>
     <string name="settings_toast_library_sync_finished">Sinkronisasi pustaka selesai</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Membangun kembali database</string>
     <string name="settings_toast_rebuilding_database">Membangun kembali database…</string>
     <string name="settings_auto_scan_lrc_title">Pindai otomatis file .lrc</string>
-    <string name="settings_auto_scan_lrc_subtitle">Secara otomatis memindai dan menetapkan file .lrc di folder yang sama selama sinkronisasi pustaka.</string>
-    <string name="settings_lyrics_management_section">Manajemen Lirik</string>
     <string name="settings_lyrics_source_priority_title">Prioritas Sumber Lirik</string>
     <string name="settings_lyrics_source_priority_subtitle">Pilih sumber mana yang akan dicoba terlebih dahulu saat mengambil lirik.</string>
     <string name="settings_lyrics_embedded_first">Tertanam Terlebih Dahulu</string>
     <string name="settings_lyrics_online_first">Online Terlebih Dahulu</string>
     <string name="settings_lyrics_local_first">Lokal (.lrc) Terlebih Dahulu</string>
     <string name="settings_reset_imported_lyrics_title">Reset Lirik yang Diimpor</string>
-    <string name="settings_reset_imported_lyrics_subtitle">Hapus semua lirik yang diimpor dari database.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">Reset lirik yang diimpor?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Tindakan ini tidak dapat dibatalkan.</string>
 
@@ -155,41 +140,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Tema Global</string>
     <string name="settings_app_language_title">Bahasa Aplikasi</string>
-    <string name="settings_app_language_subtitle">Pilih bahasa yang digunakan di seluruh antarmuka aplikasi.</string>
     <string name="settings_language_system">Default sistem</string>
-    <string name="settings_language_english">Inggris</string>
-    <string name="settings_language_spanish">Spanyol</string>
-    <string name="settings_language_german">Jerman</string>
-    <string name="settings_language_french">Prancis</string>
-    <string name="settings_language_russian">Rusia</string>
-    <string name="settings_language_chinese">Tionghoa (Sederhana)</string>
-    <string name="settings_language_indonesian">Indonesia</string>
-    <string name="settings_language_italian">Italia</string>
-    <string name="settings_language_korean">Korea</string>
-    <string name="settings_language_norwegian_bokmal">Norwegia (Bokmål)</string>
-    <string name="settings_language_turkish">Turki</string>
     <string name="settings_app_theme_title">Tema Aplikasi</string>
-    <string name="settings_app_theme_subtitle">Beralih antara terang, gelap, atau ikuti tampilan sistem.</string>
     <string name="settings_theme_light">Tema Terang</string>
     <string name="settings_theme_dark">Tema Gelap</string>
     <string name="settings_theme_follow_system">Ikuti Sistem</string>
     <string name="settings_smooth_corners_title">Gunakan Sudut Halus</string>
-    <string name="settings_smooth_corners_subtitle">Gunakan sudut berbentuk kompleks yang secara efektif meningkatkan estetika tetapi mungkin memengaruhi performa pada perangkat berspesifikasi rendah</string>
-    <string name="settings_disable_blur_all_over_title">Nonaktifkan Efek Blur</string>
-    <string name="settings_disable_blur_all_over_subtitle">Matikan efek blur di seluruh aplikasi untuk menghemat baterai dan sumber daya.</string>
     <string name="settings_show_scrollbar_title">Tampilkan Scrollbar</string>
-    <string name="settings_show_scrollbar_subtitle">Menampilkan scrollbar samping pada daftar musik untuk navigasi cepat.</string>
-    <string name="settings_now_playing_section">Sedang Diputar</string>
     <string name="settings_player_theme_title">Tema Pemutar</string>
     <string name="settings_player_theme_subtitle">Pilih tampilan untuk pemutar melayang.</string>
     <string name="settings_player_theme_album_art">Sampul Album</string>
     <string name="settings_player_theme_dynamic">Dinamis Sistem</string>
     <string name="settings_show_player_file_info_title">Tampilkan info file pemutar</string>
-    <string name="settings_show_player_file_info_subtitle">Tampilkan codec, bitrate, dan sample rate di bagian progres pemutar.</string>
     <string name="settings_album_art_palette_title">Gaya Palet Sampul Album</string>
-    <string name="settings_album_art_palette_subtitle">Saat ini: %1$s. Buka pratinjau langsung dan pilih gaya.</string>
     <string name="settings_carousel_style_title">Gaya Karousel</string>
     <string name="settings_carousel_style_subtitle">Pilih tampilan untuk karousel album.</string>
     <string name="settings_carousel_no_peek">Tanpa Intip</string>
@@ -198,7 +162,6 @@
     <string name="settings_collage_pattern_title">Pola Kolase</string>
     <string name="settings_collage_pattern_subtitle">Pilih susunan bentuk untuk kolase Mix Anda.</string>
     <string name="settings_auto_rotate_patterns_title">Putar Pola Otomatis</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Berganti-ganti pola kolase setiap kali Anda mengunjungi Beranda.</string>
     <string name="settings_navigation_bar_section">Bilah Navigasi</string>
     <string name="settings_navbar_style_title">Gaya NavBar</string>
     <string name="settings_navbar_style_subtitle">Pilih tampilan untuk bilah navigasi.</string>
@@ -207,8 +170,6 @@
     <string name="settings_compact_mode_title">Mode ringkas</string>
     <string name="settings_compact_mode_subtitle">Tampilkan hanya ikon dan kurangi tinggi navbar.</string>
     <string name="settings_navbar_corner_title">Radius Sudut NavBar</string>
-    <string name="settings_navbar_corner_subtitle">Sesuaikan radius sudut bilah navigasi.</string>
-    <string name="settings_lyrics_screen_section">Layar Lirik</string>
     <string name="settings_player_button_style_title">Warna tombol pemutar</string>
     <string name="settings_player_button_style_subtitle">Tombol pemutar, lirik, dan antrean. Tombol solid memakai warna album saat ditekan atau aktif.</string>
     <string name="settings_player_button_style_blended">Tombol transparan</string>
@@ -225,7 +186,6 @@
     <string name="settings_auto_hide_delay_4s">4d</string>
     <string name="settings_auto_hide_delay_5s">5d</string>
     <string name="settings_auto_hide_delay_6s">6d</string>
-    <string name="settings_app_navigation_section">Navigasi Aplikasi</string>
     <string name="settings_default_tab_title">Tab Default</string>
     <string name="settings_default_tab_subtitle">Pilih tab peluncuran Default.</string>
     <string name="settings_default_tab_home">Beranda</string>
@@ -263,9 +223,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Pemutaran Latar Belakang</string>
     <string name="settings_keep_playing_title">Tetap putar setelah ditutup</string>
-    <string name="settings_keep_playing_subtitle">Jika mati, menghapus aplikasi dari daftar terbaru akan menghentikan pemutaran.</string>
     <string name="settings_battery_optimization_title">Optimalisasi Baterai</string>
-    <string name="settings_battery_optimization_subtitle">Nonaktifkan optimalisasi baterai untuk mencegah gangguan pemutaran.</string>
     <string name="settings_toast_battery_already_disabled">Optimalisasi baterai sudah dinonaktifkan</string>
     <string name="settings_toast_battery_settings_unavailable">Tidak dapat membuka pengaturan baterai</string>
     <string name="settings_replaygain_section">Normalisasi Volume (ReplayGain)</string>
@@ -275,43 +233,26 @@
     <string name="settings_gain_mode_subtitle">Trek: normalkan setiap lagu. Album: normalkan per album.</string>
     <string name="settings_gain_mode_track">Trek</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Cast</string>
     <string name="settings_cast_autoplay_title">Putar otomatis saat cast terhubung/terputus</string>
-    <string name="settings_cast_autoplay_subtitle">Mulai memutar segera setelah beralih koneksi cast.</string>
-    <string name="settings_headphones_section">Headphone</string>
     <string name="settings_headphones_resume_title">Lanjutkan saat headphone terhubung kembali</string>
-    <string name="settings_headphones_resume_subtitle">Jika pemutaran dijeda karena headphone dilepas, lanjutkan secara otomatis saat terhubung kembali.</string>
-    <string name="settings_queue_transitions_section">Antrean dan Transisi</string>
     <string name="settings_crossfade_title">Crossfade</string>
-    <string name="settings_crossfade_subtitle">Aktifkan transisi halus antar lagu.</string>
     <string name="settings_crossfade_duration_title">Durasi Crossfade</string>
     <string name="settings_hifi_mode_title">Mode Hi-Fi</string>
-    <string name="settings_hifi_mode_supported_subtitle">Output audio Float 32-bit. Nonaktifkan jika pemutaran tersendat di perangkat Anda.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Tidak didukung di perangkat ini (PCM_FLOAT AudioTrack tidak tersedia).</string>
     <string name="settings_persistent_shuffle_title">Acak Persisten</string>
-    <string name="settings_persistent_shuffle_subtitle">Ingat pengaturan acak bahkan setelah menutup aplikasi.</string>
     <string name="settings_show_queue_history_title">Tampilkan riwayat antrean</string>
-    <string name="settings_show_queue_history_subtitle">Tampilkan lagu yang diputar sebelumnya di antrean.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Folder</string>
     <string name="settings_folder_back_gesture_title">Gerakan kembali mengontrol folder</string>
     <string name="settings_folder_back_gesture_subtitle">Di tab Folder, tombol kembali sistem menavigasi tumpukan folder sebelum meninggalkan Pustaka.</string>
-    <string name="settings_player_gestures_section">Gerakan Pemutar</string>
     <string name="settings_tap_bg_closes_title">Ketuk latar belakang menutup pemutar</string>
-    <string name="settings_tap_bg_closes_subtitle">Ketuk latar belakang yang kabur untuk menutup panel pemutar.</string>
-    <string name="settings_haptics_section">Haptic</string>
     <string name="settings_haptic_feedback_title">Haptic feedback</string>
-    <string name="settings_haptic_feedback_subtitle">Aktifkan haptic feedback di seluruh aplikasi.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">Penyedia AI</string>
     <string name="settings_ai_provider_title">Penyedia</string>
-    <string name="settings_ai_provider_subtitle">Pilih penyedia AI Anda</string>
     <string name="settings_safe_token_title">Mode Token Aman</string>
     <string name="settings_safe_token_on">NYALA — Cepat &amp; murah. Mengirim data minimal (~1K token) ke AI.</string>
     <string name="settings_safe_token_off">MATI — Konteks mendalam. Mengirim profil mendengarkan lengkap (~8K token) untuk hasil yang lebih kaya.</string>
-    <string name="settings_credentials_section">Kredensial</string>
     <string name="settings_ai_api_key_title">API Key %1$s</string>
     <string name="settings_ai_api_key_subtitle">Dapatkan dari %1$s</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -322,13 +263,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">Pemilihan Model</string>
     <string name="settings_loading_models">Memuat model yang tersedia…</string>
     <string name="settings_models_fetch_failed">Gagal memuat model</string>
     <string name="settings_ai_model_title">Model AI</string>
-    <string name="settings_ai_model_subtitle">Pilih sebuah model.</string>
     <string name="settings_enter_api_key_placeholder">Masukkan API Key</string>
-    <string name="settings_prompt_behavior_section">Perilaku Prompt</string>
     <string name="settings_system_prompt_title">Prompt Sistem</string>
     <string name="settings_system_prompt_subtitle">Sesuaikan cara AI berperilaku.</string>
     <string name="settings_preset_prompts">Preset Prompt</string>
@@ -351,23 +289,12 @@
     <string name="settings_ai_clear_logs">Bersihkan Log</string>
     <string name="settings_ai_activity_log_title">Log Aktivitas AI (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Tampilkan</string>
-    <string name="settings_ai_hide_logs">Sembunyikan</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Cara kerja pencadangan</string>
     <string name="settings_backup_how_dialog_body">Pilih bagian, ekspor file .pxpl, dan impor nanti. Pemulihan hanya menggantikan bagian yang Anda pilih.</string>
-    <string name="settings_create_backup_section">Buat Cadangan</string>
     <string name="settings_export_backup_title">Ekspor Cadangan</string>
-    <string name="settings_export_backup_none">Tidak ada bagian yang dipilih.</string>
-    <string name="settings_export_backup_all">Semua bagian dipilih.</string>
-    <string name="settings_export_backup_partial">Terpilih %1$d dari %2$d bagian.</string>
-    <string name="settings_export_backup_subtitle">%1$s Membuat file cadangan .pxpl.</string>
-    <string name="settings_action_select_export">Pilih &amp; Ekspor</string>
-    <string name="settings_restore_backup_section">Pulihkan Cadangan</string>
     <string name="settings_import_backup_title">Impor Cadangan</string>
-    <string name="settings_action_select_restore">Pilih &amp; Pulihkan</string>
-    <string name="settings_import_backup_subtitle">Telusuri atau pilih dari cadangan terbaru. Data yang dipilih akan menggantikan data saat ini.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Pilih dengan tepat apa yang ingin Anda sertakan dalam paket cadangan.</string>
@@ -424,38 +351,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Eksperimen</string>
     <string name="settings_experimental_title">Eksperimental</string>
-    <string name="settings_experimental_subtitle">Eksperimen pemuatan UI pemutar dan tombol pengalih.</string>
     <string name="settings_test_setup_title">Uji Alur Penyiapan</string>
-    <string name="settings_test_setup_subtitle">Luncurkan layar penyiapan orientasi untuk pengujian.</string>
     <string name="settings_maintenance_section">Pemeliharaan</string>
     <string name="settings_force_daily_mix_title">Paksa Regenerasi Daily Mix</string>
-    <string name="settings_force_daily_mix_subtitle">Membuat ulang daftar putar daily mix segera.</string>
-    <string name="settings_action_regenerate_daily_mix">Regenerasi Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Regenerasi Daily Mix?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Ini akan membuang mix saat ini dan menghasilkan yang baru berdasarkan kebiasaan mendengarkan baru-baru ini.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Regenerasi Daily Mix dimulai</string>
     <string name="settings_force_stats_title">Paksa Regenerasi Statistik</string>
-    <string name="settings_force_stats_subtitle">Bersihkan cache dan hitung ulang statistik pemutaran.</string>
     <string name="settings_action_regenerate">Regenerasi</string>
     <string name="settings_working_label">Bekerja…</string>
-    <string name="settings_action_regenerate_stats">Regenerasi Statistik</string>
     <string name="settings_dialog_regenerate_stats_title">Regenerasi Statistik?</string>
     <string name="settings_dialog_regenerate_stats_body">Ini akan menghapus cache statistik dan memaksa perhitungan ulang dari riwayat database.</string>
     <string name="settings_toast_stats_regeneration_started">Regenerasi statistik dimulai</string>
     <string name="settings_force_palette_title">Paksa Regenerasi Palet Album</string>
-    <string name="settings_force_palette_subtitle">Bangun kembali semua varian palet yang dicache untuk setiap sampul album, atau pilih satu saja untuk disegarkan.</string>
-    <string name="settings_action_regenerate_all">Regenerasi Semua</string>
     <string name="settings_dialog_regenerate_palettes_title">Regenerasi semua palet album?</string>
     <string name="settings_dialog_regenerate_palettes_body">Ini akan membersihkan data tema yang dicache dan membangun kembali semua gaya palet untuk %1$d sampul album unik.</string>
-    <string name="settings_regenerating">Meregenerasi…</string>
     <string name="settings_dialog_regenerating_palettes_title">Meregenerasi palet album…</string>
     <string name="settings_dialog_regenerating_palettes_body">Membangun kembali varian palet yang dicache untuk %1$d sampul album unik. Ini mungkin memakan waktu lama pada pustaka besar.</string>
     <string name="settings_dialog_palette_progress_format">%1$d dari %2$d selesai</string>
     <string name="settings_toast_regenerated_palettes_all">Berhasil meregenerasi %1$d palet sampul album</string>
     <string name="settings_toast_regenerated_palettes_partial">Meregenerasi %1$d dari %2$d palet sampul album</string>
-    <string name="settings_action_choose_song">Pilih Lagu</string>
     <string name="settings_force_palette_partial_hint">Pilih lagu untuk membersihkan data tema yang dicache dan meregenerasi semua gaya palet dari sampul album.</string>
     <string name="settings_search_title_artist_album_placeholder">Cari berdasarkan judul, artis, atau album</string>
     <string name="settings_search_no_songs_match">Tidak ada lagu yang cocok dengan pencarian Anda.</string>
@@ -465,7 +381,6 @@
     <string name="settings_dialog_palette_regenerate_failed">Tidak dapat meregenerasi palet untuk %1$s</string>
     <string name="settings_diagnostics_section">Diagnostik</string>
     <string name="settings_trigger_crash_title">Picu Crash Uji Coba</string>
-    <string name="settings_trigger_crash_subtitle">Simulasikan crash untuk menguji sistem pelaporan crash.</string>
     <string name="settings_dev_test_crash_message">Crash uji coba dipicu dari Opsi Pengembang - Ini disengaja untuk menguji sistem pelaporan crash</string>
 
     <!-- Experimental settings -->
@@ -639,7 +554,94 @@
     <string name="about_cd_open_telegram">Buka Telegram</string>
     <string name="about_cd_contributor_avatar">Avatar %1$s</string>
     <string name="about_cd_contributor_icon">Ikon %1$s</string>
-    <string name="settings_volume_section">Volume</string>
     <string name="settings_pause_on_volume_zero">Jeda saat volume mencapai nol</string>
-    <string name="settings_pause_on_volume_zero_desc">Otomatis menjeda pemutaran saat volume diatur ke 0</string>
+    <string name="settings_category_player_title">Pemutar</string>
+    <string name="settings_category_player_subtitle">Warna, sampul album, antrean</string>
+    <string name="settings_category_lyrics_title">Lirik</string>
+    <string name="settings_category_lyrics_subtitle">Layar penuh, sumber lirik</string>
+    <string name="settings_ai_prompt_page_title">Prompt dan parameter</string>
+    <string name="settings_album_art_section">Sampul album dan info</string>
+    <string name="settings_auto_play_pause_section">Putar dan jeda otomatis</string>
+    <string name="settings_battery_restricted">Dibatasi. Sistem dapat menghentikan musik di latar belakang.</string>
+    <string name="settings_battery_unrestricted">Tidak dibatasi</string>
+    <string name="settings_blur_effects_title">Efek blur</string>
+    <string name="settings_crossfade_footer">Akhir lagu mengecil saat lagu berikutnya mulai terdengar, sehingga tidak ada jeda hening.</string>
+    <string name="settings_crossfade_use">Gunakan crossfade</string>
+    <string name="settings_effects_footer">Matikan sudut halus dan blur jika aplikasi terasa lambat atau untuk menghemat baterai.</string>
+    <string name="settings_effects_section">Efek</string>
+    <string name="settings_force_palette_song_title">Buat ulang palet satu lagu</string>
+    <string name="settings_gestures_section">Gestur dan getaran</string>
+    <string name="settings_hifi_mode_summary">Lagu di atas 1000 kbps diputar dalam 32-bit</string>
+    <string name="settings_immersive_lyrics_use">Gunakan lirik imersif</string>
+    <string name="settings_lyrics_source_section">Sumber lirik</string>
+    <string name="settings_queue_section">Antrean</string>
+    <string name="settings_storage_section">Penyimpanan dan data</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Playlist</string>
+    <string name="backup_section_playlists_desc">Playlist buatan Anda dan urutannya.</string>
+    <string name="backup_section_settings">Pengaturan umum</string>
+    <string name="backup_section_settings_desc">Tema, perilaku, pemutaran, dan preferensi aplikasi.</string>
+    <string name="backup_section_favorites">Favorit</string>
+    <string name="backup_section_favorites_desc">Lagu yang ditandai sebagai favorit.</string>
+    <string name="backup_section_lyrics">Lirik tersimpan</string>
+    <string name="backup_section_lyrics_desc">Lirik yang Anda simpan atau impor.</string>
+    <string name="backup_section_search_history">Riwayat pencarian</string>
+    <string name="backup_section_search_history_desc">Kata pencarian terbaru di aplikasi.</string>
+    <string name="backup_section_transitions">Aturan transisi</string>
+    <string name="backup_section_transitions_desc">Transisi khusus antarlagu.</string>
+    <string name="backup_section_engagement">Statistik mendengarkan</string>
+    <string name="backup_section_engagement_desc">Jumlah putar dan durasi dengar per lagu.</string>
+    <string name="backup_section_playback_history">Riwayat pemutaran</string>
+    <string name="backup_section_playback_history_desc">Riwayat mendengarkan menurut waktu untuk statistik.</string>
+    <string name="backup_section_quick_fill">Genre khusus</string>
+    <string name="backup_section_quick_fill_desc">Genre buatan Anda dan ikonnya.</string>
+    <string name="backup_section_artist_images">Gambar artis</string>
+    <string name="backup_section_artist_images_desc">Alamat gambar artis tersimpan dari Deezer.</string>
+    <string name="backup_section_equalizer_desc">Preset equalizer dan profil audio Anda.</string>
+    <string name="backup_section_ai_logs">Log aktivitas AI</string>
+    <string name="backup_section_ai_logs_desc">Riwayat permintaan AI dan pemakaian token.</string>
+    <string name="backup_progress_prepare_detail">Menyiapkan bagian yang Anda pilih.</string>
+    <string name="backup_progress_collecting">Mengumpulkan: %1$s</string>
+    <string name="backup_progress_packaging">Mengemas cadangan</string>
+    <string name="backup_progress_packaging_detail">Membuat file .pxpl.</string>
+    <string name="backup_progress_export_done">Pencadangan selesai</string>
+    <string name="backup_progress_export_done_detail">Cadangan berhasil dibuat.</string>
+    <string name="backup_progress_snapshot">Menyimpan salinan pengaman</string>
+    <string name="backup_progress_snapshot_detail">Data saat ini disimpan untuk berjaga-jaga jika terjadi kesalahan.</string>
+    <string name="backup_progress_restore_detail">Bagian yang dipilih dipulihkan satu per satu.</string>
+    <string name="backup_progress_checked">Sudah diperiksa: %1$s</string>
+    <string name="backup_progress_restoring">Memulihkan: %1$s</string>
+    <string name="backup_progress_restore_done">Pemulihan selesai</string>
+    <string name="backup_progress_restore_done_detail">Semua bagian yang dipilih telah dipulihkan.</string>
+    <string name="backup_error_empty">File cadangan kosong atau tidak dapat dibaca.</string>
+    <string name="backup_error_cannot_open">File cadangan tidak dapat dibuka.</string>
+    <string name="backup_error_too_large">File cadangan melebihi batas %1$d MB.</string>
+    <string name="backup_warning_extension">Nama file tidak berakhiran .pxpl, jadi mungkin bukan cadangan.</string>
+    <string name="backup_error_unknown_format">File ini bukan cadangan PixelPlayer.</string>
+    <string name="backup_error_unsafe">File ini berisi konten tidak aman sehingga tidak dibuka.</string>
+    <string name="backup_error_contents_too_large">Isi file ini melebihi batas %1$d MB.</string>
+    <string name="backup_warning_unexpected_file">Ada file tak terduga di cadangan: %1$s</string>
+    <string name="backup_error_corrupted">File cadangan rusak atau tidak lengkap.</string>
+    <string name="backup_error_checksum">Data tidak cocok dengan yang disimpan, file mungkin rusak.</string>
+    <string name="backup_error_schema_old">Versi cadangan %1$d tidak didukung.</string>
+    <string name="backup_warning_schema_new">Cadangan ini dibuat oleh versi aplikasi yang lebih baru (v%1$d). Sebagian data mungkin tidak dipulihkan.</string>
+    <string name="backup_warning_time_future">Tanggal cadangan ada di masa depan.</string>
+    <string name="backup_warning_time_old">Tanggal cadangan terlalu lama.</string>
+    <string name="backup_warning_unknown_section">Aplikasi tidak mengenali bagian \"%1$s\", jadi akan dilewati.</string>
+    <string name="backup_warning_legacy">Ini cadangan lama (v%1$d). Beberapa bagian baru mungkin tidak tersedia.</string>
+    <string name="backup_warning_preview_skipped">Bagian ini berukuran %1$d MB, terlalu besar untuk diperiksa lebih dulu.</string>
+    <string name="backup_error_section_missing">Bagian ini tidak ada di file cadangan.</string>
+    <string name="backup_error_section_unreadable">Data tidak dapat dibaca.</string>
+    <string name="backup_error_too_many">Terlalu banyak entri: %1$d (maksimal %2$d).</string>
+    <string name="backup_warning_item_incomplete">Informasi pada entri %1$d tidak lengkap.</string>
+    <string name="backup_warning_item_invalid">Entri %1$d memiliki nilai yang tidak valid.</string>
+    <string name="backup_warning_item_too_long">Entri %1$d terlalu panjang.</string>
+    <string name="backup_warning_item_duplicate">Entri %1$d duplikat.</string>
+    <string name="backup_warning_item_insecure_link">Tautan pada entri %1$d tidak aman.</string>
+    <string name="backup_warning_sort_invalid">Urutan tidak valid.</string>
+    <string name="backup_error_section_too_large">Data berukuran %1$d MB, melebihi batas pemulihan %2$d MB.</string>
+    <string name="backup_error_snapshot">Salinan pengaman tidak dapat disimpan, jadi tidak ada yang diubah.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. Semua perubahan dibatalkan.</string>
+    <string name="backup_error_save">Cadangan tidak dapat disimpan di tempat yang Anda pilih.</string>
 </resources>

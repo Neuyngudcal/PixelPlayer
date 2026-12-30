@@ -45,7 +45,8 @@ class BackupManagerTest {
         restoreExecutor = restoreExecutor,
         validationPipeline = validationPipeline,
         backupHistoryRepository = backupHistoryRepository,
-        handlers = emptyMap<BackupSection, BackupModuleHandler>()
+        handlers = emptyMap<BackupSection, BackupModuleHandler>(),
+        strings = englishBackupStrings()
     )
 
     private val backupUri: Uri = mockk(relaxed = true)
@@ -105,13 +106,13 @@ class BackupManagerTest {
         every { validationPipeline.validateManifest(plan.manifest) } returns BackupValidationResult.Valid
         coEvery {
             backupReader.readModulePayload(backupUri, BackupSection.FAVORITES.key)
-        } returns Result.failure(IllegalArgumentException("Module 'favorites' not found in backup"))
+        } returns Result.failure(BackupException("This section isn't in the backup file."))
 
         val result = manager.inspectBackup(backupUri)
 
         assertTrue(result.isFailure)
         assertEquals(
-            "Module 'favorites' not found in backup",
+            "Favorites: This section isn't in the backup file.",
             result.exceptionOrNull()?.message
         )
     }
@@ -131,8 +132,19 @@ class BackupManagerTest {
         val result = manager.inspectBackup(backupUri).getOrThrow()
 
         assertTrue(
-            result.warnings.any { it.contains("preview validation was skipped", ignoreCase = true) }
+            result.warnings.any { it.startsWith("Playback History: ") && it.contains("too large to check in advance") }
         )
+    }
+
+    @Test
+    fun `inspectBackup replaces technical error texts with a readable one`() = runTest {
+        every { validationPipeline.validateFile(backupUri) } returns BackupValidationResult.Valid
+        coEvery { restorePlanner.buildRestorePlan(backupUri) } returns
+            Result.failure(IllegalStateException("Expected BEGIN_OBJECT but was STRING at line 1"))
+
+        val result = manager.inspectBackup(backupUri)
+
+        assertEquals("The backup file is damaged or incomplete.", result.exceptionOrNull()?.message)
     }
 
     private fun restorePlan(

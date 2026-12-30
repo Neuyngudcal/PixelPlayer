@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-030`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-034`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -34,6 +34,10 @@
 | Màn Tìm kiếm: tiêu đề, ô tìm kiếm rồi đến lưới thể loại | `TC-NEW-028` |
 | Điện thoại: thẻ album lớn dần thành cả trang khi mở, thu về đúng thẻ khi đóng | `TC-NEW-029` |
 | Máy tính bảng: menu sắp xếp lại thẻ thư viện gọn, canh giữa khung Thư viện | `TC-NEW-030` |
+| Máy tính bảng: kéo đổi vị trí bài hát trong **Sắp phát**; nút ba chấm mở menu của bài hát | `TC-NEW-031` |
+| Cỡ chữ lấy từ thang Material 3 thay cho số cứng (37 chỗ) | `TC-NEW-032` |
+| Thẻ cài đặt cao tối thiểu 72 dp, đệm dọc 12 dp; mô tả ở trang chính cỡ 14 sp | `TC-NEW-033` |
+| Màn Phát gần đây: nút chọn thời gian dùng bản dịch thay cho tiếng Anh | `TC-NEW-034` |
 
 ---
 
@@ -851,3 +855,304 @@
 - **Kết quả (30/12/2026, Tab S10 Ultra ngang, bản release dựng 00:41):**
   - Bước 1 ở màn hình ngang, bước 2, đóng bằng cách bấm ra ngoài và nút quay lại ở bước 3, bước 4, 6, 7: đạt. Không văng ứng dụng.
   - Thấy khi thử, đã sửa ở bản dựng 01:07, chưa xem lại vì máy khoá: dòng đang kéo bị cắt nửa trên khi lên sát đầu danh sách.
+
+### TC-NEW-031: Đổi vị trí bài hát và nút ba chấm trong khung Sắp phát của máy tính bảng
+- **Màn hình / Tính năng:** `TabletNowPlayingSidePanel.kt`, `QueueReorder.kt`, `QueueBottomSheet.kt`
+- **Loại:** `FUNC`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt`; cỡ điện thoại mới thử bằng cửa sổ nhỏ trên máy tính bảng
+- **Các bước thực hiện:**
+  1. Máy tính bảng ngang, trình phát toàn màn hình, mở khung **Sắp phát**.
+  2. Kéo tay nắm bên trái một bài chưa phát lên và xuống; kéo tới mép danh sách và giữ.
+  3. Bấm chuyển bài để nghe đúng thứ tự mới; mở danh sách phóng to để so.
+  4. Bấm nút ba chấm của bài đang phát và của một bài khác; không bấm **Xóa** vì nút này xoá tệp nhạc khỏi máy.
+  5. Vuốt một bài sang trái để xoá, rồi hoàn tác. Vuốt danh sách để cuộn.
+  6. Danh sách có hai lần cùng một bài: kéo bản thứ hai.
+  7. Điện thoại và danh sách phóng to: lặp lại bước 2 và 5.
+- **Kết quả kỳ vọng:**
+  - Bước 1: bài đang phát và bài đã phát không có tay nắm, giống điện thoại.
+  - Bước 2: dòng đang kéo có nền đặc, không lộ chữ của dòng bên dưới; thả ra không giật về chỗ cũ. Danh sách tự cuộn ở mép.
+  - Bước 3: thứ tự phát, khung và danh sách phóng to khớp nhau.
+  - Bước 4: mở menu của đúng bài đã bấm, không mở danh sách phóng to.
+  - Bước 6: đúng bản được kéo đổi chỗ.
+- **Kết quả 30/12/2026** (Tab S10 Ultra, ngang, nhạc tạm dừng):
+  - Bước 1 đến 5 đạt; **Hoàn tác** đưa bài về đúng chỗ cũ.
+  - Bước 6: thêm "JC Elton's" lần thứ hai, kéo bản thứ hai thì chỉ bản đó đổi chỗ.
+  - Bước 7: cửa sổ cỡ điện thoại kéo, vuốt xoá và hoàn tác đều đạt; danh sách phóng to trên máy tính bảng kéo đạt.
+  - Dòng đang kéo ban đầu bị chìm vào nền; đã làm sáng hơn (0,16 lên 0,28), cài lại và thấy rõ.
+- **Test tự động:** `QueueReorderKeysTest`.
+
+### TC-NEW-032: Cỡ chữ theo thang Material 3
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần`: còn bước 5, bước 6 và một phần bước 2, bước 3
+- **Các bước thực hiện:**
+  1. Điện thoại, cỡ chữ hệ thống 100%: mở Thư viện, Tìm kiếm, Daily Mix, Mới nghe gần đây, Thống kê, một trang album và một trang nghệ sĩ.
+  2. Phát một bài, xem trình phát thu nhỏ với tên bài ngắn và tên bài rất dài.
+  3. Mở bộ chỉnh âm có 5 và 10 dải tần; mở quản lý preset, chọn thư mục, tạo và sửa danh sách phát, chọn mục khôi phục.
+  4. Mở lời bài hát, chỉnh lệch thời gian.
+  5. Xoá dữ liệu ứng dụng, đi hết màn hình thiết lập ban đầu. Lặp lại với tiếng Đức ở màn hình rộng 320 dp.
+  6. Lặp lại bước 1 đến 4 với cỡ chữ 200%.
+- **Kết quả 30/12/2026:** bước 1 và 4 đạt ở cửa sổ cỡ điện thoại (cỡ chữ 100%); trình phát thu nhỏ với tên ngắn và bộ chỉnh âm trang 5 dải đầu đạt. Trên máy tính bảng ngang, Thư viện, Tìm kiếm, Daily Mix, trang album và bộ chỉnh âm cũng đạt. Chưa thử tên bài rất dài, 5 dải tần còn lại, các hộp thoại ở bước 3, bước 5 và bước 6.
+- **Kết quả kỳ vọng:**
+  - Bước 1: tiêu đề không bị cắt chân chữ; ô tên thẻ ở Thư viện vẫn cao 52 dp và chữ nằm giữa.
+  - Bước 2: tên bài và nghệ sĩ nằm giữa thanh, không chạm mép; tên dài vẫn chạy chữ.
+  - Bước 3: nhãn của 10 dải tần không đè lên nhau.
+  - Bước 5: lời chào không tràn khỏi màn hình.
+  - Bước 6: vẫn đọc được nội dung chính; ghi lại chỗ bị cắt.
+
+### TC-NEW-033: Khoảng cách thẻ cài đặt
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: bước 1 mới xem trang chính và Quản lý nhạc; còn bước 3
+- **Các bước thực hiện:**
+  1. Điện thoại: mở Cài đặt, rồi mở lần lượt từng mục.
+  2. Máy tính bảng ngang: mở Cài đặt ở dạng hai khung.
+  3. Lặp lại bước 1 với cỡ chữ 200%.
+- **Kết quả 30/12/2026:** trang chính và Quản lý nhạc ở cỡ điện thoại đạt, thẻ hai dòng đo trên ảnh khoảng 72 dp. Bước 2 hiển thị đúng ở mục Quản lý nhạc.
+- **Kết quả kỳ vọng:**
+  - Bước 1: thẻ hai dòng cao 72 dp, các thẻ cách nhau 2 dp; mô tả ở trang chính cùng cỡ 14 sp với các trang con.
+  - Bước 2: danh sách mục bên trái giữ nguyên như trước.
+  - Bước 3: thẻ tự cao lên, không cắt chữ.
+
+### TC-NEW-034: Nút chọn thời gian ở màn Phát gần đây theo ngôn ngữ của ứng dụng
+- **Màn hình / Tính năng:** `RecentlyPlayedRangeSelector.kt`, `RecentlyPlayedScreen.kt`
+- **Loại:** `UI`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần`: còn bước 3 và bước 4
+- **Các bước thực hiện:**
+  1. Ngôn ngữ tiếng Việt: Trang chủ → **Phát gần đây**, vuốt ngang hàng nút chọn thời gian.
+  2. Chọn lần lượt từng nút.
+  3. Chọn một khoảng chưa có lượt phát nào.
+  4. Lặp lại bước 1 với tiếng Anh.
+- **Kết quả 30/12/2026** (Tab S10 Ultra, ngang): bước 1 và 2 đạt. Bước 3 chưa thử được vì khoảng nào cũng đã có lượt phát.
+- **Kết quả kỳ vọng:**
+  - Bước 1: thấy "Hôm nay", "Tuần này", "Tháng này", "Năm nay", "Mọi lúc", giống màn Thống kê.
+  - Bước 2: danh sách đổi theo nút, nút đang chọn có biểu tượng và nền màu.
+  - Bước 3: dòng báo trống dùng tên khoảng thời gian đã dịch, ví dụ "Không có lượt phát nào trong hôm nay".
+  - Bước 4: tên nút như trước khi sửa.
+
+### TC-NEW-035: Gom thể loại nhạc ở màn Tìm kiếm
+- **Màn hình / Tính năng:** `GenreClassifier.kt`, `GenreCatalog.kt`, `GenreGuesser.kt`, `GenreDetailScreen.kt`, `MusicRepositoryImpl.kt`
+- **Loại:** `Chức năng`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Các bước thực hiện:**
+  1. Mở **Tìm kiếm**, xem danh sách thẻ thể loại.
+  2. Mở thẻ **Pop**, đếm bài; tìm một bài có nhãn "Pop/Rock; Pop".
+  3. Mở thẻ **Dance & Electronic**, bấm từng nút lọc, đổi cách sắp xếp khi đang lọc, rồi bấm **Tất cả**.
+  4. Khi đang lọc, bấm phát một bài rồi xem hàng đợi; quay lại và phát trộn.
+  5. Mở menu ⋮ của bài có nhãn "Asian Music, K-Pop", bấm vào dòng Thể loại. Lặp lại với bài nhãn "House".
+  6. Mở nút lọc **Đoán theo ca sĩ** (nếu có), rồi mở thẻ **Unknown**.
+  7. Trong thẻ **Unknown**, dùng **Gán nhanh thể loại** với một thể loại tự tạo tên "House", rồi về Tìm kiếm.
+  8. Nhấn giữ hai thẻ có chung bài, thêm cả hai vào hàng đợi.
+  9. Chặn thư mục nhạc trong Cài đặt rồi mở lại thẻ Pop.
+  10. Lặp lại bước 1 đến 3 ở cửa sổ cỡ điện thoại và với cỡ chữ 200%.
+  11. Mở **Thống kê**, xem mục nghe theo thể loại.
+  12. Mở một thẻ khi thư viện có 5.000 bài.
+- **Kết quả kỳ vọng:**
+  - Bước 1: mỗi thể loại một thẻ; không còn "Pop/Rock; Pop", "Asian Music", hay hai thẻ Hip Hop.
+  - Bước 2: thấy bài đó trong Pop; thẻ Rock không có bài đó.
+  - Bước 3: danh sách khớp số ghi trên nút, thứ tự đúng, **Tất cả** trả lại đủ bài.
+  - Bước 4: hàng đợi chỉ có các bài đang lọc.
+  - Bước 5: mở K-Pop; bài "House" mở Dance & Electronic với nút House đang chọn.
+  - Bước 6: bài được đoán hiện ở cả thể loại đoán và Unknown; nhãn trong file không đổi.
+  - Bước 7: ứng dụng không thoát đột ngột; có thẻ "House" riêng cho thể loại tự tạo.
+  - Bước 8: mỗi bài chỉ vào hàng đợi một lần.
+  - Bước 9: bài trong thư mục bị chặn không hiện.
+  - Bước 10: hàng nút lọc vuốt ngang được, chữ không bị cắt.
+  - Bước 11: các cách viết của một thể loại cộng chung một dòng.
+  - Bước 12: trang mở mượt, không khựng thấy rõ.
+- **Kết quả 30/12/2026 (Tab S10 Ultra):**
+  - Đạt: bước 1, 2, 3, 4 (lọc rồi bấm phát, hàng đợi đúng 4 bài), 5, 6, 8 (Rock 3 bài và Dance & Electronic 147 bài, trùng 1, hàng đợi có 149), 11; cỡ điện thoại ở bước 10.
+  - Bước 7: mở được cả hai màn Gán nhanh, chưa lưu thử.
+  - Chưa chạy: thể loại tự tạo (bước 7), bước 9, cỡ chữ 200% (bước 10), bước 12.
+  - Sửa sau khi thử: "Ringtone" và "Alert Tone" không còn là thẻ riêng; mở từ menu bài hát thì hàng nút tự cuộn tới nút đang chọn. Đã cài lại và thử đạt.
+  - Còn lại: ở cỡ điện thoại, khi đầu trang đã thu, vuốt hàng nút từ sát mép phải bị thanh cuộn dọc nhận mất.
+
+### TC-NEW-036: Thẻ thể loại xếp theo số bài
+- **Màn hình / Tính năng:** `GenreCategoriesGrid.kt`, `MusicRepositoryImpl.getGenres`
+- **Loại:** `Chức năng`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Các bước thực hiện:**
+  1. Mở **Tìm kiếm**, xem thứ tự thẻ và số bài ở góc dưới trái của thẻ.
+  2. Mở lần lượt vài thẻ, so số bài trên thẻ với số bài trong trang.
+  3. Chuyển sang dạng danh sách.
+  4. Sửa thể loại của một bài rồi quay lại **Tìm kiếm**.
+  5. Mở trình phát cạnh bên trên máy tính bảng, rồi thử cửa sổ cỡ điện thoại.
+  6. Đặt cỡ chữ 200% và nhìn các thẻ có tên hai dòng.
+- **Kết quả kỳ vọng:**
+  - Bước 1: thẻ nhiều bài đứng trước, hai thẻ bằng nhau thì xếp theo tên, **Unknown** luôn ở cuối.
+  - Bước 2: hai số bằng nhau, tính cả bài đoán theo ca sĩ.
+  - Bước 3: danh sách cùng thứ tự, số bài không đè lên tên.
+  - Bước 4: số bài và thứ tự cập nhật theo.
+  - Bước 5 và 6: tên và số bài không đè lên nhau, không bị cắt.
+- **Kết quả 30/12/2026 (Tab S10 Ultra):**
+  - Đạt: bước 1, 2 (5 thẻ), 3, 5.
+  - Chưa chạy: bước 4 (sửa thể loại của một bài), bước 6 (cỡ chữ 200%).
+
+### TC-NEW-037: Thanh tìm kiếm ở tab Tìm kiếm và ở Cài đặt
+- **Màn hình / Tính năng:** `SearchScreen.kt`, `SettingsAdaptiveScreen.kt`
+- **Loại:** `Giao diện`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Các bước thực hiện:**
+  1. So thanh ở tab **Tìm kiếm** với thanh ở **Cài đặt**, ở giao diện sáng và tối.
+  2. Trên máy tính bảng, xem hai đầu thanh so với hai mép khung trắng chứa thẻ.
+  3. Mở rồi đóng trình phát cạnh bên, nhìn đầu phải của thanh trong lúc chuyển động.
+  4. Chuyển sang dạng danh sách.
+  5. Gõ chữ, bấm nút xoá, rồi gõ lại và xem kết quả.
+  6. Bấm đúp vào mục **Tìm kiếm** trên thanh điều hướng.
+  7. Thử cửa sổ cỡ điện thoại, cả dọc và ngang.
+- **Kết quả kỳ vọng:**
+  - Bước 1: hai thanh cùng màu nền, màu biểu tượng, màu chữ gợi ý và đều không đổ bóng.
+  - Bước 2 và 4: hai đầu thanh thẳng với hai mép khung trắng (trên điện thoại không có khung thì thẳng với thẻ).
+  - Bước 3: thanh co lại và dài ra cùng lúc với khung trắng, không giật.
+  - Bước 5: nút xoá nằm sát đầu phải của thanh, bấm là xoá hết chữ.
+  - Bước 6: bàn phím mở, con trỏ nằm trong thanh.
+  - Bước 7: thanh dọc bằng cả hàng thẻ; ngang thì nằm cùng hàng với các nút.
+- **Kết quả 30/12/2026 (Tab S10 Ultra):**
+  - Đạt: bước 1 (giao diện sáng), 5, 6, 7 (cửa sổ dọc).
+  - Cần chạy lại: bước 2, 3, 4, vì sau đó thanh đổi từ thẳng với thẻ sang thẳng với khung trắng.
+  - Chưa chạy: giao diện tối, cửa sổ điện thoại nằm ngang.
+
+### TC-NEW-038: Nút gạt bật tắt không còn kí hiệu
+- **Màn hình / Tính năng:** `SettingsComponents.kt`, `SettingsCategoryScreen.kt`, `BackupModuleSelectionDialog.kt`, `LibrarySortBottomSheet.kt`, `TimerOptionsBottomSheet.kt`, `EqualizerScreen.kt`
+- **Loại:** `Giao diện`
+- **Độ ưu tiên:** `P3`
+- **Trạng thái:** `Chưa chạy trên máy`
+- **Các bước thực hiện:**
+  1. Mở **Cài đặt**, gạt một mục đang tắt sang bật rồi gạt lại, ở giao diện sáng và tối.
+  2. Mở bảng chọn mục của **Sao lưu & Khôi phục**.
+  3. Mở bảng sắp xếp của **Thư viện** ở tab có nút gạt.
+  4. Mở **Hẹn giờ tắt**.
+  5. Mở **Equalizer**, xem nút gạt của từng hiệu ứng.
+  6. Bật TalkBack rồi chạm vào một nút gạt.
+- **Kết quả kỳ vọng:**
+  - Bước 1 đến 5: núm gạt trơn, không có dấu tích hay dấu X, vẫn phân biệt rõ bật và tắt qua màu, vị trí và cỡ núm.
+  - Bước 6: vẫn đọc đúng trạng thái bật hoặc tắt.
+
+### TC-NEW-039: Cài đặt sắp xếp theo kiểu Android 17
+- **Màn hình / Tính năng:** `SettingsAdaptiveScreen.kt`, `SettingsCategoryScreen.kt`, `SettingsCategoryPages.kt`, `SettingsFeatureScreen.kt`, `SettingsPageScaffold.kt`, `SettingsComponents.kt`, `SettingsSearchIndex.kt`, `ArtistSettingsScreen.kt`, `ExperimentalSettingsScreen.kt`
+- **Loại:** `Giao diện / Chức năng`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Các bước thực hiện:**
+  1. Mở **Cài đặt** trên máy tính bảng và trên cửa sổ cỡ điện thoại, ở giao diện sáng và tối.
+  2. Mở lần lượt cả 10 mục của trang chính.
+  3. Trong **Trình phát**, đổi **Màu sắc trình phát** và **Kiểu màu nút trình phát**.
+  4. Trong **Âm thanh và phát nhạc**, gạt nút của **Crossfade**, sau đó chạm vào phần chữ của dòng này.
+  5. Ở trang **Crossfade**, tắt rồi bật thanh công tắc chính, kéo thời lượng, rồi quay lại. Làm tương tự với **Cân bằng âm lượng** và **Lời bài hát toàn màn hình**.
+  6. Trong **Giao diện**, tắt **Hiệu ứng làm mờ** rồi bật lại.
+  7. Trong **Âm thanh và phát nhạc**, chạm **Tối ưu hóa pin**, cho phép trong hộp thoại hệ thống rồi quay lại ứng dụng.
+  8. Trong **Thư viện nhạc**, chạm **Làm mới thư viện**, trong lúc quét thử chạm **Xây dựng lại cơ sở dữ liệu**.
+  9. Trong **Tích hợp AI**, mở **Câu lệnh và tham số**, dữ liệu bài hát và báo cáo mức dùng.
+  10. Tìm "crossfade", "can bang am luong", "ngon ngu", "equalizer" trong ô tìm kiếm của Cài đặt rồi mở từng kết quả.
+  11. Mở cài đặt AI từ **Thư viện**, vào một trang con rồi quay lại từng bước.
+  12. Tăng cỡ chữ hệ thống lên mức lớn nhất và mở lại trang **Âm thanh và phát nhạc**.
+  13. Bật TalkBack, lướt qua dòng **Crossfade**.
+- **Kết quả kỳ vọng:**
+  - Bước 1: 10 mục chia bốn nhóm không có tiêu đề, cách nhau bằng khoảng trống. Trên máy tính bảng, mục đang mở được tô màu.
+  - Bước 2: dòng trong trang không có biểu tượng hay mũi tên, không mục cài đặt nào bị thiếu so với bản trước.
+  - Bước 3: giá trị đang chọn hiện ngay dưới tên mục và đổi theo lựa chọn; lời giải thích nằm trong bảng chọn.
+  - Bước 4: gạt nút chỉ bật tắt, chạm phần chữ thì mở trang riêng.
+  - Bước 5: khung minh họa để trống, công tắc chính đổi màu, tùy chọn bên dưới mờ đi khi tắt; quay lại thì về đúng trang cha và dòng Crossfade hiện đúng số giây.
+  - Bước 6: tắt thì ứng dụng hết làm mờ, bật thì làm mờ trở lại (không bị ngược).
+  - Bước 7: dòng đổi từ "Bị hạn chế" sang "Không hạn chế".
+  - Bước 8: tiến độ quét hiện trong dòng đầu, dòng xây dựng lại bị mờ và không bấm được cho đến khi quét xong.
+  - Bước 9: đủ câu lệnh, sáu tham số, bốn mục dữ liệu, tổng mức dùng và nhật ký.
+  - Bước 10: kết quả đầu tiên mở đúng trang của mục đó; dòng phụ cho biết mục nằm ở trang nào.
+  - Bước 11: mỗi lần quay lại lùi đúng một trang và về lại Thư viện.
+  - Bước 12: chữ xuống dòng, không bị cắt, nút gạt không bị đẩy ra ngoài.
+  - Bước 13: đọc riêng phần mở trang và phần công tắc, công tắc có tên và trạng thái.
+- **Kết quả đã chạy (30/12/2026, giao diện sáng):**
+  - Đạt: bước 1 đến 4, bước 6 và bước 9, ở toàn màn hình máy tính bảng; bước 1 đến 4 xem thêm ở cửa sổ cỡ điện thoại với bốn trang.
+  - Bước 5: đạt phần bật tắt và quay lại của Crossfade; chưa kéo thời lượng, hai trang còn lại mới mở xem.
+  - Bước 7: dòng đang báo "Không hạn chế"; chưa thử đổi quyền.
+  - Bước 8: tiến độ quét hiện đúng; quét 409 bài chỉ khoảng hai giây nên chưa kịp xem dòng xây dựng lại bị mờ.
+  - Bước 10: cả bốn từ khóa đều mở đúng trang. Phát hiện dòng phụ lặp lại tên trang, đã sửa và xem lại đạt.
+  - Phát hiện tiêu đề Crossfade bị cắt ở cỡ điện thoại, đã sửa cho xuống dòng và xem lại đạt.
+  - Giao diện tối: mới xem trang Trình phát, Crossfade, Cân bằng âm lượng và kết quả tìm kiếm, đều đạt.
+  - Chưa chạy: bước 11, 12 và 13.
+
+### TC-NEW-040: Thiết lập lần đầu theo kiểu Android 17
+- **Màn hình / Tính năng:** `SetupScreen.kt`, `screens/setup/*`, `SetupViewModel.kt`
+- **Loại:** `Giao diện / Chức năng`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16 (30/12/2026), còn TalkBack và độ mượt`
+- **Điều kiện:** cài mới hoặc dùng bản debug (`.debug`) để không mất dữ liệu của bản đang dùng.
+- **Các bước thực hiện:**
+  1. Mở ứng dụng lần đầu, xem màn chào khoảng 10 giây, ở cỡ điện thoại, máy tính bảng ngang và dọc, giao diện sáng và tối.
+  2. Bấm nút bắt đầu. Ở bước quyền, bấm nút chính **Cho phép** rồi từ chối trong hộp thoại, bấm lại và cho phép; làm tiếp với thông báo.
+  3. Từ chối một quyền hai lần rồi bấm **Cho phép** lần nữa.
+  4. Chạm dòng hẹn giờ và dòng phát nhạc trong nền, cho phép trong trang hệ thống rồi quay lại.
+  5. Ở bước thư viện, bỏ qua một thư mục rồi xem dòng phụ. Chọn một tệp sao lưu sai, rồi một tệp đúng và khôi phục.
+  6. Ở bước giao diện, đổi chủ đề, kiểu thư viện, và trên điện thoại đổi cả thanh điều hướng và độ bo góc.
+  7. Bấm quay lại từng bước bằng nút trên màn hình và bằng cử chỉ. Xoay máy ở mỗi bước.
+  8. Ở bước cuối bấm **Mở thư viện**.
+  9. Tắt hiệu ứng chuyển động của hệ thống rồi mở lại từ đầu. Lặp lại với cỡ chữ lớn nhất và với TalkBack.
+- **Kết quả kỳ vọng:**
+  - Bước 1: đĩa rơi xuống đồi, đường đồi rung thành sóng rồi lặng, lời chào đổi ngôn ngữ đúng lúc chạm; lời chào đầu tiên theo ngôn ngữ của máy. Hình không méo, không đè lên chữ.
+  - Bước 2: chưa đủ hai quyền bắt buộc thì nút chính vẫn là **Cho phép** và không sang bước sau; đủ rồi đổi thành **Tiếp tục**. Dòng đã cho phép hiện dấu tích.
+  - Bước 3: mở trang thông tin ứng dụng của hệ thống, không bị kẹt.
+  - Bước 4: quay lại thì dòng tương ứng hiện dấu tích.
+  - Bước 5: dòng phụ hiện số thư mục bỏ qua; tệp sai báo lỗi và vẫn ở lại; tệp đúng thì sang thẳng bước cuối.
+  - Bước 6: bản thu nhỏ đổi theo ngay. Máy tính bảng không có phần thanh điều hướng dưới.
+  - Bước 7: lùi đúng một bước, giữ nguyên bước khi xoay, màn chào thì thoát ứng dụng.
+  - Bước 8: vào ứng dụng và bắt đầu quét nhạc.
+  - Bước 9: không có chuyển động nhưng đủ nội dung; chữ không bị cắt; TalkBack đọc một tiêu đề cố định ở màn chào và đọc được trạng thái của từng quyền.
+- **Đã chạy trên máy ảo:** bước 1, 2, 3, 4, 6 (trừ độ bo góc và kiểu tràn viền), 7 (nút quay lại của hệ thống, đổi cỡ màn hình), 8, tắt hiệu ứng chuyển động, cỡ chữ 1.5.
+- **Đã chạy trên Tab S10 Ultra (bản debug):** cả 5 bước ở giao diện máy tính bảng và cỡ điện thoại, cả 4 quyền, loại trừ một thư mục, tệp sao lưu hỏng và tệp tốt, đổi giao diện, thanh tràn viền, mở màn chỉnh độ bo góc, vào thư viện và quét nhạc.
+- **Lỗi tìm thấy và đã sửa:** chọn thanh **Tràn viền** rồi mở thư viện làm ứng dụng văng (`Corner size in Px can't be negative`), do hiệu ứng nảy đưa bán kính góc xuống dưới 0. Đã chặn trong `navBarCornerShape`, có unit test, chạy lại không văng.
+- **Đã sửa sau đó:** tên các phần sao lưu và chi tiết lỗi lúc khôi phục còn là tiếng Anh, xem `TC-NEW-041`.
+- **Chưa chạy:** TalkBack, độ mượt ở 120 Hz (lúc thử tấm nền màn hình đang tắt nên máy ghìm số khung hình).
+- **Sửa kèm:** xoay máy khi chủ đề ứng dụng khác chủ đề hệ thống làm biểu tượng thanh trạng thái chìm vào nền (`Theme.kt`). Xoay lại, biểu tượng phải luôn đọc được.
+
+### TC-NEW-041: Chữ của phần sao lưu và khôi phục theo ngôn ngữ ứng dụng
+- **Màn hình / Tính năng:** `BackupStrings.kt`, `BackupSection.kt`, `BackupManager.kt`, `RestoreExecutor.kt`, các bộ kiểm tra tệp, `BackupModuleSelectionDialog.kt`, `SettingsCategoryScreen.kt`, `AccountsScreen.kt`
+- **Loại:** `Giao diện / Chức năng`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt bước 1 đến 5 trên Tab S10 Ultra (30/12/2026), chưa chạy bước 6`
+- **Điều kiện:** ngôn ngữ ứng dụng là Tiếng Việt, có sẵn một tệp sao lưu cũ tạo trước bản sửa, một tệp hỏng và một tệp ảnh đổi đuôi thành `.pxpl`.
+- **Các bước thực hiện:**
+  1. Vào **Cài đặt** → **Sao lưu và khôi phục** → xuất bản sao lưu, xem danh sách các mục rồi xem hộp tiến trình.
+  2. Nhập lại tệp vừa tạo, xem ngày tạo, danh sách mục, tiến trình và thông báo cuối.
+  3. Nhập tệp sao lưu cũ.
+  4. Nhập tệp hỏng rồi nhập tệp ảnh đổi đuôi.
+  5. Lặp lại bước 4 ở bước thư viện của phần thiết lập lần đầu.
+  6. Đổi ngôn ngữ ứng dụng sang ngôn ngữ khác, không tắt ứng dụng, rồi lặp lại bước 2.
+- **Kết quả kỳ vọng:**
+  - Bước 1, 2: tên mục, mô tả, tiến trình và ngày giờ đều là tiếng Việt, không còn "at" trong ngày.
+  - Bước 3: khôi phục được bình thường, vì khóa lưu trong tệp không đổi.
+  - Bước 4, 5: báo lỗi tiếng Việt dễ hiểu, không hiện chữ kỹ thuật tiếng Anh, dữ liệu hiện tại giữ nguyên.
+  - Bước 6: chữ theo ngôn ngữ mới.
+- **Test tự động:** `BackupStringsTest` (đủ 66 chuỗi ở 12 ngôn ngữ, đúng tham số), `BackupManagerTest`, `RestoreExecutorTest`, `BackupSectionTest`.
+
+### TC-NEW-042: Chọn ngôn ngữ trong thiết lập lần đầu, màn chào đổi ngôn ngữ
+- **Màn hình / Tính năng:** `SetupLanguagePage.kt`, `SetupLanguages.kt`, `SetupPages.kt`, `SetupScreen.kt`, `SetupViewModel.kt`
+- **Loại:** `Giao diện / Chức năng`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16 (30/12/2026), chưa chạy TalkBack`
+- **Điều kiện:** cài mới hoặc xóa dữ liệu bản debug.
+- **Các bước thực hiện:**
+  1. Mở ứng dụng, xem màn chào qua vài lần đổi lời chào.
+  2. Bấm nút bắt đầu khi lời chào đang ở một ngôn ngữ khác ngôn ngữ của máy.
+  3. Chọn **Tiếng Việt**, rồi bấm quay lại và bấm bắt đầu lần nữa.
+  4. Bấm **Tiếp tục** đến hết phần thiết lập.
+  5. Chọn lại **Mặc định hệ thống**.
+  6. Tắt hẳn ứng dụng giữa chừng rồi mở lại.
+  7. Lặp lại ở máy tính bảng ngang, cỡ chữ 1.5 và với TalkBack.
+- **Kết quả kỳ vọng:**
+  - Bước 1: lời chào, câu giới thiệu và chữ trên nút cùng đổi sang một ngôn ngữ; lời chào không nhảy lên xuống khi câu giới thiệu dài ngắn khác nhau.
+  - Bước 2: trang chọn ngôn ngữ hiện ngay sau màn chào, **Mặc định hệ thống** được chọn sẵn và ghi tên ngôn ngữ của máy. Mỗi ngôn ngữ ghi bằng tên của chính nó.
+  - Tên từng ngôn ngữ không đổi khi đổi ngôn ngữ ứng dụng (chọn 한국어 rồi vẫn thấy "English", "Tiếng Việt").
+  - Bước 3: cả trang đổi sang tiếng Việt ngay và vẫn ở bước đó; màn chào bắt đầu bằng "Xin chào".
+  - Bước 4: mọi bước sau và các thông báo đều là tiếng Việt.
+  - Bước 5: trở về ngôn ngữ của máy.
+  - Bước 6: ngôn ngữ đã chọn vẫn giữ nguyên.
+  - Bước 7: không cắt chữ; danh sách cuộn được đến cuối; TalkBack đọc một lời chào cố định, đọc được ngôn ngữ nào đang chọn.
+- **Đã chạy:** bước 1 đến 6 (bước 4 đến trang cuối), máy tính bảng ngang, cỡ chữ 1.5.
+- **Đã sửa khi thử trên máy tính bảng:** 10 bản dịch có tên ngôn ngữ riêng (tiếng Đức hiện "Türkisch", tiếng Hàn hiện "영어"), giờ mọi bản dịch dùng chung tên gốc.
+- **Chưa chạy:** TalkBack, Android 12 trở xuống.
+- **Test tự động:** `SetupLanguagesTest`, `SetupFlowTest`.

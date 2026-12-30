@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">Veces a reproducir: %1$s</string>
     <string name="sleep_timer_end_of_current_track">Fin de la pista actual</string>
     <string name="sleep_timer_eot_toast">La reproducción se detendrá al final de la pista.</string>
-    <string name="sleep_timer_cd_switch_on">Activar</string>
     <string name="sleep_timer_custom_time">Personalizado</string>
     <string name="sleep_timer_cancel_timer">Cancelar temporizador</string>
     <string name="sleep_timer_display_eot">Fin de pista</string>

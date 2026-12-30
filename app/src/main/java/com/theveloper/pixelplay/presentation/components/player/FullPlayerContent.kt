@@ -245,6 +245,7 @@ internal fun FullPlayerContent(
     onPrevious: () -> Unit,
     onCollapse: () -> Unit,
     onShowQueueClicked: () -> Unit,
+    onQueueSongInfoClick: (Song, Int) -> Unit = { _, _ -> },
     onShowCastClicked: () -> Unit,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
@@ -1254,6 +1255,8 @@ internal fun FullPlayerContent(
                             onFetchLyricsClick = { showFetchLyricsDialog = true },
                             onPlayQueueSong = onAlbumSongSelected,
                             onRemoveQueueSong = { songId, index -> playerViewModel.removeSongFromQueue(songId, index) },
+                            onReorderQueueSong = playerViewModel::reorderQueueItem,
+                            onQueueSongInfoClick = onQueueSongInfoClick,
                             queueUndoBarState = queueUndoBarState,
                             onUndoRemoveQueueSong = { playerViewModel.undoRemoveSongFromQueue() },
                             modifier = panelModifier

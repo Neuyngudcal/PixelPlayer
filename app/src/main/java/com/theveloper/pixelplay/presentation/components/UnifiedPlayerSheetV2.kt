@@ -983,6 +983,7 @@ fun UnifiedPlayerSheetV2(
                                 targetExpandedWidthPxProvider = sheetVisualState.targetExpandedWidthPxProvider,
                                 targetExpandedHeightPxProvider = sheetVisualState.targetExpandedHeightPxProvider,
                                 onShowQueueClicked = sheetActionHandlers.openQueueSheet,
+                                onQueueSongInfoClick = sheetActionHandlers.onQueueSongInfoClick,
                                 onShowCastClicked = castSheetState.openCastSheet,
                                 onSwipePreviewChanged = onSwipePreviewChanged,
                                 tabletDisplayMode = tabletDisplayMode,

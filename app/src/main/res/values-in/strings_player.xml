@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">Jumlah putaran: %1$s</string>
     <string name="sleep_timer_end_of_current_track">Akhir trek saat ini</string>
     <string name="sleep_timer_eot_toast">Pemutaran akan berhenti di akhir trek.</string>
-    <string name="sleep_timer_cd_switch_on">Nyalakan</string>
     <string name="sleep_timer_custom_time">Waktu kustom</string>
     <string name="sleep_timer_cancel_timer">Batalkan timer</string>
     <string name="sleep_timer_display_eot">Akhir trek</string>

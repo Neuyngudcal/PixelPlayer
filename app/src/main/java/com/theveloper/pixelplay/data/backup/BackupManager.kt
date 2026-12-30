@@ -3,6 +3,8 @@ package com.theveloper.pixelplay.data.backup
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.StringRes
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.backup.format.BackupReader
 import com.theveloper.pixelplay.data.backup.format.BackupWriter
 import com.theveloper.pixelplay.data.backup.history.BackupHistoryRepository
@@ -20,11 +22,13 @@ import com.theveloper.pixelplay.data.backup.restore.RestoreExecutor
 import com.theveloper.pixelplay.data.backup.restore.RestorePlanner
 import com.theveloper.pixelplay.data.backup.validation.ValidationPipeline
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 @Singleton
 class BackupManager @Inject constructor(
@@ -35,8 +39,13 @@ class BackupManager @Inject constructor(
     private val restoreExecutor: RestoreExecutor,
     private val validationPipeline: ValidationPipeline,
     private val backupHistoryRepository: BackupHistoryRepository,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
+    private val strings: BackupStrings
 ) {
+    private companion object {
+        const val TAG = "BackupManager"
+    }
+
     /**
      * Exports selected modules to a .pxpl file at the given URI.
      */
@@ -51,13 +60,14 @@ class BackupManager @Inject constructor(
             var step = 0
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Preparing backup", "Building your selected backup sections.")
+                strings.get(R.string.settings_backup_progress_preparing_backup), strings.get(R.string.backup_progress_prepare_detail))
 
             // Collect module payloads
             val modulePayloads = mutableMapOf<String, String>()
             selectedSections.forEach { section ->
                 reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                    "Collecting ${section.label}", section.description, section)
+                    strings.get(R.string.backup_progress_collecting, section.title()),
+                    strings.get(section.descriptionRes), section)
                 val handler = handlers[section]
                     ?: throw IllegalStateException("No handler for module ${section.key}")
                 modulePayloads[section.key] = handler.export()
@@ -86,13 +96,15 @@ class BackupManager @Inject constructor(
             )
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Packaging backup", "Creating .pxpl archive.")
+                strings.get(R.string.backup_progress_packaging), strings.get(R.string.backup_progress_packaging_detail))
 
-            backupWriter.write(uri, manifest, modulePayloads).getOrThrow()
+            backupWriter.write(uri, manifest, modulePayloads).getOrElse { error ->
+                throw error.asBackupException(R.string.backup_error_save)
+            }
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Backup complete", "Your PixelPlay backup was created successfully.")
-        }
+                strings.get(R.string.backup_progress_export_done), strings.get(R.string.backup_progress_export_done_detail))
+        }.withReadableError(R.string.common_error_unknown)
     }
 
     /**
@@ -104,7 +116,7 @@ class BackupManager @Inject constructor(
             val fileValidation = validationPipeline.validateFile(uri)
             val warnings = mutableListOf<String>()
             if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
-                throw IllegalArgumentException(fileValidation.fatalErrors.first().message)
+                throw BackupException(fileValidation.fatalErrors.first().message)
             }
             if (fileValidation is BackupValidationResult.Invalid) {
                 warnings.addAll(fileValidation.warnings.map { it.message })
@@ -118,7 +130,7 @@ class BackupManager @Inject constructor(
             warnings.addAll(plan.warnings)
             if (manifestValidation is BackupValidationResult.Invalid) {
                 if (manifestValidation.fatalErrors.isNotEmpty()) {
-                    throw IllegalArgumentException(manifestValidation.fatalErrors.first().message)
+                    throw BackupException(manifestValidation.fatalErrors.first().message)
                 }
                 warnings.addAll(manifestValidation.warnings.map { it.message })
             }
@@ -127,13 +139,22 @@ class BackupManager @Inject constructor(
                 val moduleInfo = plan.manifest.modules[section.key]
                 if (moduleInfo != null && moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES) {
                     warnings.add(
-                        "${section.label}: payload is ${moduleInfo.sizeBytes / (1024 * 1024)}MB, " +
-                            "so preview validation was skipped to avoid running out of memory."
+                        "${section.title()}: " + strings.get(
+                            R.string.backup_warning_preview_skipped,
+                            moduleInfo.sizeBytes / (1024 * 1024)
+                        )
                     )
                     return@forEach
                 }
 
-                val payload = backupReader.readModulePayload(uri, section.key).getOrThrow()
+                val payload = backupReader.readModulePayload(uri, section.key).getOrElse { error ->
+                    val readable = error.asBackupException(R.string.backup_error_section_unreadable)
+                    throw if (readable is BackupException) {
+                        BackupException("${section.title()}: ${readable.message}", error)
+                    } else {
+                        readable
+                    }
+                }
 
                 val moduleValidation = validationPipeline.validateModulePayload(
                     section = section,
@@ -142,20 +163,20 @@ class BackupManager @Inject constructor(
                 )
                 if (moduleValidation is BackupValidationResult.Invalid) {
                     if (moduleValidation.fatalErrors.isNotEmpty()) {
-                        throw IllegalArgumentException(
-                            "${section.label}: ${moduleValidation.fatalErrors.first().message}"
+                        throw BackupException(
+                            "${section.title()}: ${moduleValidation.fatalErrors.first().message}"
                         )
                     }
                     warnings.addAll(
                         moduleValidation.warnings.map { warning ->
-                            "${section.label}: ${warning.message}"
+                            "${section.title()}: ${warning.message}"
                         }
                     )
                 }
             }
 
             plan.copy(warnings = warnings)
-        }
+        }.withReadableError(R.string.backup_error_corrupted)
     }
 
     /**
@@ -198,6 +219,23 @@ class BackupManager @Inject constructor(
 
     suspend fun removeBackupHistoryEntry(uri: String) {
         backupHistoryRepository.removeEntry(uri)
+    }
+
+    private fun BackupSection.title(): String = strings.get(titleRes)
+
+    private fun <T> Result<T>.withReadableError(@StringRes fallbackRes: Int): Result<T> =
+        fold(
+            onSuccess = { Result.success(it) },
+            onFailure = { Result.failure(it.asBackupException(fallbackRes)) }
+        )
+
+    /** Keeps messages written for the user; replaces technical ones with [fallbackRes] and logs them. */
+    private fun Throwable.asBackupException(@StringRes fallbackRes: Int): Throwable = when (this) {
+        is BackupException, is CancellationException -> this
+        else -> {
+            Timber.tag(TAG).e(this, "Backup operation failed")
+            BackupException(strings.get(fallbackRes), this)
+        }
     }
 
     private fun reportProgress(

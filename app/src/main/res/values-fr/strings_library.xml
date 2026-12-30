@@ -250,7 +250,6 @@
     <string name="library_sort_tap_ascending">Appuyer pour passer en ordre croissant</string>
     <string name="library_sort_tap_descending">Appuyer pour passer en ordre décroissant</string>
     <string name="library_sort_keeps_order">Ce tri conserve son ordre d\'origine</string>
-    <string name="library_sort_cd_switch_on">Le commutateur est activé</string>
 
     <!-- ReorderTabsSheet-->
     <string name="reorder_tabs_sheet_title">Réorganiser les onglets de la bibliothèque</string>

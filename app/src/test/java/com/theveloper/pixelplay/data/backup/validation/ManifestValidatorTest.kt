@@ -1,5 +1,6 @@
 package com.theveloper.pixelplay.data.backup.validation
 
+import com.theveloper.pixelplay.data.backup.englishBackupStrings
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
 import com.theveloper.pixelplay.data.backup.model.BackupModuleInfo
 import com.theveloper.pixelplay.data.backup.model.BackupValidationResult
@@ -12,7 +13,7 @@ import java.security.MessageDigest
 
 class ManifestValidatorTest {
 
-    private val validator = ManifestValidator()
+    private val validator = ManifestValidator(englishBackupStrings())
 
     @Test
     fun `valid manifest passes validation`() {

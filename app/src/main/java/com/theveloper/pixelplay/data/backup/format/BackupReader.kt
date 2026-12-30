@@ -3,6 +3,9 @@ package com.theveloper.pixelplay.data.backup.format
 import android.content.Context
 import android.net.Uri
 import com.google.gson.Gson
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupException
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
 import com.theveloper.pixelplay.di.BackupGson
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,15 +19,18 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 @Singleton
 class BackupReader @Inject constructor(
     @ApplicationContext private val context: Context,
     @BackupGson private val gson: Gson,
     private val formatDetector: BackupFormatDetector,
-    private val legacyAdapter: LegacyPayloadAdapter
+    private val legacyAdapter: LegacyPayloadAdapter,
+    private val strings: BackupStrings
 ) {
     companion object {
+        private const val TAG = "BackupReader"
         const val MAX_MANIFEST_BYTES = 512 * 1024
         const val MAX_MODULE_PAYLOAD_BYTES = 16 * 1024 * 1024
         const val MAX_LEGACY_BACKUP_BYTES = 32 * 1024 * 1024
@@ -49,7 +55,7 @@ class BackupReader @Inject constructor(
                     manifest
                 }
                 BackupFormatDetector.Format.UNKNOWN -> {
-                    throw IllegalArgumentException("Unrecognized backup file format")
+                    throw BackupException(strings.get(R.string.backup_error_unknown_format))
                 }
             }
         }
@@ -65,7 +71,7 @@ class BackupReader @Inject constructor(
             when (format) {
                 BackupFormatDetector.Format.PXPL_V3_ZIP -> {
                     readEntryFromZip(uri, "$moduleKey.json", MAX_MODULE_PAYLOAD_BYTES)
-                        ?: throw IllegalArgumentException("Module '$moduleKey' not found in backup")
+                        ?: throw BackupException(strings.get(R.string.backup_error_section_missing))
                 }
                 BackupFormatDetector.Format.PXPL_V2_GZIP,
                 BackupFormatDetector.Format.LEGACY_GZIP,
@@ -73,10 +79,10 @@ class BackupReader @Inject constructor(
                     val json = decompressLegacy(uri, format)
                     val (_, modules) = legacyAdapter.adapt(json, gson)
                     modules[moduleKey]
-                        ?: throw IllegalArgumentException("Module '$moduleKey' not found in legacy backup")
+                        ?: throw BackupException(strings.get(R.string.backup_error_section_missing))
                 }
                 BackupFormatDetector.Format.UNKNOWN -> {
-                    throw IllegalArgumentException("Unrecognized backup file format")
+                    throw BackupException(strings.get(R.string.backup_error_unknown_format))
                 }
             }
         }
@@ -101,7 +107,7 @@ class BackupReader @Inject constructor(
                     modules
                 }
                 BackupFormatDetector.Format.UNKNOWN -> {
-                    throw IllegalArgumentException("Unrecognized backup file format")
+                    throw BackupException(strings.get(R.string.backup_error_unknown_format))
                 }
             }
         }
@@ -121,7 +127,7 @@ class BackupReader @Inject constructor(
             val header = formatDetector.readHeader(input)
             formatDetector.detect(header)
         }
-            ?: throw IllegalStateException("Unable to open backup file")
+            ?: throw BackupException(strings.get(R.string.backup_error_cannot_open))
     }
 
     private fun readManifestFromZip(uri: Uri): BackupManifest {
@@ -130,7 +136,7 @@ class BackupReader @Inject constructor(
             entryName = BackupManifest.MANIFEST_FILENAME,
             maxChars = MAX_MANIFEST_BYTES
         )
-            ?: throw IllegalArgumentException("Manifest not found in backup archive")
+            ?: throw BackupException(strings.get(R.string.backup_error_corrupted))
         return gson.fromJson(json, BackupManifest::class.java)
     }
 
@@ -179,13 +185,13 @@ class BackupReader @Inject constructor(
                     entry = zip.nextEntry
                 }
             }
-        } ?: throw IllegalStateException("Unable to open backup file")
+        } ?: throw BackupException(strings.get(R.string.backup_error_cannot_open))
         return entries
     }
 
     private fun decompressLegacy(uri: Uri, format: BackupFormatDetector.Format): String {
         val input = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("Unable to open backup file")
+            ?: throw BackupException(strings.get(R.string.backup_error_cannot_open))
 
         return input.use { raw ->
             val source = when (format) {
@@ -227,8 +233,12 @@ class BackupReader @Inject constructor(
 
             totalChars += read
             if (totalChars > maxChars) {
-                throw IllegalArgumentException(
-                    "$sourceLabel exceeds the ${maxChars / (1024 * 1024)}MB in-memory safety limit."
+                Timber.tag(TAG).w("$sourceLabel is over the $maxChars character limit")
+                throw BackupException(
+                    strings.get(
+                        R.string.backup_error_contents_too_large,
+                        (maxChars / (1024 * 1024)).coerceAtLeast(1)
+                    )
                 )
             }
 
@@ -248,7 +258,7 @@ class BackupReader @Inject constructor(
             }
 
             if (input.read() == -1) {
-                throw IllegalArgumentException("Backup file is truncated.")
+                throw BackupException(strings.get(R.string.backup_error_corrupted))
             }
             remaining--
         }

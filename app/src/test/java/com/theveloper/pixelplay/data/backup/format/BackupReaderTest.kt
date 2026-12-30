@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import com.google.gson.Gson
+import com.theveloper.pixelplay.data.backup.englishBackupStrings
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -51,7 +52,8 @@ class BackupReaderTest {
             context = context,
             gson = Gson(),
             formatDetector = BackupFormatDetector(),
-            legacyAdapter = LegacyPayloadAdapter()
+            legacyAdapter = LegacyPayloadAdapter(),
+            strings = englishBackupStrings()
         )
 
         val result = reader.readAllModulePayloads(uri)

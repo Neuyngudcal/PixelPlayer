@@ -1,6 +1,8 @@
 package com.theveloper.pixelplay.data.backup.restore
 
 import android.net.Uri
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.format.BackupReader
 import com.theveloper.pixelplay.data.backup.model.BackupSection
 import com.theveloper.pixelplay.data.backup.model.ModuleRestoreDetail
@@ -14,7 +16,8 @@ import javax.inject.Singleton
 @Singleton
 class RestorePlanner @Inject constructor(
     private val backupReader: BackupReader,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
+    private val strings: BackupStrings
 ) {
     /**
      * Reads the backup manifest and builds a RestorePlan showing what modules
@@ -40,7 +43,7 @@ class RestorePlanner @Inject constructor(
 
             val warnings = mutableListOf<String>()
             if (manifest.schemaVersion < 3) {
-                warnings.add("This is a legacy backup (v${manifest.schemaVersion}). Some new modules may not be available.")
+                warnings.add(strings.get(R.string.backup_warning_legacy, manifest.schemaVersion))
             }
 
             RestorePlan(

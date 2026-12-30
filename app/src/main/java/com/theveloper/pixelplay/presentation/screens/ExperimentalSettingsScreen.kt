@@ -28,17 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LinearScale
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LinearScale
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Rectangle
-import androidx.compose.material.icons.rounded.Title
-import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -49,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -58,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -79,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.preferences.AlbumArtQuality
 import com.theveloper.pixelplay.ui.theme.AppMotion
+import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -178,24 +167,17 @@ fun ExperimentalSettingsScreen(
         ) {
             item(key = "player_ui_tweaks_section") {
                 SettingsSection(
-                    title = stringResource(R.string.settings_exp_player_ui_tweaks_section),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Style,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.settings_exp_player_ui_tweaks_section)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius),
                         color = Color.Transparent,
                         modifier = Modifier.padding(horizontal = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             val loadingTweaks = uiState.fullPlayerLoadingTweaks
                             val delayAllEnabled = loadingTweaks.delayAll
@@ -212,14 +194,7 @@ fun ExperimentalSettingsScreen(
                                 title = stringResource(R.string.settings_exp_animated_lyrics_title),
                                 subtitle = stringResource(R.string.settings_exp_animated_lyrics_subtitle),
                                 checked = uiState.useAnimatedLyrics,
-                                onCheckedChange = settingsViewModel::setUseAnimatedLyrics,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MusicNote,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
+                                onCheckedChange = settingsViewModel::setUseAnimatedLyrics
                             )
 
                             AnimatedVisibility(
@@ -227,19 +202,12 @@ fun ExperimentalSettingsScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically()
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     SwitchSettingItem(
                                         title = stringResource(R.string.settings_exp_lyrics_blur_title),
                                         subtitle = stringResource(R.string.settings_exp_lyrics_blur_subtitle),
                                         checked = uiState.animatedLyricsBlurEnabled,
-                                        onCheckedChange = settingsViewModel::setAnimatedLyricsBlurEnabled,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.BlurOn,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setAnimatedLyricsBlurEnabled
                                     )
 
                                     AnimatedVisibility(
@@ -251,7 +219,7 @@ fun ExperimentalSettingsScreen(
                                             color = MaterialTheme.colorScheme.surfaceContainer,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                         ) {
                                             Column(
                                                 modifier = Modifier
@@ -263,12 +231,6 @@ fun ExperimentalSettingsScreen(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.LinearScale,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.secondary
-                                                    )
-
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                                             Text(
@@ -318,7 +280,7 @@ fun ExperimentalSettingsScreen(
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                             ) {
                                 Text(
                                     text = stringResource(R.string.settings_exp_step1_delay_header),
@@ -332,14 +294,7 @@ fun ExperimentalSettingsScreen(
                                 title = stringResource(R.string.settings_exp_delay_everything_title),
                                 subtitle = stringResource(R.string.settings_exp_delay_everything_subtitle),
                                 checked = delayAllEnabled,
-                                onCheckedChange = settingsViewModel::setDelayAllFullPlayerContent,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Visibility,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
+                                onCheckedChange = settingsViewModel::setDelayAllFullPlayerContent
                             )
 
                             AnimatedVisibility(
@@ -347,61 +302,33 @@ fun ExperimentalSettingsScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically()
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     SwitchSettingItem(
                                         title = stringResource(R.string.settings_exp_album_carousel_title),
                                         subtitle = stringResource(R.string.settings_exp_album_carousel_subtitle),
                                         checked = loadingTweaks.delayAlbumCarousel,
-                                        onCheckedChange = settingsViewModel::setDelayAlbumCarousel,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.ViewCarousel,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setDelayAlbumCarousel
                                     )
 
                                     SwitchSettingItem(
                                         title = stringResource(R.string.settings_exp_song_metadata_title),
                                         subtitle = stringResource(R.string.settings_exp_song_metadata_subtitle),
                                         checked = loadingTweaks.delaySongMetadata,
-                                        onCheckedChange = settingsViewModel::setDelaySongMetadata,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.LinearScale,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setDelaySongMetadata
                                     )
 
                                     SwitchSettingItem(
                                         title = stringResource(R.string.settings_exp_progress_bar_title),
                                         subtitle = stringResource(R.string.settings_exp_progress_bar_subtitle),
                                         checked = loadingTweaks.delayProgressBar,
-                                        onCheckedChange = settingsViewModel::setDelayProgressBar,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.LinearScale,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setDelayProgressBar
                                     )
 
                                     SwitchSettingItem(
                                         title = stringResource(R.string.settings_exp_playback_controls_title),
                                         subtitle = stringResource(R.string.settings_exp_playback_controls_subtitle),
                                         checked = loadingTweaks.delayControls,
-                                        onCheckedChange = settingsViewModel::setDelayControls,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.PlayCircle,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setDelayControls
                                     )
                                 }
                             }
@@ -415,7 +342,7 @@ fun ExperimentalSettingsScreen(
                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                 ) {
                                     Text(
                                         text = stringResource(R.string.settings_exp_delay_all_active_hint),
@@ -430,7 +357,7 @@ fun ExperimentalSettingsScreen(
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                             ) {
                                 Text(
                                     text = stringResource(R.string.settings_exp_step2_placeholders_header),
@@ -444,14 +371,7 @@ fun ExperimentalSettingsScreen(
                                 title = stringResource(R.string.settings_exp_use_placeholders_title),
                                 subtitle = stringResource(R.string.settings_exp_use_placeholders_subtitle),
                                 checked = placeholdersEnabled,
-                                onCheckedChange = settingsViewModel::setFullPlayerPlaceholders,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Rectangle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
+                                onCheckedChange = settingsViewModel::setFullPlayerPlaceholders
                             )
 
                             AnimatedVisibility(
@@ -459,12 +379,12 @@ fun ExperimentalSettingsScreen(
                                 enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically()
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Surface(
                                         color = MaterialTheme.colorScheme.surfaceContainer,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                     ) {
                                         Column(
                                             modifier = Modifier
@@ -516,12 +436,12 @@ fun ExperimentalSettingsScreen(
                                         enter = fadeIn() + expandVertically(),
                                         exit = fadeOut() + shrinkVertically()
                                     ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Surface(
                                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                             ) {
                                                 Column(
                                                     modifier = Modifier
@@ -533,12 +453,6 @@ fun ExperimentalSettingsScreen(
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                     ) {
-                                                        Icon(
-                                                            imageVector = Icons.Rounded.LinearScale,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.secondary
-                                                        )
-
                                                         Column(modifier = Modifier.weight(1f)) {
                                                             Text(
                                                                 text = stringResource(R.string.settings_exp_expand_threshold_title),
@@ -577,14 +491,7 @@ fun ExperimentalSettingsScreen(
                                                 subtitle = stringResource(R.string.settings_exp_apply_on_close_subtitle),
                                                 checked = loadingTweaks.applyPlaceholdersOnClose,
                                                 onCheckedChange = settingsViewModel::setFullPlayerPlaceholdersOnClose,
-                                                enabled = isAnyDelayEnabled,
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Rectangle,
-                                                        contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.secondary
-                                                    )
-                                                }
+                                                enabled = isAnyDelayEnabled
                                             )
 
                                             AnimatedVisibility(
@@ -596,7 +503,7 @@ fun ExperimentalSettingsScreen(
                                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                                 ) {
                                                     Column(
                                                         modifier = Modifier
@@ -608,12 +515,6 @@ fun ExperimentalSettingsScreen(
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                                                         ) {
-                                                            Icon(
-                                                                imageVector = Icons.Outlined.LinearScale,
-                                                                contentDescription = null,
-                                                                tint = MaterialTheme.colorScheme.secondary
-                                                            )
-
                                                             Column(modifier = Modifier.weight(1f)) {
                                                                 Text(
                                                                     text = stringResource(R.string.settings_exp_close_threshold_title),
@@ -659,7 +560,7 @@ fun ExperimentalSettingsScreen(
                                             color = MaterialTheme.colorScheme.surfaceContainer,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(10.dp))
+                                                .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
                                         ) {
                                             Text(
                                                 text = stringResource(R.string.settings_exp_drag_release_bypass),
@@ -674,14 +575,7 @@ fun ExperimentalSettingsScreen(
                                         title = stringResource(R.string.settings_exp_transparent_placeholders_title),
                                         subtitle = stringResource(R.string.settings_exp_transparent_placeholders_subtitle),
                                         checked = loadingTweaks.transparentPlaceholders,
-                                        onCheckedChange = settingsViewModel::setTransparentPlaceholders,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Visibility,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary
-                                            )
-                                        }
+                                        onCheckedChange = settingsViewModel::setTransparentPlaceholders
                                     )
                                 }
                             }
@@ -716,23 +610,16 @@ fun ExperimentalSettingsScreen(
                 val albumArtQuality = uiState.albumArtQuality
                 
                  SettingsSection(
-                    title = stringResource(R.string.settings_exp_album_art_resolution),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.MusicNote, // Or Image/Photo icon
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    title = stringResource(R.string.settings_exp_album_art_resolution)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius),
                         color = Color.Transparent,
                         modifier = Modifier.padding(horizontal = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                            // Quality Selector using a Dialog or a custom Picker?
                            // Using a series of Radio Buttons or a clickable list item that opens a dialog is common.
@@ -856,7 +743,7 @@ private fun TriggerModeOptionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = title,

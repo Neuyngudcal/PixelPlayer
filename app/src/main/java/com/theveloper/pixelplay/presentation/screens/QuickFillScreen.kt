@@ -320,7 +320,8 @@ fun GenreValidatorContent(
 
     // Merge standard genres and custom genres
     val allGenres = remember(customGenres) {
-        (GenreIconProvider.DEFAULT_GENRES + customGenres.toList()).sorted()
+        // A custom genre may repeat a standard one, and the grid needs unique keys.
+        (GenreIconProvider.DEFAULT_GENRES + customGenres).distinct().sorted()
     }
 
     LazyVerticalGrid(

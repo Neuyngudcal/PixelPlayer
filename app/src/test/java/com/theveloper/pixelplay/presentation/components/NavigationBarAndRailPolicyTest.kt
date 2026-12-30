@@ -1,5 +1,9 @@
 package com.theveloper.pixelplay.presentation.components
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.theveloper.pixelplay.data.preferences.NavBarCorner
@@ -7,8 +11,8 @@ import com.theveloper.pixelplay.data.preferences.NavBarStyle
 import com.theveloper.pixelplay.data.preferences.defaultNavBarCorners
 import com.theveloper.pixelplay.presentation.navigation.Screen
 import com.theveloper.pixelplay.presentation.navigation.isMainRootRoute
-import com.theveloper.pixelplay.ui.theme.WindowWidthTier
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
+import com.theveloper.pixelplay.ui.theme.WindowWidthTier
 import com.theveloper.pixelplay.ui.theme.computeEffectiveContentWindowInfo
 import com.theveloper.pixelplay.ui.theme.computePixelPlayWindowInfo
 import org.junit.jupiter.api.Test
@@ -207,5 +211,22 @@ class NavigationBarAndRailPolicyTest {
             .isEqualTo(NavBarCornerRadii(40.dp, 0.dp, 40.dp, 0.dp))
         assertThat(resolveNavBarCornerRadii(NavBarStyle.FULL_WIDTH, 40.dp, emptySet(), joinedToMiniPlayer = false))
             .isEqualTo(NavBarCornerRadii(0.dp, 0.dp, 0.dp, 0.dp))
+    }
+
+    @Test
+    fun `a corner spring that goes below zero still makes a shape`() {
+        val overshoot = NavBarCornerRadii(
+            topLeft = 17.dp,
+            topRight = 17.dp,
+            bottomLeft = (-0.4).dp,
+            bottomRight = (-0.4).dp
+        )
+
+        val outline = navBarCornerShape(overshoot, useSmoothCorners = false)
+            .createOutline(Size(400f, 80f), LayoutDirection.Ltr, Density(2f)) as Outline.Rounded
+
+        assertThat(outline.roundRect.bottomLeftCornerRadius.x).isEqualTo(0f)
+        assertThat(outline.roundRect.bottomRightCornerRadius.x).isEqualTo(0f)
+        assertThat(outline.roundRect.topLeftCornerRadius.x).isEqualTo(34f)
     }
 }

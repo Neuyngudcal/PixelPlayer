@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.theveloper.pixelplay.R
-import androidx.compose.ui.unit.sp
 
 @Composable
 fun LyricsSyncControls(
@@ -72,7 +71,7 @@ fun LyricsSyncControls(
             containerColor = if (offsetMillis != 0) accentColor else backgroundColor,
             contentColor = if (offsetMillis != 0) onAccentColor else onBackgroundColor,
             enabled = offsetMillis != 0,
-            fontSize = 12.sp
+            textStyle = MaterialTheme.typography.labelMedium
         )
         // +0.1s
         SyncButton(
@@ -101,7 +100,7 @@ private fun androidx.compose.foundation.layout.RowScope.SyncButton(
     containerColor: Color,
     contentColor: Color,
     enabled: Boolean = true,
-    fontSize: androidx.compose.ui.unit.TextUnit = 11.sp
+    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelSmall
 ) {
     FilledTonalButton(
         onClick = onClick,
@@ -120,8 +119,7 @@ private fun androidx.compose.foundation.layout.RowScope.SyncButton(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = fontSize,
+            style = textStyle,
             fontWeight = FontWeight.Bold,
             maxLines = 1
         )

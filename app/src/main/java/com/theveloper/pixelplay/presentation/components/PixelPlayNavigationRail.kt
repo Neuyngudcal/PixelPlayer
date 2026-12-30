@@ -74,6 +74,7 @@ fun resolveSelectedRailDestination(currentRoute: String?): PixelPlayRailDestinat
         }
         currentRoute == Screen.Settings.route ||
             currentRoute.startsWith(Screen.SettingsCategory.route.substringBefore("{")) ||
+            currentRoute.startsWith(Screen.SettingsFeature.route.substringBefore("{")) ||
             currentRoute == Screen.About.route ||
             currentRoute == Screen.PaletteStyle.route ||
             currentRoute == Screen.ArtistSettings.route ||

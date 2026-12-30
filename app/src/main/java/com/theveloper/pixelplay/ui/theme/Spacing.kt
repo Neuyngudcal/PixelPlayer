@@ -25,8 +25,8 @@ data class PixelPlaySpacing(
     val sectionGap: Dp = 20.dp,
     val groupItemGap: Dp = 2.dp,
     val listRowHorizontal: Dp = 16.dp,
-    val listRowVertical: Dp = 14.dp,
-    val listRowMinHeight: Dp = 64.dp,
+    val listRowVertical: Dp = 12.dp,
+    val listRowMinHeight: Dp = 72.dp,
     val iconTextGap: Dp = 16.dp,
     val titleSubtitleGap: Dp = 2.dp,
     val maxReadableContentWidth: Dp = 840.dp

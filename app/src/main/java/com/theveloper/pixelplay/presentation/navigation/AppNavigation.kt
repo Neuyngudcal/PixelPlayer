@@ -59,6 +59,8 @@ import com.theveloper.pixelplay.presentation.screens.SearchScreen
 import com.theveloper.pixelplay.presentation.screens.StatsScreen
 import com.theveloper.pixelplay.presentation.screens.SettingsScreen
 import com.theveloper.pixelplay.presentation.screens.SettingsCategoryScreen
+import com.theveloper.pixelplay.presentation.screens.settings.SettingsFeature
+import com.theveloper.pixelplay.presentation.screens.settings.SettingsFeatureScreen
 import com.theveloper.pixelplay.presentation.screens.EqualizerScreen
 import com.theveloper.pixelplay.presentation.viewmodel.PlayerViewModel
 import com.theveloper.pixelplay.presentation.viewmodel.PlaylistViewModel
@@ -265,6 +267,25 @@ fun AppNavigation(
                             categoryId = categoryId,
                             navController = navController,
                             playerViewModel = playerViewModel,
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                        )
+                    } else {
+                        MissingRouteArgumentFallback(
+                            message = stringResource(R.string.nav_error_category_id_missing),
+                            onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.SettingsFeature.route,
+                arguments = listOf(navArgument("featureId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, wrapInTabletFloatingPane = true) {
+                    val feature = SettingsFeature.fromId(backStackEntry.arguments?.getString("featureId"))
+                    if (feature != null) {
+                        SettingsFeatureScreen(
+                            feature = feature,
                             onBackClick = dropUnlessResumed { navController.popBackStackSafely() }
                         )
                     } else {

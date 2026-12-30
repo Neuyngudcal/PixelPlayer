@@ -121,14 +121,12 @@ internal fun MiniPlayerContentInternal(
             verticalArrangement = Arrangement.Center
         ) {
             val titleStyle = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.2).sp,
                 fontFamily = GoogleSansRounded,
                 color = LocalMaterialTheme.current.onPrimaryContainer
             )
             val artistStyle = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 13.sp,
                 letterSpacing = 0.sp,
                 fontFamily = GoogleSansRounded,
                 color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.7f)

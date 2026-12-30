@@ -2,6 +2,7 @@ package com.theveloper.pixelplay.data.repository
 
 import android.content.Context
 import com.theveloper.pixelplay.data.database.MusicDao
+import com.theveloper.pixelplay.data.database.SongGenreRow
 import com.theveloper.pixelplay.data.database.SearchHistoryDao
 import com.theveloper.pixelplay.data.database.SongEntity // Necesario para datos de prueba
 import com.theveloper.pixelplay.data.database.AlbumEntity
@@ -49,6 +50,7 @@ class MusicRepositoryImplTest {
         coEvery { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(emptySet())
         coEvery { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(setOf("/dummy"))
         every { mockUserPreferencesRepository.mockGenresEnabledFlow } returns flowOf(false)
+        every { mockUserPreferencesRepository.customGenresFlow } returns flowOf(emptySet())
         coEvery { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)
         coEvery { mockUserPreferencesRepository.isFolderFilterActiveFlow } returns flowOf(false)
         // Populate artists
@@ -242,97 +244,98 @@ class MusicRepositoryImplTest {
 
     @Test
     fun `getGenres deduplicates normalized genre ids`() = runTest(testDispatcher) {
-        every {
-            mockMusicDao.getUniqueGenres(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(listOf("Rock", " Rock ", "rock"))
-        every {
-            mockMusicDao.hasUnknownGenre(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(false)
+        stubSongs(song(1L, "Rock"), song(2L, " Rock "), song(3L, "rock"))
 
-        val result = musicRepository.getGenres().first()
+        val rock = musicRepository.getGenres().first().single()
 
-        assertEquals(1, result.size)
-        assertEquals("rock", result.first().id)
-        assertEquals("Rock", result.first().name)
+        assertEquals("rock", rock.id)
+        assertEquals("Rock", rock.name)
+        assertEquals(3, rock.songCount)
     }
 
     @Test
-    fun `getGenres does not append unknown when already present`() = runTest(testDispatcher) {
-        every {
-            mockMusicDao.getUniqueGenres(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(listOf("Unknown", " unknown "))
-        every {
-            mockMusicDao.hasUnknownGenre(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(true)
+    fun `getGenres adds unknown once and only when needed`() = runTest(testDispatcher) {
+        stubSongs(song(1L, "Rock"), song(2L, "Unknown"), song(3L, " unknown "), song(4L, null), song(5L, "Other"))
+        assertEquals(listOf("rock" to 1, "unknown" to 4), musicRepository.getGenres().first().map { it.id to it.songCount })
 
-        val result = musicRepository.getGenres().first()
-
-        assertEquals(1, result.size)
-        assertEquals(1, result.count { it.id == "unknown" })
-        assertEquals("Unknown", result.first().name)
+        stubSongs(song(1L, "Rock"))
+        assertEquals(listOf("rock"), musicRepository.getGenres().first().map { it.id })
     }
 
     @Test
-    fun `getGenres appends unknown only when needed`() = runTest(testDispatcher) {
-        every {
-            mockMusicDao.getUniqueGenres(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(listOf("Rock"))
-        every {
-            mockMusicDao.hasUnknownGenre(
-                any<List<String>>(),
-                any<Boolean>()
-            )
-        } returns flowOf(true)
-
-        val result = musicRepository.getGenres().first()
-
-        assertEquals(2, result.size)
-        assertTrue(result.any { it.id == "rock" })
-        assertEquals(1, result.count { it.id == "unknown" })
-    }
-
-    @Test
-    fun `getMusicByGenre includes compact comma separated genre matches`() = runTest(testDispatcher) {
-        val matchingSong = createSongEntity(
-            id = 1L,
-            title = "Song A",
-            artistName = "Artist 1",
-            genre = "Rock,Pop",
-            filePath = "/music/songA.mp3",
-            parentDirectoryPath = "/music"
+    fun `getGenres puts the largest genre first and unknown last`() = runTest(testDispatcher) {
+        stubSongs(
+            song(1L, "Asian Music, K-Pop"), song(2L, "Hip-Hop/Rap"), song(3L, "Rap/Hip Hop"),
+            song(4L, "Pop"), song(5L, "Pop/Rock; Pop"), song(6L, "Pop, Hip Hop"), song(7L, "Pop"),
+            song(8L, "Country"), song(9L, null), song(10L, null), song(11L, null), song(12L, null), song(13L, null)
         )
-        every {
-            mockMusicDao.getSongsByGenreContaining(
-                eq("Pop"),
-                eq("Pop,%"),
-                eq("%, Pop"),
-                eq("%,Pop"),
-                eq("%, Pop,%"),
-                eq("%,Pop,%"),
-                any(),
-                eq(true)
-            )
-        } returns flowOf(listOf(matchingSong))
+
+        val result = musicRepository.getGenres().first()
+
+        // Equal counts are sorted by name.
+        assertEquals(
+            listOf("pop" to 4, "hiphop" to 3, "country" to 1, "kpop" to 1, "unknown" to 5),
+            result.map { it.id to it.songCount }
+        )
+    }
+
+    @Test
+    fun `the count on a genre card matches its page`() = runTest(testDispatcher) {
+        stubSongs(
+            song(1L, "House", "Ana"), song(2L, "EDM, House", "Ana"), song(3L, "Dance", "Ana"), song(4L, null, "Ana"),
+            song(5L, "My Gym Mix"), song(6L, "my gym mix"), song(7L, "House", dir = "/dummy")
+        )
+
+        val genres = musicRepository.getGenres().first()
+
+        assertEquals(listOf("Dance & Electronic" to 4, "My Gym Mix" to 2, "Unknown" to 1), genres.map { it.name to it.songCount })
+        genres.forEach { genre ->
+            assertEquals(genre.songCount, musicRepository.getMusicByGenre(genre.id).first().size)
+        }
+    }
+
+    private fun stubSongs(vararg songs: SongEntity) {
+        every { mockMusicDao.getSongGenreRows() } returns flowOf(
+            songs.map { SongGenreRow(it.id, it.genre, it.artistName, it.parentDirectoryPath) }
+        )
+        every { mockMusicDao.getSongsByIds(any(), any(), any()) } answers {
+            val ids = firstArg<List<Long>>()
+            // The database does not keep the requested order.
+            flowOf(songs.filter { it.id in ids }.reversed())
+        }
+        coEvery { mockMusicDao.getDistinctParentDirectories() } returns listOf("/music", "/dummy")
+    }
+
+    private fun song(id: Long, genre: String?, artist: String = "Artist $id", dir: String = "/music") =
+        createSongEntity(id, "Song $id", artist, genre, "$dir/$id.mp3", dir)
+
+    @Test
+    fun `getMusicByGenre finds every spelling and keeps the order`() = runTest(testDispatcher) {
+        stubSongs(song(1L, "Rock,Pop"), song(2L, "Pop/Rock; Pop"), song(3L, "Jazz"), song(4L, "Electro, Pop"))
 
         val result = musicRepository.getMusicByGenre("Pop").first()
 
-        assertEquals(1, result.size)
-        assertEquals("Song A", result.first().title)
+        assertEquals(listOf("1", "2", "4"), result.map { it.id })
+    }
+
+    @Test
+    fun `getMusicByGenre leaves out blocked folders`() = runTest(testDispatcher) {
+        stubSongs(song(1L, "Pop"), song(2L, "Pop", dir = "/dummy"))
+
+        val result = musicRepository.getMusicByGenre("pop").first()
+
+        assertEquals(listOf("1"), result.map { it.id })
+    }
+
+    @Test
+    fun `a song without genre is guessed from its artist and stays under unknown`() = runTest(testDispatcher) {
+        stubSongs(
+            song(1L, "House", "Ana"), song(2L, "EDM", "Ana"), song(3L, "Dance", "Ana"),
+            song(4L, null, "Ana"), song(5L, "Other", "Bob")
+        )
+
+        assertEquals(listOf("1", "2", "3", "4"), musicRepository.getMusicByGenre("electronic").first().map { it.id })
+        assertEquals(listOf("4", "5"), musicRepository.getMusicByGenre("unknown").first().map { it.id })
     }
 
     @Nested
@@ -367,7 +370,7 @@ class MusicRepositoryImplTest {
         id: Long,
         title: String,
         artistName: String,
-        genre: String,
+        genre: String?,
         filePath: String,
         parentDirectoryPath: String
     ): SongEntity {

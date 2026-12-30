@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Quản lý nhạc</string>
-    <string name="settings_category_music_management_subtitle">Quản lý thư mục, quét lại thư viện, tùy chọn phân tích thẻ</string>
+    <string name="settings_category_music_management_title">Thư viện nhạc</string>
+    <string name="settings_category_music_management_subtitle">Thư mục, nghệ sĩ, bộ lọc</string>
     <string name="settings_category_appearance_title">Giao diện</string>
-    <string name="settings_category_appearance_subtitle">Chủ đề, bố cục và phong cách hiển thị</string>
-    <string name="settings_category_playback_title">Phát nhạc</string>
-    <string name="settings_category_playback_subtitle">Hành vi phát âm thanh, crossfade và phát nền</string>
-    <string name="settings_category_behavior_title">Hành vi</string>
-    <string name="settings_category_behavior_subtitle">Cử chỉ, rung phản hồi và điều hướng</string>
+    <string name="settings_category_appearance_subtitle">Sáng tối, ngôn ngữ, hiệu ứng</string>
+    <string name="settings_category_playback_title">Âm thanh và phát nhạc</string>
+    <string name="settings_category_playback_subtitle">Equalizer, chuyển bài, âm lượng</string>
+    <string name="settings_category_behavior_title">Điều hướng và cử chỉ</string>
+    <string name="settings_category_behavior_subtitle">Thanh điều hướng, cử chỉ, rung</string>
     <string name="settings_category_ai_title">Tích hợp AI (β)</string>
-    <string name="settings_category_ai_subtitle">Nhà cung cấp AI, API key và cài đặt mô hình</string>
+    <string name="settings_category_ai_subtitle">Nhà cung cấp, mô hình, mức dùng</string>
     <string name="settings_category_backup_title">Sao lưu &amp; Khôi phục</string>
-    <string name="settings_category_backup_subtitle">Xuất, khôi phục và đồng bộ cài đặt ứng dụng</string>
-    <string name="settings_category_developer_title">Tùy chọn nhà phát triển</string>
-    <string name="settings_category_developer_subtitle">Tính năng thử nghiệm và gỡ lỗi</string>
+    <string name="settings_category_backup_subtitle">Đồng bộ Google, xuất, khôi phục</string>
+    <string name="settings_category_developer_title">Nâng cao</string>
+    <string name="settings_category_developer_subtitle">Thiết bị, thử nghiệm, bảo trì</string>
     <string name="settings_category_equalizer_title">Equalizer</string>
-    <string name="settings_category_equalizer_subtitle">Điều chỉnh dải tần và các cấu hình âm thanh</string>
     <string name="settings_category_device_capabilities_title">Khả năng thiết bị</string>
-    <string name="settings_category_device_capabilities_subtitle">Thông số âm thanh, codec và bộ giải mã</string>
     <string name="settings_category_accounts_title">Tài khoản</string>
     <string name="settings_category_accounts_subtitle">Quản lý tài khoản Google và đồng bộ cài đặt</string>
     <string name="settings_category_about_title">Giới thiệu</string>
-    <string name="settings_category_about_subtitle">Thông tin ứng dụng, phiên bản và ghi công</string>
+    <string name="settings_category_about_subtitle">Phiên bản, giấy phép</string>
 
     <!-- Common toggles / labels -->
-    <string name="settings_label_on">Bật</string>
-    <string name="settings_label_off">Tắt</string>
-    <string name="settings_label_enabled">Đã bật</string>
-    <string name="settings_label_disabled">Đã tắt</string>
-    <string name="settings_cd_open">Mở</string>
     <string name="settings_cd_select_all">Chọn tất cả</string>
     <string name="settings_cd_clear_selection">Bỏ chọn</string>
     <string name="settings_cd_close_notice">Đóng thông báo</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Cấu trúc thư viện</string>
     <string name="settings_excluded_directories_title">Thư mục loại trừ</string>
-    <string name="settings_excluded_directories_subtitle">Các thư mục tại đây sẽ bị bỏ qua khi quét thư viện nhạc.</string>
     <string name="settings_artists_title">Nghệ sĩ</string>
-    <string name="settings_artists_subtitle">Tùy chọn tách và sắp xếp nhiều nghệ sĩ.</string>
     <string name="settings_filtering_section">Bộ lọc</string>
     <string name="settings_min_song_duration">Thời lượng bài hát tối thiểu</string>
     <string name="settings_min_tracks_per_album">Số bài tối thiểu mỗi album</string>
     <string name="settings_album_art_cache_limit">Giới hạn bộ nhớ đệm ảnh bìa</string>
-    <string name="settings_sync_scanning_section">Quét và đồng bộ thư viện</string>
     <string name="settings_refresh_library_title">Làm mới thư viện</string>
     <string name="settings_refresh_library_subtitle">Quét toàn bộ thư viện để tìm tệp mới hoặc đã chỉnh sửa.</string>
-    <string name="settings_action_full_rescan">Quét lại toàn bộ</string>
     <string name="settings_label_sync_full_rescan">Đang quét lại toàn bộ</string>
     <string name="settings_toast_full_rescan_started">Đã bắt đầu quét lại toàn bộ…</string>
     <string name="settings_toast_library_sync_finished">Quét thư viện hoàn tất</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Đang dựng lại cơ sở dữ liệu</string>
     <string name="settings_toast_rebuilding_database">Đang dựng lại cơ sở dữ liệu…</string>
     <string name="settings_auto_scan_lrc_title">Tự động quét tệp .lrc</string>
-    <string name="settings_auto_scan_lrc_subtitle">Tự động tìm và gắn tệp .lrc nằm cùng thư mục khi quét thư viện.</string>
-    <string name="settings_lyrics_management_section">Quản lý lời bài hát</string>
     <string name="settings_lyrics_source_priority_title">Ưu tiên nguồn lời bài hát</string>
     <string name="settings_lyrics_source_priority_subtitle">Chọn nguồn ưu tiên kiểm tra trước khi tìm lời bài hát.</string>
     <string name="settings_lyrics_embedded_first">Nhúng trong tệp trước</string>
     <string name="settings_lyrics_online_first">Trực tuyến trước</string>
     <string name="settings_lyrics_local_first">Tệp cục bộ (.lrc) trước</string>
     <string name="settings_reset_imported_lyrics_title">Đặt lại lời bài hát đã nhập</string>
-    <string name="settings_reset_imported_lyrics_subtitle">Xóa toàn bộ lời bài hát đã nhập khỏi cơ sở dữ liệu.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">Đặt lại lời bài hát đã nhập?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Hành động này không thể hoàn tác.</string>
 
@@ -169,42 +154,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Chủ đề chung</string>
     <string name="settings_app_language_title">Ngôn ngữ ứng dụng</string>
-    <string name="settings_app_language_subtitle">Chọn ngôn ngữ hiển thị trên toàn ứng dụng.</string>
     <string name="settings_language_system">Mặc định hệ thống</string>
-    <string name="settings_language_english">English</string>
-    <string name="settings_language_spanish">Español</string>
-    <string name="settings_language_german">Deutsch</string>
-    <string name="settings_language_french">Français</string>
-    <string name="settings_language_russian">Русский</string>
-    <string name="settings_language_chinese">简体中文</string>
-    <string name="settings_language_indonesian">Bahasa Indonesia</string>
-    <string name="settings_language_italian">Italiano</string>
-    <string name="settings_language_korean">한국어</string>
-    <string name="settings_language_norwegian_bokmal">Norwegian (Bokmål)</string>
-    <string name="settings_language_turkish">Türkçe</string>
-    <string name="settings_language_vietnamese">Tiếng Việt</string>
     <string name="settings_app_theme_title">Giao diện ứng dụng</string>
-    <string name="settings_app_theme_subtitle">Chuyển đổi giữa chế độ sáng, tối hoặc theo hệ thống.</string>
     <string name="settings_theme_light">Giao diện sáng</string>
     <string name="settings_theme_dark">Giao diện tối</string>
     <string name="settings_theme_follow_system">Theo hệ thống</string>
     <string name="settings_smooth_corners_title">Dùng góc bo mượt</string>
-    <string name="settings_smooth_corners_subtitle">Sử dụng đường cong bo góc siêu mượt giúp thẩm mỹ hơn nhưng có thể ảnh hưởng hiệu năng trên máy yếu</string>
-    <string name="settings_disable_blur_all_over_title">Tắt hiệu ứng làm mờ</string>
-    <string name="settings_disable_blur_all_over_subtitle">Tắt hiệu ứng mờ trên toàn ứng dụng để tiết kiệm pin và tài nguyên.</string>
     <string name="settings_show_scrollbar_title">Hiện thanh cuộn</string>
-    <string name="settings_show_scrollbar_subtitle">Hiển thị thanh cuộn nhanh ở cạnh phải danh sách nhạc</string>
-    <string name="settings_now_playing_section">Trình phát nhạc</string>
     <string name="settings_player_theme_title">Màu sắc trình phát</string>
     <string name="settings_player_theme_subtitle">Chọn nguồn màu nền cho màn hình trình phát nhạc.</string>
     <string name="settings_player_theme_album_art">Theo ảnh bìa album</string>
     <string name="settings_player_theme_dynamic">Màu động hệ thống</string>
     <string name="settings_show_player_file_info_title">Hiện thông số tệp âm thanh</string>
-    <string name="settings_show_player_file_info_subtitle">Hiển thị codec, bitrate và tần số lấy mẫu gần thanh tiến trình.</string>
     <string name="settings_album_art_palette_title">Phong cách bảng màu ảnh bìa</string>
-    <string name="settings_album_art_palette_subtitle">Hiện tại: %1$s. Mở xem trước trực tiếp và chọn phong cách.</string>
     <string name="settings_carousel_style_title">Kiểu băng chuyền ảnh bìa</string>
     <string name="settings_carousel_style_subtitle">Chọn cách hiển thị băng chuyền ảnh bìa album.</string>
     <string name="settings_carousel_no_peek">Không hé ảnh kế</string>
@@ -213,7 +176,6 @@
     <string name="settings_collage_pattern_title">Kiểu lưới ảnh ghép</string>
     <string name="settings_collage_pattern_subtitle">Chọn bố cục hình khối cho mục Tuyển tập của bạn.</string>
     <string name="settings_auto_rotate_patterns_title">Tự động xoay kiểu ghép</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Đổi luân phiên kiểu lưới mỗi lần vào Trang chủ.</string>
     <string name="settings_navigation_bar_section">Thanh điều hướng</string>
     <string name="settings_navbar_tablet_note">Các tùy chọn này áp dụng cho thanh điều hướng dưới cùng trên điện thoại và cửa sổ nhỏ.</string>
     <string name="settings_navbar_style_title">Kiểu thanh điều hướng</string>
@@ -223,8 +185,6 @@
     <string name="settings_compact_mode_title">Chế độ gọn</string>
     <string name="settings_compact_mode_subtitle">Chỉ hiện biểu tượng và thu nhỏ chiều cao thanh điều hướng.</string>
     <string name="settings_navbar_corner_title">Độ bo góc thanh điều hướng</string>
-    <string name="settings_navbar_corner_subtitle">Điều chỉnh độ bo tròn các góc của thanh điều hướng.</string>
-    <string name="settings_lyrics_screen_section">Màn hình lời bài hát</string>
     <string name="settings_player_button_style_title">Kiểu màu nút trình phát</string>
     <string name="settings_player_button_style_subtitle">Nút ở trình phát, lời bài hát và hàng đợi. Nút đặc lên màu album khi bấm hoặc đang bật.</string>
     <string name="settings_player_button_style_blended">Nút trong suốt</string>
@@ -241,7 +201,6 @@
     <string name="settings_auto_hide_delay_4s">4 giây</string>
     <string name="settings_auto_hide_delay_5s">5 giây</string>
     <string name="settings_auto_hide_delay_6s">6 giây</string>
-    <string name="settings_app_navigation_section">Điều hướng ứng dụng</string>
     <string name="settings_default_tab_title">Thẻ mở mặc định</string>
     <string name="settings_default_tab_subtitle">Chọn màn hình đầu tiên khi mở ứng dụng.</string>
     <string name="settings_default_tab_home">Trang chủ</string>
@@ -294,9 +253,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Phát nhạc nền</string>
     <string name="settings_keep_playing_title">Tiếp tục phát sau khi vuốt đóng app</string>
-    <string name="settings_keep_playing_subtitle">Nếu tắt, gạt bỏ ứng dụng khỏi đa nhiệm sẽ dừng nhạc.</string>
     <string name="settings_battery_optimization_title">Tối ưu hóa pin</string>
-    <string name="settings_battery_optimization_subtitle">Tắt tối ưu pin để tránh bị hệ thống ngắt nhạc khi chạy nền.</string>
     <string name="settings_toast_battery_already_disabled">Đã tắt tối ưu hóa pin trước đó</string>
     <string name="settings_toast_battery_settings_unavailable">Không thể mở cài đặt pin</string>
     <string name="settings_replaygain_section">Cân bằng âm lượng (ReplayGain)</string>
@@ -306,43 +263,26 @@
     <string name="settings_gain_mode_subtitle">Bài hát: cân bằng từng bài. Album: cân bằng theo album.</string>
     <string name="settings_gain_mode_track">Bài hát</string>
     <string name="settings_gain_mode_album">Album</string>
-    <string name="settings_cast_section">Truyền phát (Cast)</string>
     <string name="settings_cast_autoplay_title">Tự phát khi kết nối/ngắt Cast</string>
-    <string name="settings_cast_autoplay_subtitle">Tiếp tục phát ngay sau khi chuyển đổi thiết bị Cast.</string>
-    <string name="settings_headphones_section">Tai nghe</string>
     <string name="settings_headphones_resume_title">Tự phát lại khi cắm/kết nối tai nghe</string>
-    <string name="settings_headphones_resume_subtitle">Nếu nhạc tạm dừng vì rút tai nghe, tự động phát tiếp khi kết nối lại.</string>
-    <string name="settings_queue_transitions_section">Hàng đợi &amp; Chuyển bài</string>
     <string name="settings_crossfade_title">Crossfade (Hòa âm chuyển bài)</string>
-    <string name="settings_crossfade_subtitle">Bật hiệu ứng chuyển mượt giữa hai bài hát.</string>
     <string name="settings_crossfade_duration_title">Thời lượng Crossfade</string>
     <string name="settings_hifi_mode_title">Xuất âm Hi-Res (Chế độ Hi-Fi)</string>
-    <string name="settings_hifi_mode_supported_subtitle">Khi bật, sử dụng giải mã 32-bit float Hi-Res cho bài trên 1000 kbps được hỗ trợ và tự chuyển về 16-bit PCM cho bài khác. Khi tắt, dùng 16-bit PCM cho tất cả.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Thiết bị này không hỗ trợ (không có PCM_FLOAT AudioTrack).</string>
     <string name="settings_persistent_shuffle_title">Lưu trạng thái trộn bài</string>
-    <string name="settings_persistent_shuffle_subtitle">Ghi nhớ chế độ trộn bài ngay cả sau khi đóng ứng dụng.</string>
     <string name="settings_show_queue_history_title">Hiện lịch sử hàng đợi</string>
-    <string name="settings_show_queue_history_subtitle">Hiển thị cả những bài vừa phát trước đó trong hàng đợi.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Thư mục</string>
     <string name="settings_folder_back_gesture_title">Cử chỉ quay lại điều hướng thư mục</string>
     <string name="settings_folder_back_gesture_subtitle">Trong thẻ Thư mục, vuốt quay lại sẽ lùi cấp thư mục trước khi rời Thư viện.</string>
-    <string name="settings_player_gestures_section">Cử chỉ trình phát</string>
     <string name="settings_tap_bg_closes_title">Chạm nền mờ để đóng trình phát</string>
-    <string name="settings_tap_bg_closes_subtitle">Chạm vào vùng nền mờ để thu gọn cửa sổ trình phát.</string>
-    <string name="settings_haptics_section">Rung phản hồi</string>
     <string name="settings_haptic_feedback_title">Phản hồi xúc giác (Haptics)</string>
-    <string name="settings_haptic_feedback_subtitle">Bật rung phản hồi nhẹ khi chạm điều khiển trong ứng dụng.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">Nhà cung cấp AI</string>
     <string name="settings_ai_provider_title">Nhà cung cấp</string>
-    <string name="settings_ai_provider_subtitle">Chọn nhà cung cấp AI</string>
     <string name="settings_safe_token_title">Chế độ tiết kiệm Token</string>
     <string name="settings_safe_token_on">BẬT — Nhanh &amp; tiết kiệm. Chỉ gửi dữ liệu tối thiểu (~1K token) cho AI.</string>
     <string name="settings_safe_token_off">TẮT — Ngữ cảnh sâu. Gửi hồ sơ nghe đầy đủ (~8K token) để AI chọn nhạc chuẩn hơn.</string>
-    <string name="settings_credentials_section">Thông tin xác thực</string>
     <string name="settings_ai_api_key_title">API Key %1$s</string>
     <string name="settings_ai_api_key_subtitle">Lấy tại %1$s</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -358,7 +298,6 @@
     <string name="settings_ai_source_ollama">Ollama (đám mây)</string>
     <string name="settings_ai_source_custom_provider">Nhà cung cấp tùy chỉnh</string>
     <string name="settings_ai_source_offline_gguf">GGUF ngoại tuyến</string>
-    <string name="settings_ai_base_url_section">URL cơ sở API</string>
     <string name="settings_ai_base_url_title">URL cơ sở</string>
     <string name="settings_ai_base_url_subtitle">VD: https://api.example.com/v1</string>
     <string name="settings_ai_generation_params_section">Tham số sinh nội dung</string>
@@ -386,13 +325,10 @@
     <string name="settings_ai_digest_full">Đầy đủ (chất lượng tốt hơn)</string>
     <string name="settings_ai_extended_fields_title">Trường thông tin mở rộng</string>
     <string name="settings_ai_extended_fields_subtitle">Gửi kèm thông tin album, năm phát hành và thể loại cho AI</string>
-    <string name="settings_model_selection_section">Chọn mô hình</string>
     <string name="settings_loading_models">Đang tải danh sách mô hình…</string>
     <string name="settings_models_fetch_failed">Tải danh sách mô hình thất bại</string>
     <string name="settings_ai_model_title">Mô hình AI</string>
-    <string name="settings_ai_model_subtitle">Chọn một mô hình.</string>
     <string name="settings_enter_api_key_placeholder">Nhập API Key</string>
-    <string name="settings_prompt_behavior_section">Hành vi câu lệnh (Prompt)</string>
     <string name="settings_system_prompt_title">System Prompt</string>
     <string name="settings_system_prompt_subtitle">Tùy chỉnh cách AI phản hồi và chọn nhạc.</string>
     <string name="settings_preset_prompts">Mẫu câu lệnh có sẵn</string>
@@ -415,23 +351,12 @@
     <string name="settings_ai_clear_logs">Xóa nhật ký</string>
     <string name="settings_ai_activity_log_title">Nhật ký hoạt động AI (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Hiện</string>
-    <string name="settings_ai_hide_logs">Ẩn</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Cách sao lưu hoạt động</string>
     <string name="settings_backup_how_dialog_body">Chọn các mục dữ liệu, xuất ra tệp .pxpl và nhập lại sau. Khi khôi phục, chỉ các mục bạn chọn mới bị thay thế.</string>
-    <string name="settings_create_backup_section">Tạo bản sao lưu</string>
     <string name="settings_export_backup_title">Xuất bản sao lưu</string>
-    <string name="settings_export_backup_none">Chưa chọn mục nào.</string>
-    <string name="settings_export_backup_all">Đã chọn tất cả các mục.</string>
-    <string name="settings_export_backup_partial">Đã chọn %1$d / %2$d mục.</string>
-    <string name="settings_export_backup_subtitle">%1$s Tạo tệp sao lưu .pxpl.</string>
-    <string name="settings_action_select_export">Chọn &amp; Xuất</string>
-    <string name="settings_restore_backup_section">Khôi phục bản sao lưu</string>
     <string name="settings_import_backup_title">Nhập bản sao lưu</string>
-    <string name="settings_action_select_restore">Chọn &amp; Khôi phục</string>
-    <string name="settings_import_backup_subtitle">Chọn tệp hoặc bản sao lưu gần đây. Dữ liệu đã chọn sẽ thay thế dữ liệu hiện tại.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Chọn chính xác những mục bạn muốn đưa vào gói sao lưu.</string>
@@ -488,38 +413,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Thử nghiệm</string>
     <string name="settings_experimental_title">Tính năng thử nghiệm</string>
-    <string name="settings_experimental_subtitle">Các tinh chỉnh và thử nghiệm hiệu ứng tải giao diện trình phát.</string>
     <string name="settings_test_setup_title">Thử nghiệm màn hình chào mừng</string>
-    <string name="settings_test_setup_subtitle">Mở lại quy trình thiết lập ban đầu để kiểm tra.</string>
     <string name="settings_maintenance_section">Bảo trì</string>
     <string name="settings_force_daily_mix_title">Tạo lại Daily Mix ngay</string>
-    <string name="settings_force_daily_mix_subtitle">Khởi tạo lại ngay danh sách phát Daily Mix.</string>
-    <string name="settings_action_regenerate_daily_mix">Tạo lại Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Tạo lại Daily Mix?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Thao tác này sẽ bỏ tuyển tập hiện tại và tạo mới dựa trên thói quen nghe gần đây.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Đã bắt đầu tạo lại Daily Mix</string>
     <string name="settings_force_stats_title">Tính lại thống kê nghe</string>
-    <string name="settings_force_stats_subtitle">Xóa bộ nhớ đệm và tính toán lại thống kê phát nhạc.</string>
     <string name="settings_action_regenerate">Tạo lại</string>
     <string name="settings_working_label">Đang xử lý…</string>
-    <string name="settings_action_regenerate_stats">Tính lại thống kê</string>
     <string name="settings_dialog_regenerate_stats_title">Tính lại thống kê?</string>
     <string name="settings_dialog_regenerate_stats_body">Thao tác này sẽ xóa bộ nhớ đệm thống kê và tính lại từ lịch sử phát trong cơ sở dữ liệu.</string>
     <string name="settings_toast_stats_regeneration_started">Đã bắt đầu tính lại thống kê</string>
     <string name="settings_force_palette_title">Tạo lại bảng màu album</string>
-    <string name="settings_force_palette_subtitle">Dựng lại bảng màu đệm cho toàn bộ ảnh bìa hoặc chọn riêng từng bài để làm mới.</string>
-    <string name="settings_action_regenerate_all">Tạo lại tất cả</string>
     <string name="settings_dialog_regenerate_palettes_title">Tạo lại toàn bộ bảng màu album?</string>
     <string name="settings_dialog_regenerate_palettes_body">Thao tác này sẽ xóa dữ liệu màu đệm và tạo lại tất cả kiểu bảng màu cho %1$d ảnh bìa album.</string>
-    <string name="settings_regenerating">Đang tạo lại…</string>
     <string name="settings_dialog_regenerating_palettes_title">Đang tạo lại bảng màu album…</string>
     <string name="settings_dialog_regenerating_palettes_body">Đang dựng lại các biến thể bảng màu cho %1$d ảnh bìa album. Quá trình này có thể mất một lúc với thư viện lớn.</string>
     <string name="settings_dialog_palette_progress_format">Hoàn tất %1$d / %2$d</string>
     <string name="settings_toast_regenerated_palettes_all">Đã tạo lại bảng màu cho %1$d ảnh bìa</string>
     <string name="settings_toast_regenerated_palettes_partial">Đã tạo lại %1$d / %2$d bảng màu ảnh bìa</string>
-    <string name="settings_action_choose_song">Chọn bài hát</string>
     <string name="settings_force_palette_partial_hint">Chọn một bài hát để xóa bộ nhớ đệm chủ đề và tạo lại toàn bộ kiểu bảng màu từ ảnh bìa của bài đó.</string>
     <string name="settings_search_title_artist_album_placeholder">Tìm theo tên bài, nghệ sĩ hoặc album</string>
     <string name="settings_search_no_songs_match">Không có bài hát nào khớp tìm kiếm.</string>
@@ -529,7 +443,6 @@
     <string name="settings_dialog_palette_regenerate_failed">Không thể tạo lại bảng màu cho %1$s</string>
     <string name="settings_diagnostics_section">Chẩn đoán</string>
     <string name="settings_trigger_crash_title">Gây lỗi thử nghiệm (Test Crash)</string>
-    <string name="settings_trigger_crash_subtitle">Giả lập văng ứng dụng để kiểm tra hệ thống báo cáo lỗi.</string>
     <string name="settings_dev_test_crash_message">Lỗi thử nghiệm được kích hoạt từ Tùy chọn nhà phát triển - Dùng để kiểm tra hệ thống báo lỗi</string>
 
     <!-- Experimental settings -->
@@ -709,9 +622,7 @@
     <string name="about_cd_contributor_avatar">Ảnh đại diện của %1$s</string>
     <string name="about_cd_contributor_icon">Biểu tượng của %1$s</string>
     <string name="about_detail_maintainer">Duy trì và tùy biến PixelPlayer.</string>
-    <string name="settings_volume_section">Âm lượng</string>
     <string name="settings_pause_on_volume_zero">Tạm dừng khi âm lượng về 0</string>
-    <string name="settings_pause_on_volume_zero_desc">Tự động tạm dừng nhạc khi giảm âm lượng xuống mức 0</string>
 
     <!-- Adaptive Tablet Navigation & Settings 2-Pane -->
     <string name="settings_search_placeholder">Tìm kiếm cài đặt</string>
@@ -720,10 +631,6 @@
     <string name="settings_pane_expand_fullscreen">Mở rộng khung chi tiết</string>
     <string name="settings_pane_restore_split">Hiện trình đơn cài đặt</string>
     <string name="settings_pane_resize_handle">Thay đổi kích thước khung cài đặt</string>
-    <string name="settings_group_library_appearance">Nhạc &amp; Giao diện</string>
-    <string name="settings_group_audio_interaction">Âm thanh &amp; Tương tác</string>
-    <string name="settings_group_intelligence_data">Tính năng thông minh &amp; Dữ liệu</string>
-    <string name="settings_group_system_info">Hệ thống &amp; Thông tin</string>
 
     <!-- Model Selection Sheet -->
     <string name="settings_search_models_placeholder">Tìm kiếm mô hình…</string>
@@ -826,9 +733,7 @@
     <string name="hardware_check_retry">Thử lại</string>
 
     <!-- Google Sign-In & Settings Sync -->
-    <string name="settings_google_sync_section">Đồng bộ tài khoản Google</string>
     <string name="settings_google_sync_title">Đồng bộ cài đặt Google</string>
-    <string name="settings_google_sync_subtitle">Đăng nhập bằng Google để sao lưu và khôi phục tùy chọn ứng dụng giữa các thiết bị.</string>
     <string name="google_sync_account_section_title">Tài khoản Google</string>
     <string name="google_sync_signed_out_title">Đăng nhập bằng Google</string>
     <string name="google_sync_signed_out_subtitle">Giữ cài đặt trình phát gọn nhẹ và được sao lưu vào thư mục ứng dụng riêng trên Google Drive. Nhạc của bạn luôn ở chế độ ngoại tuyến trên máy.</string>
@@ -880,7 +785,6 @@
     <string name="google_sync_error_drive_auth_failed">Cấp quyền Google Drive thất bại.</string>
     <string name="google_sync_error_drive_auth_cancelled">Đã hủy cấp quyền Google Drive.</string>
     <string name="google_sync_error_no_remote_backup">Chưa có bản sao lưu cài đặt nào trên Google Drive.</string>
-    <string name="settings_on_device_ai_section">AI trên thiết bị (Android AICore NPU &amp; GGUF)</string>
     <string name="settings_on_device_ai_hub_title">Kiểm tra NPU (AICore) &amp; Mô hình Offline</string>
     <string name="settings_on_device_ai_running_aicore_model">Đang chạy Android AICore (NPU): %1$s</string>
     <string name="settings_on_device_ai_running_aicore">Đang dùng Android AICore (NPU) • Chạm để xem model &amp; nạp NPU</string>
@@ -888,4 +792,93 @@
     <string name="settings_on_device_ai_active_gguf">Đang kích hoạt GGUF: %1$s%2$s</string>
     <string name="settings_on_device_ai_aicore_supported">Máy hỗ trợ AICore (%1$s) • Chạm để kích hoạt</string>
     <string name="settings_on_device_ai_hub_default_subtitle">Kiểm tra hỗ trợ Android AICore (Gemini Nano NPU) hoặc quản lý file .gguf</string>
+    <string name="settings_category_player_title">Trình phát</string>
+    <string name="settings_category_player_subtitle">Màu sắc, ảnh bìa, hàng đợi</string>
+    <string name="settings_category_lyrics_title">Lời bài hát</string>
+    <string name="settings_category_lyrics_subtitle">Toàn màn hình, nguồn lời</string>
+    <string name="settings_ai_prompt_page_title">Câu lệnh và tham số</string>
+    <string name="settings_album_art_section">Ảnh bìa và thông tin</string>
+    <string name="settings_auto_play_pause_section">Tự động phát và dừng</string>
+    <string name="settings_battery_restricted">Bị hạn chế. Hệ thống có thể dừng nhạc khi chạy nền.</string>
+    <string name="settings_battery_unrestricted">Không hạn chế</string>
+    <string name="settings_blur_effects_title">Hiệu ứng làm mờ</string>
+    <string name="settings_crossfade_footer">Cuối bài nhỏ dần trong lúc bài sau to dần lên, nên giữa hai bài không có khoảng lặng.</string>
+    <string name="settings_crossfade_use">Dùng Crossfade</string>
+    <string name="settings_effects_footer">Tắt góc bo mượt và hiệu ứng làm mờ nếu ứng dụng chạy chậm hoặc bạn muốn tiết kiệm pin.</string>
+    <string name="settings_effects_section">Hiệu ứng</string>
+    <string name="settings_force_palette_song_title">Tạo lại bảng màu của một bài hát</string>
+    <string name="settings_gestures_section">Cử chỉ và rung</string>
+    <string name="settings_hifi_mode_summary">Bài trên 1000 kbps phát ở 32-bit</string>
+    <string name="settings_immersive_lyrics_use">Dùng lời bài hát toàn màn hình</string>
+    <string name="settings_lyrics_source_section">Nguồn lời bài hát</string>
+    <string name="settings_queue_section">Hàng đợi</string>
+    <string name="settings_storage_section">Bộ nhớ và dữ liệu</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Danh sách phát</string>
+    <string name="backup_section_playlists_desc">Danh sách phát bạn tạo và cách sắp xếp.</string>
+    <string name="backup_section_settings">Cài đặt chung</string>
+    <string name="backup_section_settings_desc">Giao diện, thao tác, phát nhạc và các tùy chọn của ứng dụng.</string>
+    <string name="backup_section_favorites">Yêu thích</string>
+    <string name="backup_section_favorites_desc">Những bài hát bạn đã đánh dấu yêu thích.</string>
+    <string name="backup_section_lyrics">Lời bài hát đã lưu</string>
+    <string name="backup_section_lyrics_desc">Lời bài hát bạn đã lưu hoặc nhập vào.</string>
+    <string name="backup_section_search_history">Lịch sử tìm kiếm</string>
+    <string name="backup_section_search_history_desc">Những từ bạn tìm gần đây trong ứng dụng.</string>
+    <string name="backup_section_transitions">Quy tắc chuyển bài</string>
+    <string name="backup_section_transitions_desc">Cách chuyển tiếp riêng giữa các bài hát.</string>
+    <string name="backup_section_engagement">Thống kê nghe nhạc</string>
+    <string name="backup_section_engagement_desc">Số lần phát và thời gian nghe của từng bài.</string>
+    <string name="backup_section_playback_history">Lịch sử phát</string>
+    <string name="backup_section_playback_history_desc">Các lần nghe theo thời gian, dùng cho phần thống kê.</string>
+    <string name="backup_section_quick_fill">Thể loại tự tạo</string>
+    <string name="backup_section_quick_fill_desc">Thể loại bạn tự thêm và biểu tượng của chúng.</string>
+    <string name="backup_section_artist_images">Ảnh nghệ sĩ</string>
+    <string name="backup_section_artist_images_desc">Địa chỉ ảnh nghệ sĩ đã lưu từ Deezer.</string>
+    <string name="backup_section_equalizer_desc">Các mẫu equalizer và cấu hình âm thanh của bạn.</string>
+    <string name="backup_section_ai_logs">Nhật ký AI</string>
+    <string name="backup_section_ai_logs_desc">Lịch sử yêu cầu AI và số token đã dùng.</string>
+    <string name="backup_progress_prepare_detail">Đang gom các mục bạn đã chọn.</string>
+    <string name="backup_progress_collecting">Đang lấy: %1$s</string>
+    <string name="backup_progress_packaging">Đang đóng gói bản sao lưu</string>
+    <string name="backup_progress_packaging_detail">Đang tạo tệp .pxpl.</string>
+    <string name="backup_progress_export_done">Đã sao lưu xong</string>
+    <string name="backup_progress_export_done_detail">Bản sao lưu đã được tạo thành công.</string>
+    <string name="backup_progress_snapshot">Đang lưu bản dự phòng</string>
+    <string name="backup_progress_snapshot_detail">Giữ lại dữ liệu hiện tại để phòng khi có lỗi.</string>
+    <string name="backup_progress_restore_detail">Các mục đã chọn được khôi phục lần lượt.</string>
+    <string name="backup_progress_checked">Đã kiểm tra: %1$s</string>
+    <string name="backup_progress_restoring">Đang khôi phục: %1$s</string>
+    <string name="backup_progress_restore_done">Đã khôi phục xong</string>
+    <string name="backup_progress_restore_done_detail">Tất cả các mục đã chọn đã được khôi phục.</string>
+    <string name="backup_error_empty">Tệp sao lưu trống hoặc không đọc được.</string>
+    <string name="backup_error_cannot_open">Không mở được tệp sao lưu.</string>
+    <string name="backup_error_too_large">Tệp sao lưu vượt quá giới hạn %1$d MB.</string>
+    <string name="backup_warning_extension">Tên tệp không có đuôi .pxpl nên có thể không phải bản sao lưu.</string>
+    <string name="backup_error_unknown_format">Tệp này không phải bản sao lưu của PixelPlayer.</string>
+    <string name="backup_error_unsafe">Tệp này có nội dung không an toàn nên không được mở.</string>
+    <string name="backup_error_contents_too_large">Nội dung trong tệp vượt quá giới hạn %1$d MB.</string>
+    <string name="backup_warning_unexpected_file">Có tệp lạ trong bản sao lưu: %1$s</string>
+    <string name="backup_error_corrupted">Tệp sao lưu bị hỏng hoặc không đầy đủ.</string>
+    <string name="backup_error_checksum">Dữ liệu không khớp với lúc lưu, tệp có thể đã bị hỏng.</string>
+    <string name="backup_error_schema_old">Không hỗ trợ bản sao lưu phiên bản %1$d.</string>
+    <string name="backup_warning_schema_new">Bản sao lưu được tạo từ ứng dụng mới hơn (v%1$d). Một số dữ liệu có thể không khôi phục được.</string>
+    <string name="backup_warning_time_future">Ngày sao lưu nằm ở tương lai.</string>
+    <string name="backup_warning_time_old">Ngày sao lưu cũ bất thường.</string>
+    <string name="backup_warning_unknown_section">Ứng dụng không nhận ra mục \"%1$s\" nên sẽ bỏ qua.</string>
+    <string name="backup_warning_legacy">Đây là bản sao lưu cũ (v%1$d). Một số mục mới có thể không có.</string>
+    <string name="backup_warning_preview_skipped">Mục này nặng %1$d MB, quá lớn để kiểm tra trước.</string>
+    <string name="backup_error_section_missing">Mục này không có trong tệp sao lưu.</string>
+    <string name="backup_error_section_unreadable">Không đọc được dữ liệu.</string>
+    <string name="backup_error_too_many">Quá nhiều dữ liệu: %1$d (tối đa %2$d).</string>
+    <string name="backup_warning_item_incomplete">Dữ liệu thứ %1$d bị thiếu thông tin.</string>
+    <string name="backup_warning_item_invalid">Dữ liệu thứ %1$d có giá trị không hợp lệ.</string>
+    <string name="backup_warning_item_too_long">Dữ liệu thứ %1$d quá dài.</string>
+    <string name="backup_warning_item_duplicate">Dữ liệu thứ %1$d bị trùng.</string>
+    <string name="backup_warning_item_insecure_link">Đường dẫn ở dữ liệu thứ %1$d không an toàn.</string>
+    <string name="backup_warning_sort_invalid">Kiểu sắp xếp không hợp lệ.</string>
+    <string name="backup_error_section_too_large">Dữ liệu nặng %1$d MB, vượt giới hạn khôi phục %2$d MB.</string>
+    <string name="backup_error_snapshot">Không lưu được bản dự phòng nên chưa thay đổi gì.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. Mọi thay đổi đã được hoàn lại.</string>
+    <string name="backup_error_save">Không lưu được bản sao lưu vào nơi bạn chọn.</string>
 </resources>

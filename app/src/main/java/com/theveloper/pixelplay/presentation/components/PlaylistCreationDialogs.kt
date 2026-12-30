@@ -87,7 +87,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
@@ -414,10 +413,9 @@ private fun CreateAiPlaylistContent(
                 title = {
                     Text(
                         text = stringResource(R.string.playlist_creation_ai_lab_title),
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.headlineMedium.copy(
                             fontFamily = GoogleSansRounded,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 28.sp
+                            fontWeight = FontWeight.ExtraBold
                         )
                     )
                 },

@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">Управление музыкой</string>
-    <string name="settings_category_music_management_subtitle">Папки, обновление медиатеки и параметры сканирования</string>
+    <string name="settings_category_music_management_title">Музыкальная библиотека</string>
+    <string name="settings_category_music_management_subtitle">Папки, исполнители, фильтры</string>
     <string name="settings_category_appearance_title">Внешний вид</string>
-    <string name="settings_category_appearance_subtitle">Темы, макеты и визуальные стили</string>
-    <string name="settings_category_playback_title">Воспроизведение</string>
-    <string name="settings_category_playback_subtitle">Поведение аудио, кроссфейд и фоновое воспроизведение</string>
-    <string name="settings_category_behavior_title">Поведение</string>
-    <string name="settings_category_behavior_subtitle">Жесты, тактильный отклик и навигация</string>
+    <string name="settings_category_appearance_subtitle">Тема, язык, эффекты</string>
+    <string name="settings_category_playback_title">Звук и воспроизведение</string>
+    <string name="settings_category_playback_subtitle">Эквалайзер, кроссфейд, громкость</string>
+    <string name="settings_category_behavior_title">Навигация и жесты</string>
+    <string name="settings_category_behavior_subtitle">Панель навигации, жест «Назад», вибрация</string>
     <string name="settings_category_ai_title">Интеграция ИИ (β)</string>
-    <string name="settings_category_ai_subtitle">Поставщики ИИ, API-ключи и настройки моделей</string>
+    <string name="settings_category_ai_subtitle">Провайдер, модель, расход</string>
     <string name="settings_category_backup_title">Резервное копирование и восстановление</string>
-    <string name="settings_category_backup_subtitle">Экспорт и восстановление персональных данных приложения</string>
-    <string name="settings_category_developer_title">Параметры разработчика</string>
-    <string name="settings_category_developer_subtitle">Экспериментальные функции и отладка</string>
+    <string name="settings_category_backup_subtitle">Синхронизация Google, экспорт, восстановление</string>
+    <string name="settings_category_developer_title">Дополнительно</string>
+    <string name="settings_category_developer_subtitle">Устройство, эксперименты, обслуживание</string>
     <string name="settings_category_equalizer_title">Эквалайзер</string>
-    <string name="settings_category_equalizer_subtitle">Настройка частот и пресетов</string>
     <string name="settings_category_device_capabilities_title">Возможности устройства</string>
-    <string name="settings_category_device_capabilities_subtitle">Характеристики аудио, кодеки и декодеры</string>
     <string name="settings_category_accounts_title">Аккаунты</string>
     <string name="settings_category_accounts_subtitle">Управление Telegram, Google Drive, NetEase и другими сервисами</string>
     <string name="settings_category_about_title">О приложении</string>
-    <string name="settings_category_about_subtitle">Информация, версия и благодарности</string>
+    <string name="settings_category_about_subtitle">Версия, лицензии</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">Вкл.</string>
-    <string name="settings_label_off">Выкл.</string>
-    <string name="settings_label_enabled">Включено</string>
-    <string name="settings_label_disabled">Отключено</string>
-    <string name="settings_cd_open">Открыть</string>
     <string name="settings_cd_select_all">Выбрать всё</string>
     <string name="settings_cd_clear_selection">Снять выделение</string>
     <string name="settings_cd_close_notice">Закрыть уведомление</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">Структура медиатеки</string>
     <string name="settings_excluded_directories_title">Исключённые папки</string>
-    <string name="settings_excluded_directories_subtitle">Эти папки будут пропущены при сканировании медиатеки.</string>
     <string name="settings_artists_title">Исполнители</string>
-    <string name="settings_artists_subtitle">Параметры обработки и организации нескольких исполнителей.</string>
     <string name="settings_filtering_section">Фильтрация</string>
     <string name="settings_min_song_duration">Минимальная длительность трека</string>
     <string name="settings_min_tracks_per_album">Минимум треков в альбоме</string>
     <string name="settings_album_art_cache_limit">Лимит кэша обложек</string>
-    <string name="settings_sync_scanning_section">Синхронизация и сканирование</string>
     <string name="settings_refresh_library_title">Обновить медиатеку</string>
     <string name="settings_refresh_library_subtitle">Сканировать медиатеку на наличие новых и изменённых файлов.</string>
-    <string name="settings_action_full_rescan">Полное сканирование</string>
     <string name="settings_label_sync_full_rescan">Выполняется полное сканирование</string>
     <string name="settings_toast_full_rescan_started">Полное сканирование начато…</string>
     <string name="settings_toast_library_sync_finished">Синхронизация медиатеки завершена</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">Пересоздание базы данных</string>
     <string name="settings_toast_rebuilding_database">Пересоздание базы данных…</string>
     <string name="settings_auto_scan_lrc_title">Автосканирование .lrc-файлов</string>
-    <string name="settings_auto_scan_lrc_subtitle">Автоматически искать и привязывать .lrc-файлы из той же папки во время синхронизации.</string>
-    <string name="settings_lyrics_management_section">Управление текстами песен</string>
     <string name="settings_lyrics_source_priority_title">Приоритет источников текстов</string>
     <string name="settings_lyrics_source_priority_subtitle">Выберите источник, который будет использоваться первым.</string>
     <string name="settings_lyrics_embedded_first">Сначала встроенные</string>
     <string name="settings_lyrics_online_first">Сначала онлайн</string>
     <string name="settings_lyrics_local_first">Сначала локальные (.lrc)</string>
     <string name="settings_reset_imported_lyrics_title">Сбросить импортированные тексты</string>
-    <string name="settings_reset_imported_lyrics_subtitle">Удалить все импортированные тексты из базы данных.</string>
     <string name="settings_dialog_reset_imported_lyrics_title">Сбросить импортированные тексты?</string>
     <string name="settings_dialog_reset_imported_lyrics_body">Это действие нельзя отменить.</string>
 
@@ -159,41 +144,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">Глобальная тема</string>
     <string name="settings_app_language_title">Язык приложения</string>
-    <string name="settings_app_language_subtitle">Выберите язык интерфейса приложения.</string>
     <string name="settings_language_system">Системный по умолчанию</string>
-    <string name="settings_language_english">Английский</string>
-    <string name="settings_language_spanish">Испанский</string>
-    <string name="settings_language_german">Немецкий</string>
-    <string name="settings_language_french">Французский</string>
-    <string name="settings_language_russian">Русский</string>
-    <string name="settings_language_chinese">Китайский</string>
-    <string name="settings_language_indonesian">Индонезийский</string>
-    <string name="settings_language_italian">Итальянский</string>
-    <string name="settings_language_korean">Корейский</string>
-    <string name="settings_language_norwegian_bokmal">Норвежский (Bokmål)</string>
-    <string name="settings_language_turkish">Турецкий</string>
     <string name="settings_app_theme_title">Тема приложения</string>
-    <string name="settings_app_theme_subtitle">Светлая, тёмная тема или настройки системы.</string>
     <string name="settings_theme_light">Светлая тема</string>
     <string name="settings_theme_dark">Тёмная тема</string>
     <string name="settings_theme_follow_system">Как в системе</string>
     <string name="settings_smooth_corners_title">Плавные скругления</string>
-    <string name="settings_smooth_corners_subtitle">Использует сложные формы углов для более красивого интерфейса, но может снизить производительность на слабых устройствах.</string>
-    <string name="settings_disable_blur_all_over_title">Отключить эффекты размытия</string>
-    <string name="settings_disable_blur_all_over_subtitle">Отключить эффекты размытия во всем приложении для экономии заряда батареи и ресурсов.</string>
     <string name="settings_show_scrollbar_title">Показывать полосу прокрутки</string>
-    <string name="settings_show_scrollbar_subtitle">Отображать боковую полосу прокрутки в списках музыки для быстрого прокручивания</string>
-    <string name="settings_now_playing_section">Сейчас играет</string>
     <string name="settings_player_theme_title">Тема плеера</string>
     <string name="settings_player_theme_subtitle">Выберите оформление плавающего плеера.</string>
     <string name="settings_player_theme_album_art">Обложка альбома</string>
     <string name="settings_player_theme_dynamic">Динамическая система</string>
     <string name="settings_show_player_file_info_title">Показывать информацию о файле</string>
-    <string name="settings_show_player_file_info_subtitle">Показывать кодек, битрейт и частоту дискретизации в области прогресса плеера.</string>
     <string name="settings_album_art_palette_title">Стиль палитры обложки</string>
-    <string name="settings_album_art_palette_subtitle">Текущий: %1$s. Откройте предпросмотр и выберите стиль.</string>
     <string name="settings_carousel_style_title">Стиль карусели</string>
     <string name="settings_carousel_style_subtitle">Выберите внешний вид карусели альбомов.</string>
     <string name="settings_carousel_no_peek">Без предпросмотра</string>
@@ -202,7 +166,6 @@
     <string name="settings_collage_pattern_title">Шаблон коллажа</string>
     <string name="settings_collage_pattern_subtitle">Выберите расположение элементов в коллаже «Ваш микс».</string>
     <string name="settings_auto_rotate_patterns_title">Автосмена шаблонов</string>
-    <string name="settings_auto_rotate_patterns_subtitle">Менять шаблон коллажа при каждом открытии главной страницы.</string>
     <string name="settings_navigation_bar_section">Панель навигации</string>
     <string name="settings_navbar_style_title">Стиль панели навигации</string>
     <string name="settings_navbar_style_subtitle">Выберите внешний вид панели навигации.</string>
@@ -211,8 +174,6 @@
     <string name="settings_compact_mode_title">Компактный режим</string>
     <string name="settings_compact_mode_subtitle">Показывать только значки и уменьшить высоту панели навигации.</string>
     <string name="settings_navbar_corner_title">Скругление панели навигации</string>
-    <string name="settings_navbar_corner_subtitle">Настройте радиус скругления углов панели навигации.</string>
-    <string name="settings_lyrics_screen_section">Экран текстов песен</string>
     <string name="settings_player_button_style_title">Цвета кнопок плеера</string>
     <string name="settings_player_button_style_subtitle">Кнопки плеера, текста песен и очереди. Сплошные кнопки при нажатии или включении принимают цвет альбома.</string>
     <string name="settings_player_button_style_blended">Прозрачные кнопки</string>
@@ -229,7 +190,6 @@
     <string name="settings_auto_hide_delay_4s">4 с</string>
     <string name="settings_auto_hide_delay_5s">5 с</string>
     <string name="settings_auto_hide_delay_6s">6 с</string>
-    <string name="settings_app_navigation_section">Навигация приложения</string>
     <string name="settings_default_tab_title">Вкладка по умолчанию</string>
     <string name="settings_default_tab_subtitle">Выберите вкладку, открываемую при запуске.</string>
     <string name="settings_default_tab_home">Главная</string>
@@ -267,9 +227,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">Фоновое воспроизведение</string>
     <string name="settings_keep_playing_title">Продолжать воспроизведение после закрытия</string>
-    <string name="settings_keep_playing_subtitle">Если отключено, удаление приложения из списка недавних остановит воспроизведение.</string>
     <string name="settings_battery_optimization_title">Оптимизация батареи</string>
-    <string name="settings_battery_optimization_subtitle">Отключите оптимизацию батареи, чтобы избежать прерываний воспроизведения.</string>
     <string name="settings_toast_battery_already_disabled">Оптимизация батареи уже отключена</string>
     <string name="settings_toast_battery_settings_unavailable">Не удалось открыть настройки батареи</string>
     <string name="settings_replaygain_section">Нормализация громкости (ReplayGain)</string>
@@ -279,43 +237,26 @@
     <string name="settings_gain_mode_subtitle">Трек: нормализовать каждый трек. Альбом: нормализовать весь альбом.</string>
     <string name="settings_gain_mode_track">Трек</string>
     <string name="settings_gain_mode_album">Альбом</string>
-    <string name="settings_cast_section">Трансляция</string>
     <string name="settings_cast_autoplay_title">Автовоспроизведение при подключении/отключении трансляции</string>
-    <string name="settings_cast_autoplay_subtitle">Начинать воспроизведение сразу после переключения устройства трансляции.</string>
-    <string name="settings_headphones_section">Наушники</string>
     <string name="settings_headphones_resume_title">Возобновлять при повторном подключении наушников</string>
-    <string name="settings_headphones_resume_subtitle">Если воспроизведение было приостановлено после отключения наушников, автоматически возобновлять его при повторном подключении.</string>
-    <string name="settings_queue_transitions_section">Очередь и переходы</string>
     <string name="settings_crossfade_title">Кроссфейд</string>
-    <string name="settings_crossfade_subtitle">Плавный переход между треками.</string>
     <string name="settings_crossfade_duration_title">Длительность кроссфейда</string>
     <string name="settings_hifi_mode_title">Режим Hi-Fi</string>
-    <string name="settings_hifi_mode_supported_subtitle">32-битный вывод звука с плавающей точкой. Отключите, если на вашем устройстве возникают заикания воспроизведения.</string>
     <string name="settings_hifi_mode_unsupported_subtitle">Не поддерживается на этом устройстве (PCM_FLOAT AudioTrack недоступен).</string>
     <string name="settings_persistent_shuffle_title">Сохранять перемешивание</string>
-    <string name="settings_persistent_shuffle_subtitle">Запоминать режим перемешивания даже после закрытия приложения.</string>
     <string name="settings_show_queue_history_title">Показывать историю очереди</string>
-    <string name="settings_show_queue_history_subtitle">Показывать ранее воспроизведённые треки в очереди.</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">Папки</string>
     <string name="settings_folder_back_gesture_title">Жест назад управляет папками</string>
     <string name="settings_folder_back_gesture_subtitle">На вкладке «Папки» системный жест «Назад» сначала перемещается по иерархии папок, а затем выходит из медиатеки.</string>
-    <string name="settings_player_gestures_section">Жесты плеера</string>
     <string name="settings_tap_bg_closes_title">Касание фона закрывает плеер</string>
-    <string name="settings_tap_bg_closes_subtitle">Нажмите на размытый фон, чтобы закрыть окно плеера.</string>
-    <string name="settings_haptics_section">Тактильная отдача</string>
     <string name="settings_haptic_feedback_title">Тактильная отдача</string>
-    <string name="settings_haptic_feedback_subtitle">Включить виброотклик во всём приложении.</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">Поставщик ИИ</string>
     <string name="settings_ai_provider_title">Поставщик</string>
-    <string name="settings_ai_provider_subtitle">Выберите поставщика ИИ</string>
     <string name="settings_safe_token_title">Режим безопасных токенов</string>
     <string name="settings_safe_token_on">ВКЛ. — Быстро и экономно. Отправляет ИИ минимум данных (~1K токенов).</string>
     <string name="settings_safe_token_off">ВЫКЛ. — Глубокий контекст. Отправляет полный профиль прослушивания (~8K токенов) для более качественных результатов.</string>
-    <string name="settings_credentials_section">Учётные данные</string>
     <string name="settings_ai_api_key_title">API-ключ %1$s</string>
     <string name="settings_ai_api_key_subtitle">Получить на %1$s</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -326,13 +267,10 @@
     <string name="settings_ai_source_kimi">Moonshot AI Platform (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">Zhipu AI Open Platform (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI Platform (platform.openai.com)</string>
-    <string name="settings_model_selection_section">Выбор модели</string>
     <string name="settings_loading_models">Загрузка доступных моделей…</string>
     <string name="settings_models_fetch_failed">Не удалось загрузить модели</string>
     <string name="settings_ai_model_title">Модель ИИ</string>
-    <string name="settings_ai_model_subtitle">Выберите модель.</string>
     <string name="settings_enter_api_key_placeholder">Введите API-ключ</string>
-    <string name="settings_prompt_behavior_section">Поведение промпта</string>
     <string name="settings_system_prompt_title">Системный промпт</string>
     <string name="settings_system_prompt_subtitle">Настройте поведение ИИ.</string>
     <string name="settings_preset_prompts">Готовые промпты</string>
@@ -355,23 +293,12 @@
     <string name="settings_ai_clear_logs">Очистить журнал</string>
     <string name="settings_ai_activity_log_title">Журнал активности ИИ (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">Показать</string>
-    <string name="settings_ai_hide_logs">Скрыть</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">Как работает резервное копирование</string>
     <string name="settings_backup_how_dialog_body">Выберите разделы, экспортируйте файл .pxpl и при необходимости импортируйте его позже. При восстановлении будут заменены только выбранные разделы.</string>
-    <string name="settings_create_backup_section">Создание резервной копии</string>
     <string name="settings_export_backup_title">Экспорт резервной копии</string>
-    <string name="settings_export_backup_none">Разделы не выбраны.</string>
-    <string name="settings_export_backup_all">Выбраны все разделы.</string>
-    <string name="settings_export_backup_partial">Выбрано разделов: %1$d из %2$d.</string>
-    <string name="settings_export_backup_subtitle">%1$s Создаёт файл резервной копии .pxpl.</string>
-    <string name="settings_action_select_export">Выбрать и экспортировать</string>
-    <string name="settings_restore_backup_section">Восстановление резервной копии</string>
     <string name="settings_import_backup_title">Импорт резервной копии</string>
-    <string name="settings_action_select_restore">Выбрать и восстановить</string>
-    <string name="settings_import_backup_subtitle">Выберите файл или одну из недавних резервных копий. Выбранные данные заменят текущие.</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">Выберите, какие данные нужно включить в резервную копию.</string>
@@ -428,38 +355,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">Эксперименты</string>
     <string name="settings_experimental_title">Экспериментальные функции</string>
-    <string name="settings_experimental_subtitle">Эксперименты и переключатели загрузки интерфейса плеера.</string>
     <string name="settings_test_setup_title">Тестирование мастера настройки</string>
-    <string name="settings_test_setup_subtitle">Запустить экран первоначальной настройки для тестирования.</string>
     <string name="settings_maintenance_section">Обслуживание</string>
     <string name="settings_force_daily_mix_title">Принудительно пересоздать Daily Mix</string>
-    <string name="settings_force_daily_mix_subtitle">Немедленно создаёт новый плейлист Daily Mix.</string>
-    <string name="settings_action_regenerate_daily_mix">Пересоздать Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">Пересоздать Daily Mix?</string>
     <string name="settings_dialog_regenerate_daily_mix_body">Текущий микс будет удалён, а новый создан на основе последних привычек прослушивания.</string>
     <string name="settings_toast_daily_mix_regeneration_started">Пересоздание Daily Mix начато</string>
     <string name="settings_force_stats_title">Принудительно пересоздать статистику</string>
-    <string name="settings_force_stats_subtitle">Очищает кэш и пересчитывает статистику воспроизведения.</string>
     <string name="settings_action_regenerate">Пересоздать</string>
     <string name="settings_working_label">Выполняется…</string>
-    <string name="settings_action_regenerate_stats">Пересоздать статистику</string>
     <string name="settings_dialog_regenerate_stats_title">Пересоздать статистику?</string>
     <string name="settings_dialog_regenerate_stats_body">Кэш статистики будет очищен, а данные пересчитаны на основе истории в базе данных.</string>
     <string name="settings_toast_stats_regeneration_started">Пересоздание статистики начато</string>
     <string name="settings_force_palette_title">Принудительно пересоздать палитры альбомов</string>
-    <string name="settings_force_palette_subtitle">Пересоздать все сохранённые варианты палитр для обложек альбомов или выбрать одну для обновления.</string>
-    <string name="settings_action_regenerate_all">Пересоздать всё</string>
     <string name="settings_dialog_regenerate_palettes_title">Пересоздать все палитры альбомов?</string>
     <string name="settings_dialog_regenerate_palettes_body">Сохранённые данные тем будут очищены, а все стили палитр пересозданы для %1$d уникальных обложек альбомов.</string>
-    <string name="settings_regenerating">Пересоздание…</string>
     <string name="settings_dialog_regenerating_palettes_title">Пересоздание палитр альбомов…</string>
     <string name="settings_dialog_regenerating_palettes_body">Пересоздание сохранённых вариантов палитр для %1$d уникальных обложек альбомов. На больших медиатеках это может занять некоторое время.</string>
     <string name="settings_dialog_palette_progress_format">Завершено %1$d из %2$d</string>
     <string name="settings_toast_regenerated_palettes_all">Пересоздано палитр обложек: %1$d</string>
     <string name="settings_toast_regenerated_palettes_partial">Пересоздано палитр обложек: %1$d из %2$d</string>
-    <string name="settings_action_choose_song">Выбрать трек</string>
     <string name="settings_force_palette_partial_hint">Выберите трек, чтобы очистить сохранённые данные темы и заново создать все стили палитры из обложки альбома.</string>
     <string name="settings_search_title_artist_album_placeholder">Поиск по названию, исполнителю или альбому</string>
     <string name="settings_search_no_songs_match">Нет треков, соответствующих запросу.</string>
@@ -469,7 +385,6 @@
     <string name="settings_dialog_palette_regenerate_failed">Не удалось пересоздать палитру для %1$s</string>
     <string name="settings_diagnostics_section">Диагностика</string>
     <string name="settings_trigger_crash_title">Вызвать тестовый сбой</string>
-    <string name="settings_trigger_crash_subtitle">Симулировать сбой для проверки системы отчётов об ошибках.</string>
     <string name="settings_dev_test_crash_message">Тестовый сбой вызван из параметров разработчика. Это сделано намеренно для проверки системы отчётов об ошибках.</string>
 
     <!-- Experimental settings -->
@@ -643,7 +558,94 @@
     <string name="about_cd_open_telegram">Открыть Telegram</string>
     <string name="about_cd_contributor_avatar">Аватар %1$s</string>
     <string name="about_cd_contributor_icon">Значок %1$s</string>
-    <string name="settings_volume_section">Громкость</string>
     <string name="settings_pause_on_volume_zero">Пауза при нулевой громкости</string>
-    <string name="settings_pause_on_volume_zero_desc">Автоматически приостанавливать воспроизведение, когда громкость равна 0</string>
+    <string name="settings_category_player_title">Плеер</string>
+    <string name="settings_category_player_subtitle">Цвета, обложка, очередь</string>
+    <string name="settings_category_lyrics_title">Тексты песен</string>
+    <string name="settings_category_lyrics_subtitle">Полный экран, источник текстов</string>
+    <string name="settings_ai_prompt_page_title">Промпт и параметры</string>
+    <string name="settings_album_art_section">Обложка и сведения</string>
+    <string name="settings_auto_play_pause_section">Автоматическое воспроизведение и пауза</string>
+    <string name="settings_battery_restricted">Ограничено. Система может остановить музыку в фоне.</string>
+    <string name="settings_battery_unrestricted">Без ограничений</string>
+    <string name="settings_blur_effects_title">Эффекты размытия</string>
+    <string name="settings_crossfade_footer">Конец песни затихает, пока следующая набирает громкость, поэтому между ними нет тишины.</string>
+    <string name="settings_crossfade_use">Использовать кроссфейд</string>
+    <string name="settings_effects_footer">Отключите плавные углы и размытие, если приложение работает медленно или нужно сэкономить заряд.</string>
+    <string name="settings_effects_section">Эффекты</string>
+    <string name="settings_force_palette_song_title">Пересоздать палитру одной песни</string>
+    <string name="settings_gestures_section">Жесты и вибрация</string>
+    <string name="settings_hifi_mode_summary">Песни выше 1000 кбит/с играют в 32 бит</string>
+    <string name="settings_immersive_lyrics_use">Использовать иммерсивные тексты</string>
+    <string name="settings_lyrics_source_section">Источник текстов</string>
+    <string name="settings_queue_section">Очередь</string>
+    <string name="settings_storage_section">Память и данные</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">Плейлисты</string>
+    <string name="backup_section_playlists_desc">Ваши плейлисты и их порядок.</string>
+    <string name="backup_section_settings">Общие настройки</string>
+    <string name="backup_section_settings_desc">Темы, поведение, воспроизведение и настройки приложения.</string>
+    <string name="backup_section_favorites">Избранное</string>
+    <string name="backup_section_favorites_desc">Песни, отмеченные как избранные.</string>
+    <string name="backup_section_lyrics">Сохранённые тексты</string>
+    <string name="backup_section_lyrics_desc">Тексты песен, которые вы сохранили или импортировали.</string>
+    <string name="backup_section_search_history">История поиска</string>
+    <string name="backup_section_search_history_desc">Недавние запросы в приложении.</string>
+    <string name="backup_section_transitions">Правила переходов</string>
+    <string name="backup_section_transitions_desc">Свои настройки переходов между песнями.</string>
+    <string name="backup_section_engagement">Статистика прослушивания</string>
+    <string name="backup_section_engagement_desc">Число воспроизведений и время прослушивания каждой песни.</string>
+    <string name="backup_section_playback_history">История воспроизведения</string>
+    <string name="backup_section_playback_history_desc">История прослушивания по времени для статистики.</string>
+    <string name="backup_section_quick_fill">Свои жанры</string>
+    <string name="backup_section_quick_fill_desc">Созданные вами жанры и их значки.</string>
+    <string name="backup_section_artist_images">Изображения исполнителей</string>
+    <string name="backup_section_artist_images_desc">Сохранённые адреса изображений из Deezer.</string>
+    <string name="backup_section_equalizer_desc">Ваши пресеты эквалайзера и аудиопрофили.</string>
+    <string name="backup_section_ai_logs">Журнал ИИ</string>
+    <string name="backup_section_ai_logs_desc">История запросов к ИИ и расхода токенов.</string>
+    <string name="backup_progress_prepare_detail">Подготавливаем выбранные разделы.</string>
+    <string name="backup_progress_collecting">Сбор данных: %1$s</string>
+    <string name="backup_progress_packaging">Упаковка резервной копии</string>
+    <string name="backup_progress_packaging_detail">Создаём файл .pxpl.</string>
+    <string name="backup_progress_export_done">Резервная копия готова</string>
+    <string name="backup_progress_export_done_detail">Резервная копия успешно создана.</string>
+    <string name="backup_progress_snapshot">Сохранение текущих данных</string>
+    <string name="backup_progress_snapshot_detail">Сохраняем текущие данные на случай ошибки.</string>
+    <string name="backup_progress_restore_detail">Выбранные разделы восстанавливаются по одному.</string>
+    <string name="backup_progress_checked">Проверено: %1$s</string>
+    <string name="backup_progress_restoring">Восстановление: %1$s</string>
+    <string name="backup_progress_restore_done">Восстановление завершено</string>
+    <string name="backup_progress_restore_done_detail">Все выбранные разделы восстановлены.</string>
+    <string name="backup_error_empty">Файл резервной копии пуст или не читается.</string>
+    <string name="backup_error_cannot_open">Не удаётся открыть файл резервной копии.</string>
+    <string name="backup_error_too_large">Файл резервной копии превышает ограничение %1$d МБ.</string>
+    <string name="backup_warning_extension">Имя файла не заканчивается на .pxpl, возможно, это не резервная копия.</string>
+    <string name="backup_error_unknown_format">Этот файл не является резервной копией PixelPlayer.</string>
+    <string name="backup_error_unsafe">В файле небезопасное содержимое, поэтому он не был открыт.</string>
+    <string name="backup_error_contents_too_large">Содержимое файла превышает ограничение %1$d МБ.</string>
+    <string name="backup_warning_unexpected_file">Неожиданный файл в резервной копии: %1$s</string>
+    <string name="backup_error_corrupted">Файл резервной копии повреждён или неполон.</string>
+    <string name="backup_error_checksum">Данные не совпадают с сохранёнными, возможно, файл повреждён.</string>
+    <string name="backup_error_schema_old">Версия резервной копии %1$d не поддерживается.</string>
+    <string name="backup_warning_schema_new">Копия создана в более новой версии приложения (v%1$d). Часть данных может не восстановиться.</string>
+    <string name="backup_warning_time_future">Дата резервной копии относится к будущему.</string>
+    <string name="backup_warning_time_old">Дата резервной копии необычно старая.</string>
+    <string name="backup_warning_unknown_section">Приложение не знает раздел \"%1$s\" и пропустит его.</string>
+    <string name="backup_warning_legacy">Это старая резервная копия (v%1$d). Некоторых новых разделов может не быть.</string>
+    <string name="backup_warning_preview_skipped">Размер раздела %1$d МБ, он слишком велик для предварительной проверки.</string>
+    <string name="backup_error_section_missing">Этого раздела нет в файле резервной копии.</string>
+    <string name="backup_error_section_unreadable">Не удаётся прочитать данные.</string>
+    <string name="backup_error_too_many">Слишком много записей: %1$d (максимум %2$d).</string>
+    <string name="backup_warning_item_incomplete">В записи %1$d не хватает данных.</string>
+    <string name="backup_warning_item_invalid">В записи %1$d недопустимое значение.</string>
+    <string name="backup_warning_item_too_long">Запись %1$d слишком длинная.</string>
+    <string name="backup_warning_item_duplicate">Запись %1$d повторяется.</string>
+    <string name="backup_warning_item_insecure_link">Ссылка в записи %1$d небезопасна.</string>
+    <string name="backup_warning_sort_invalid">Недопустимый порядок сортировки.</string>
+    <string name="backup_error_section_too_large">Размер данных %1$d МБ, это больше ограничения %2$d МБ для восстановления.</string>
+    <string name="backup_error_snapshot">Не удалось сохранить текущие данные, поэтому ничего не изменено.</string>
+    <string name="backup_error_rolled_back">%1$s: %2$s. Все изменения отменены.</string>
+    <string name="backup_error_save">Не удалось сохранить резервную копию в выбранном месте.</string>
 </resources>

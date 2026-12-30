@@ -1,6 +1,8 @@
 package com.theveloper.pixelplay.data.backup.validation
 
 import android.net.Uri
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
 import com.theveloper.pixelplay.data.backup.model.BackupSection
 import com.theveloper.pixelplay.data.backup.model.BackupValidationResult
@@ -13,7 +15,8 @@ import javax.inject.Singleton
 class ValidationPipeline @Inject constructor(
     private val fileValidator: BackupFileValidator,
     private val manifestValidator: ManifestValidator,
-    private val moduleSchemaValidator: ModuleSchemaValidator
+    private val moduleSchemaValidator: ModuleSchemaValidator,
+    private val strings: BackupStrings
 ) {
     /**
      * Full validation: file → manifest → checksums → per-module schemas.
@@ -37,7 +40,7 @@ class ValidationPipeline @Inject constructor(
         if (manifest != null && !manifestValidator.verifyChecksum(section.key, payload, manifest)) {
             errors.add(ValidationError(
                 "CHECKSUM_MISMATCH",
-                "Checksum mismatch for module '${section.label}'. The backup may be corrupted.",
+                strings.get(R.string.backup_error_checksum),
                 module = section.key
             ))
             return BackupValidationResult.Invalid(errors)

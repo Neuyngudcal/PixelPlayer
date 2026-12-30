@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.ui.theme.ExpTitleTypography
 import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
@@ -212,7 +211,7 @@ fun AiPlaylistSheet(
                             stringResource(R.string.ai_playlist_headline_daily_mix)
                         },
                         style = ExpTitleTypography.displayMedium.copy(
-                            fontSize = 32.sp,
+                            fontSize = MaterialTheme.typography.headlineLarge.fontSize,
                             fontWeight = FontWeight.Bold
                         ),
                         color = if (isSuccess) colors.tertiary else colors.primary

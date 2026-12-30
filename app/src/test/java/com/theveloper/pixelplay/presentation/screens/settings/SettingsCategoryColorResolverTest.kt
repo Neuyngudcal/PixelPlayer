@@ -17,7 +17,7 @@ class SettingsCategoryColorResolverTest {
     )
 
     @Test
-    fun `all 10 settings categories meet WCAG AAA contrast across light and dark modes for every dynamic seed`() {
+    fun `every settings category meets WCAG AAA contrast across light and dark modes for every dynamic seed`() {
         for (primaryArgb in testDynamicPrimarySeeds) {
             for (isDark in listOf(false, true)) {
                 for (category in SettingsCategory.entries) {
@@ -62,11 +62,11 @@ class SettingsCategoryColorResolverTest {
             primaryArgb = 0xFF6750A4.toInt(),
             isDark = false
         )
-        val (equalizerContainer, _) = SettingsCategoryColorResolver.resolveArgbPair(
-            category = SettingsCategory.EQUALIZER,
+        val (lyricsContainer, _) = SettingsCategoryColorResolver.resolveArgbPair(
+            category = SettingsCategory.LYRICS,
             primaryArgb = 0xFF6750A4.toInt(),
             isDark = false
         )
-        assertThat(appearanceContainer).isNotEqualTo(equalizerContainer)
+        assertThat(appearanceContainer).isNotEqualTo(lyricsContainer)
     }
 }

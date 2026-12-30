@@ -294,7 +294,8 @@ private fun ViewAllDailyMixButton(
 @OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberDailyMixTitleStyle(): TextStyle {
-    return remember {
+    val titleLarge = MaterialTheme.typography.titleLarge
+    return remember(titleLarge) {
         TextStyle(
             fontFamily = FontFamily(
                 Font(
@@ -311,8 +312,8 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
                 )
             ),
             fontWeight = FontWeight(630),
-            fontSize = 20.sp,
-            lineHeight = 22.sp,
+            fontSize = titleLarge.fontSize,
+            lineHeight = titleLarge.lineHeight,
             letterSpacing = (-0.35).sp
         )
     }

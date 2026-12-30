@@ -250,7 +250,6 @@
     <string name="library_sort_tap_ascending">Trykk for å bytte til stigende</string>
     <string name="library_sort_tap_descending">Trykk for å bytte til synkende</string>
     <string name="library_sort_keeps_order">Denne sorteringen beholder opprinnelig rekkefølge</string>
-    <string name="library_sort_cd_switch_on">Bryter er på</string>
 
     <!-- ReorderTabsSheet -->
     <string name="reorder_tabs_sheet_title">Endre rekkefølge på bibliotekfaner</string>

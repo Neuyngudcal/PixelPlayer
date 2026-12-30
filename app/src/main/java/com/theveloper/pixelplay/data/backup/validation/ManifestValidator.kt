@@ -1,5 +1,7 @@
 package com.theveloper.pixelplay.data.backup.validation
 
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
 import com.theveloper.pixelplay.data.backup.model.BackupSection
 import com.theveloper.pixelplay.data.backup.model.BackupValidationResult
@@ -10,19 +12,21 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ManifestValidator @Inject constructor() {
+class ManifestValidator @Inject constructor(
+    private val strings: BackupStrings
+) {
 
     fun validate(manifest: BackupManifest): BackupValidationResult {
         val errors = mutableListOf<ValidationError>()
 
         // Schema version check
         if (manifest.schemaVersion < BackupManifest.MIN_SUPPORTED_VERSION) {
-            errors.add(ValidationError("SCHEMA_TOO_OLD", "Backup schema version ${manifest.schemaVersion} is not supported."))
+            errors.add(ValidationError("SCHEMA_TOO_OLD", strings.get(R.string.backup_error_schema_old, manifest.schemaVersion)))
         }
         if (manifest.schemaVersion > BackupManifest.CURRENT_SCHEMA_VERSION) {
             errors.add(ValidationError(
                 "SCHEMA_TOO_NEW",
-                "Backup was created with a newer app version (schema v${manifest.schemaVersion}). Some data may not be restored.",
+                strings.get(R.string.backup_warning_schema_new, manifest.schemaVersion),
                 severity = Severity.WARNING
             ))
         }
@@ -30,10 +34,10 @@ class ManifestValidator @Inject constructor() {
         // Timestamp check
         val now = System.currentTimeMillis()
         if (manifest.createdAt > now + 86_400_000) { // 1 day tolerance
-            errors.add(ValidationError("TIMESTAMP_FUTURE", "Backup has a timestamp in the future.", severity = Severity.WARNING))
+            errors.add(ValidationError("TIMESTAMP_FUTURE", strings.get(R.string.backup_warning_time_future), severity = Severity.WARNING))
         }
         if (manifest.createdAt < 1_700_000_000_000) { // Before ~Nov 2023
-            errors.add(ValidationError("TIMESTAMP_OLD", "Backup has an unusually old timestamp.", severity = Severity.WARNING))
+            errors.add(ValidationError("TIMESTAMP_OLD", strings.get(R.string.backup_warning_time_old), severity = Severity.WARNING))
         }
 
         // Module keys check
@@ -42,7 +46,7 @@ class ManifestValidator @Inject constructor() {
             if (key !in knownKeys) {
                 errors.add(ValidationError(
                     "UNKNOWN_MODULE",
-                    "Unknown module '$key' in backup. It will be skipped.",
+                    strings.get(R.string.backup_warning_unknown_section, key),
                     module = key,
                     severity = Severity.WARNING
                 ))

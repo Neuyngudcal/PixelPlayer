@@ -65,6 +65,7 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.genre.GenreClassifier
 import com.theveloper.pixelplay.data.model.Artist
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.preferences.AlbumArtPaletteStyle
@@ -72,6 +73,7 @@ import com.theveloper.pixelplay.presentation.components.AutoScrollingTextOnDeman
 import com.theveloper.pixelplay.presentation.components.ExpressiveTopBarContent
 import com.theveloper.pixelplay.presentation.components.ExpressiveScrollBar
 import com.theveloper.pixelplay.ui.theme.LocalShowScrollbar
+import com.theveloper.pixelplay.presentation.components.GenreFilterRow
 import com.theveloper.pixelplay.presentation.components.GenreSortBottomSheet
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.components.SmartImageCompactListTargetSize
@@ -264,20 +266,18 @@ fun GenreDetailScreen(
     // Optimization: Calculate a fast display name for the title while the full Genre object is loading.
     // This prevents the "Genre" placeholder from flashing during the navigation transition.
     val initialDisplayName = remember(decodedGenreId) {
-        decodedGenreId
-            .replace("_", " ")
-            .split(" ")
-            .joinToString(" ") { word ->
-                word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-            }
+        GenreClassifier.Default.tileFor(decodedGenreId)?.name
+            ?: decodedGenreId.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     }
     val genreDisplayName = themeGenre?.name ?: uiState.genre?.name ?: initialDisplayName
     val genreShuffleLabel = stringResource(R.string.genre_shuffle_label, genreDisplayName)
-    val genreFastScrollLabelProvider = remember(uiState.flattenedItems, uiState.sortOption) {
+    val hasFilters = uiState.filters.isNotEmpty()
+    val genreFastScrollLabelProvider = remember(uiState.flattenedItems, uiState.sortOption, hasFilters) {
         { index: Int ->
             genreFastScrollLabel(
                 items = uiState.flattenedItems,
-                index = index,
+                // The filter row is the first item of the list.
+                index = if (hasFilters) (index - 1).coerceAtLeast(0) else index,
                 sortOption = uiState.sortOption
             )
         }
@@ -293,7 +293,7 @@ fun GenreDetailScreen(
     var showQuickFillDialog by remember { mutableStateOf(false) }
 
     val isUnknownGenre = remember(decodedGenreId) {
-        decodedGenreId.equals("unknown", ignoreCase = true) || decodedGenreId.equals("unknown genre", ignoreCase = true)
+        GenreClassifier.Default.tileFor(decodedGenreId) == null
     }
     
     val customGenres by playerViewModel.customGenres.collectAsStateWithLifecycle()
@@ -339,6 +339,17 @@ fun GenreDetailScreen(
                         uiState.flattenedItems
                     } else {
                         uiState.flattenedItems.take(20)
+                    }
+
+                    if (hasFilters) {
+                        item(key = "genre_filters", contentType = "genre_filters") {
+                            GenreFilterRow(
+                                filters = uiState.filters,
+                                selectedFilter = uiState.selectedFilter,
+                                onFilterSelected = viewModel::selectFilter,
+                                modifier = Modifier.padding(bottom = spacing.sm)
+                            )
+                        }
                     }
 
                     items(

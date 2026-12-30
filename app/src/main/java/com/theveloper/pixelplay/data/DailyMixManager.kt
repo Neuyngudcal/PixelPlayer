@@ -6,6 +6,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
+import com.theveloper.pixelplay.data.genre.GenreClassifier
 import com.theveloper.pixelplay.data.database.EngagementDao
 import com.theveloper.pixelplay.data.database.SongEngagementEntity
 import com.theveloper.pixelplay.data.model.Song
@@ -298,7 +299,7 @@ class DailyMixManager @Inject constructor(
             val weight = stats.playCount.toDouble() + (stats.totalPlayDurationMs / 60000.0)
             if (weight <= 0) return@forEach
             artistAffinity.merge(song.artistId, weight, Double::plus)
-            normalizeGenreKey(song.genre)?.let { genreAffinity.merge(it, weight, Double::plus) }
+            genreGroupId(song.genre)?.let { genreAffinity.merge(it, weight, Double::plus) }
         }
 
         val favoriteArtistWeights = mutableMapOf<Long, Int>()
@@ -319,7 +320,7 @@ class DailyMixManager @Inject constructor(
             val durationScore = (stats?.totalPlayDurationMs?.toDouble() ?: 0.0) / maxDuration
             val affinityScore = (playCountScore * 0.7 + durationScore * 0.3).coerceIn(0.0, 1.0)
 
-            val genreKey = normalizeGenreKey(song.genre)
+            val genreKey = genreGroupId(song.genre)
             val artistPreference = artistAffinity[song.artistId]?.div(maxArtistAffinity) ?: 0.0
             val genrePreference = genreKey?.let { (genreAffinity[it] ?: 0.0) / maxGenreAffinity } ?: 0.0
             val favoriteArtistPreference = favoriteArtistWeights[song.artistId]?.toDouble()?.div(maxFavoriteArtist) ?: 0.0
@@ -563,6 +564,11 @@ class DailyMixManager @Inject constructor(
         return selected.take(limit)
     }
 
+    /** The taste for a genre is shared by all its spellings: "Electro, Dance" counts for "EDM". */
+    private fun genreGroupId(rawGenre: String?): String? =
+        GenreClassifier.Default.resolve(rawGenre).primary?.id
+
+    /** The exact tag. The variety limits stay on it, since a few large groups would fill up at once. */
     private fun normalizeGenreKey(rawGenre: String?): String? {
         val normalized = rawGenre
             ?.trim()

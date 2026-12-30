@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
+import com.theveloper.pixelplay.data.genre.GenreClassifier
 import com.theveloper.pixelplay.data.model.Song
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -282,8 +283,8 @@ class PlaybackStatsRepository @Inject constructor(
 
         val topGenres = segmentsBySong.entries
             .groupBy { (songId, _) ->
-                val genre = songMap[songId]?.genre
-                if (genre.isNullOrBlank()) "Unknown Genre" else genre
+                // Only the first genre counts, so that the listening time is not added up twice.
+                GenreClassifier.Default.resolve(songMap[songId]?.genre).primary?.name ?: "Unknown Genre"
             }
             .map { (genre, groupedSongs) ->
                 val flattened = groupedSongs.flatMap { it.value }

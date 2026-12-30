@@ -250,7 +250,6 @@
     <string name="library_sort_tap_ascending">탭하여 오름차순으로 변경</string>
     <string name="library_sort_tap_descending">탭하여 내림차순으로 변경</string>
     <string name="library_sort_keeps_order">이 정렬은 원래 순서를 유지합니다</string>
-    <string name="library_sort_cd_switch_on">스위치 켜짐</string>
 
     <!-- ReorderTabsSheet-->
     <string name="reorder_tabs_sheet_title">라이브러리 탭 순서 변경</string>

@@ -1,53 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
     <!-- SettingsCategory -->
-    <string name="settings_category_music_management_title">音乐管理</string>
-    <string name="settings_category_music_management_subtitle">管理文件夹、刷新媒体库、解析选项</string>
+    <string name="settings_category_music_management_title">音乐库</string>
+    <string name="settings_category_music_management_subtitle">文件夹、艺人、筛选</string>
     <string name="settings_category_appearance_title">外观</string>
-    <string name="settings_category_appearance_subtitle">主题、布局和视觉样式</string>
-    <string name="settings_category_playback_title">播放</string>
-    <string name="settings_category_playback_subtitle">音频行为、淡入淡出和后台播放</string>
-    <string name="settings_category_behavior_title">行为</string>
-    <string name="settings_category_behavior_subtitle">手势、触感反馈和导航行为</string>
+    <string name="settings_category_appearance_subtitle">主题、语言、效果</string>
+    <string name="settings_category_playback_title">声音与播放</string>
+    <string name="settings_category_playback_subtitle">均衡器、淡入淡出、音量</string>
+    <string name="settings_category_behavior_title">导航与手势</string>
+    <string name="settings_category_behavior_subtitle">导航栏、返回手势、振动</string>
     <string name="settings_category_ai_title">AI 集成 (β)</string>
-    <string name="settings_category_ai_subtitle">AI 提供商、API 密钥和模型设置</string>
+    <string name="settings_category_ai_subtitle">提供商、模型、用量</string>
     <string name="settings_category_backup_title">备份与恢复</string>
-    <string name="settings_category_backup_subtitle">导出和恢复您的个人应用数据</string>
-    <string name="settings_category_developer_title">开发者选项</string>
-    <string name="settings_category_developer_subtitle">实验性功能和调试</string>
+    <string name="settings_category_backup_subtitle">Google 同步、导出、恢复</string>
+    <string name="settings_category_developer_title">高级</string>
+    <string name="settings_category_developer_subtitle">设备、实验功能、维护</string>
     <string name="settings_category_equalizer_title">均衡器</string>
-    <string name="settings_category_equalizer_subtitle">调整音频频率和预设</string>
     <string name="settings_category_device_capabilities_title">设备性能</string>
-    <string name="settings_category_device_capabilities_subtitle">音频规格、编解码器和解码器信息</string>
     <string name="settings_category_accounts_title">账户</string>
     <string name="settings_category_accounts_subtitle">管理 Telegram、Google Drive、网易云音乐等服务</string>
     <string name="settings_category_about_title">关于</string>
-    <string name="settings_category_about_subtitle">应用信息、版本和鸣谢</string>
+    <string name="settings_category_about_subtitle">版本、许可</string>
 
     <!-- Common toggles / labels used in ThemeSelectorItem maps -->
-    <string name="settings_label_on">开</string>
-    <string name="settings_label_off">关</string>
-    <string name="settings_label_enabled">已启用</string>
-    <string name="settings_label_disabled">已禁用</string>
-    <string name="settings_cd_open">打开</string>
     <string name="settings_cd_select_all">全选</string>
     <string name="settings_cd_clear_selection">清除选择</string>
     <string name="settings_cd_close_notice">关闭通知</string>
 
     <!-- Music Management category -->
-    <string name="settings_library_structure_section">媒体库结构</string>
     <string name="settings_excluded_directories_title">排除的目录</string>
-    <string name="settings_excluded_directories_subtitle">扫描媒体库时将跳过此处的文件夹。</string>
     <string name="settings_artists_title">艺术家</string>
-    <string name="settings_artists_subtitle">多艺术家解析和整理选项。</string>
     <string name="settings_filtering_section">过滤</string>
     <string name="settings_min_song_duration">最小歌曲时长</string>
     <string name="settings_min_tracks_per_album">每张专辑最少曲目数</string>
     <string name="settings_album_art_cache_limit">专辑封面缓存限制</string>
-    <string name="settings_sync_scanning_section">同步与扫描</string>
     <string name="settings_refresh_library_title">刷新媒体库</string>
     <string name="settings_refresh_library_subtitle">扫描整个媒体库以查找新增和修改的文件。</string>
-    <string name="settings_action_full_rescan">完全重新扫描</string>
     <string name="settings_label_sync_full_rescan">正在运行完全重新扫描</string>
     <string name="settings_toast_full_rescan_started">已开始完全重新扫描…</string>
     <string name="settings_toast_library_sync_finished">媒体库同步完成</string>
@@ -58,15 +46,12 @@
     <string name="settings_label_sync_rebuilding">正在重建数据库</string>
     <string name="settings_toast_rebuilding_database">正在重建数据库…</string>
     <string name="settings_auto_scan_lrc_title">自动扫描 .lrc 文件</string>
-    <string name="settings_auto_scan_lrc_subtitle">在同步媒体库时，自动扫描并分配同一文件夹中的 .lrc 文件。</string>
-    <string name="settings_lyrics_management_section">歌词管理</string>
     <string name="settings_lyrics_source_priority_title">歌词来源优先级</string>
     <string name="settings_lyrics_source_priority_subtitle">选择获取歌词时优先尝试的来源。</string>
     <string name="settings_lyrics_embedded_first">内嵌优先</string>
     <string name="settings_lyrics_online_first">在线优先</string>
     <string name="settings_lyrics_local_first">本地 (.lrc) 优先</string>
     <string name="settings_reset_imported_lyrics_title">重置已导入的歌词</string>
-    <string name="settings_reset_imported_lyrics_subtitle">从数据库中移除所有已导入的歌词。</string>
     <string name="settings_dialog_reset_imported_lyrics_title">重置已导入的歌词？</string>
     <string name="settings_dialog_reset_imported_lyrics_body">此操作无法撤销。</string>
 
@@ -159,41 +144,20 @@
     <string name="settings_sync_progres_indeterminate">%1$s…</string>
 
     <!-- Appearance category -->
-    <string name="settings_global_theme_section">全局主题</string>
     <string name="settings_app_language_title">应用语言</string>
-    <string name="settings_app_language_subtitle">选择应用界面的语言。</string>
     <string name="settings_language_system">跟随系统</string>
-    <string name="settings_language_english">英语</string>
-    <string name="settings_language_spanish">西班牙语</string>
-    <string name="settings_language_german">德语</string>
-    <string name="settings_language_french">法语</string>
-    <string name="settings_language_russian">俄语</string>
-    <string name="settings_language_chinese">简体中文</string>
-    <string name="settings_language_indonesian">印尼语</string>
-    <string name="settings_language_italian">意大利语</string>
-    <string name="settings_language_korean">韩语</string>
-    <string name="settings_language_norwegian_bokmal">挪威语（Bokmål）</string>
-    <string name="settings_language_turkish">土耳其语</string>
     <string name="settings_app_theme_title">应用主题</string>
-    <string name="settings_app_theme_subtitle">在浅色、深色之间切换，或跟随系统外观。</string>
     <string name="settings_theme_light">浅色主题</string>
     <string name="settings_theme_dark">深色主题</string>
     <string name="settings_theme_follow_system">跟随系统</string>
     <string name="settings_smooth_corners_title">使用平滑圆角</string>
-    <string name="settings_smooth_corners_subtitle">使用复杂的圆角形状以有效提升美观度，但可能会影响低端设备的性能</string>
-    <string name="settings_disable_blur_all_over_title">关闭模糊效果</string>
-    <string name="settings_disable_blur_all_over_subtitle">在应用中关闭模糊效果以节省电量和资源。</string>
     <string name="settings_show_scrollbar_title">显示滚动条</string>
-    <string name="settings_show_scrollbar_subtitle">在音乐列表中显示侧边滚动条，便于快速滚动。</string>
-    <string name="settings_now_playing_section">正在播放</string>
     <string name="settings_player_theme_title">播放器主题</string>
     <string name="settings_player_theme_subtitle">选择悬浮播放器的外观。</string>
     <string name="settings_player_theme_album_art">专辑封面</string>
     <string name="settings_player_theme_dynamic">系统动态主题</string>
     <string name="settings_show_player_file_info_title">显示播放器文件信息</string>
-    <string name="settings_show_player_file_info_subtitle">在播放器进度部分显示编解码器、比特率和采样率。</string>
     <string name="settings_album_art_palette_title">专辑封面调色板样式</string>
-    <string name="settings_album_art_palette_subtitle">当前：%1$s。打开实时预览并选择样式。</string>
     <string name="settings_carousel_style_title">轮播图样式</string>
     <string name="settings_carousel_style_subtitle">选择专辑轮播图的外观。</string>
     <string name="settings_carousel_no_peek">无预览 (No Peek)</string>
@@ -202,7 +166,6 @@
     <string name="settings_collage_pattern_title">拼图模式</string>
     <string name="settings_collage_pattern_subtitle">为“你的推荐”拼图选择形状排列方式。</string>
     <string name="settings_auto_rotate_patterns_title">自动轮换模式</string>
-    <string name="settings_auto_rotate_patterns_subtitle">每次访问首页时循环切换拼图模式。</string>
     <string name="settings_navigation_bar_section">导航栏</string>
     <string name="settings_navbar_style_title">导航栏样式</string>
     <string name="settings_navbar_style_subtitle">选择导航栏的外观。</string>
@@ -211,8 +174,6 @@
     <string name="settings_compact_mode_title">紧凑模式</string>
     <string name="settings_compact_mode_subtitle">仅显示图标并降低导航栏高度。</string>
     <string name="settings_navbar_corner_title">导航栏圆角半径</string>
-    <string name="settings_navbar_corner_subtitle">调整导航栏的圆角半径。</string>
-    <string name="settings_lyrics_screen_section">歌词界面</string>
     <string name="settings_player_button_style_title">播放器按钮配色</string>
     <string name="settings_player_button_style_subtitle">播放器、歌词和队列中的按钮。纯色按钮在按下或开启时显示专辑颜色。</string>
     <string name="settings_player_button_style_blended">透明按钮</string>
@@ -229,7 +190,6 @@
     <string name="settings_auto_hide_delay_4s">4秒</string>
     <string name="settings_auto_hide_delay_5s">5秒</string>
     <string name="settings_auto_hide_delay_6s">6秒</string>
-    <string name="settings_app_navigation_section">应用导航</string>
     <string name="settings_default_tab_title">默认选项卡</string>
     <string name="settings_default_tab_subtitle">选择默认启动时的选项卡。</string>
     <string name="settings_default_tab_home">首页</string>
@@ -267,9 +227,7 @@
     <!-- Playback category -->
     <string name="settings_background_playback_section">后台播放</string>
     <string name="settings_keep_playing_title">关闭后继续播放</string>
-    <string name="settings_keep_playing_subtitle">如果关闭此项，从最近任务中移除应用将停止播放。</string>
     <string name="settings_battery_optimization_title">电池优化</string>
-    <string name="settings_battery_optimization_subtitle">禁用电池优化以防止播放中断。</string>
     <string name="settings_toast_battery_already_disabled">电池优化已被禁用</string>
     <string name="settings_toast_battery_settings_unavailable">无法打开电池设置</string>
     <string name="settings_replaygain_section">音量标准化 (ReplayGain)</string>
@@ -279,43 +237,26 @@
     <string name="settings_gain_mode_subtitle">曲目：对每首歌曲进行标准化。专辑：按专辑进行标准化。</string>
     <string name="settings_gain_mode_track">曲目</string>
     <string name="settings_gain_mode_album">专辑</string>
-    <string name="settings_cast_section">投屏</string>
     <string name="settings_cast_autoplay_title">连接/断开投屏时自动播放</string>
-    <string name="settings_cast_autoplay_subtitle">切换投屏连接后立即开始播放。</string>
-    <string name="settings_headphones_section">耳机</string>
     <string name="settings_headphones_resume_title">耳机重新连接时恢复播放</string>
-    <string name="settings_headphones_resume_subtitle">如果播放因拔出耳机而暂停，则在重新连接时自动恢复。</string>
-    <string name="settings_queue_transitions_section">队列与过渡</string>
     <string name="settings_crossfade_title">淡入淡出</string>
-    <string name="settings_crossfade_subtitle">启用歌曲之间的平滑过渡。</string>
     <string name="settings_crossfade_duration_title">淡入淡出时长</string>
     <string name="settings_hifi_mode_title">Hi-Fi 模式</string>
-    <string name="settings_hifi_mode_supported_subtitle">浮点 32 位音频输出。如果您的设备播放卡顿，请禁用此项。</string>
     <string name="settings_hifi_mode_unsupported_subtitle">此设备不支持（PCM_FLOAT AudioTrack 不可用）。</string>
     <string name="settings_persistent_shuffle_title">持久随机播放</string>
-    <string name="settings_persistent_shuffle_subtitle">即使关闭应用后也能记住随机播放设置。</string>
     <string name="settings_show_queue_history_title">显示队列历史记录</string>
-    <string name="settings_show_queue_history_subtitle">在队列中显示以前播放过的歌曲。</string>
 
     <!-- Behavior category -->
-    <string name="settings_folders_section">文件夹</string>
     <string name="settings_folder_back_gesture_title">返回手势控制文件夹</string>
     <string name="settings_folder_back_gesture_subtitle">在“文件夹”选项卡中，系统返回手势会在离开媒体库之前导航文件夹层级。</string>
-    <string name="settings_player_gestures_section">播放器手势</string>
     <string name="settings_tap_bg_closes_title">点击背景关闭播放器</string>
-    <string name="settings_tap_bg_closes_subtitle">点击模糊的背景以关闭播放器面板。</string>
-    <string name="settings_haptics_section">触感反馈</string>
     <string name="settings_haptic_feedback_title">触感反馈</string>
-    <string name="settings_haptic_feedback_subtitle">在整个应用中启用震动反馈。</string>
 
     <!-- AI Integration category -->
-    <string name="settings_ai_provider_section">AI 提供商</string>
     <string name="settings_ai_provider_title">提供商</string>
-    <string name="settings_ai_provider_subtitle">选择您的 AI 提供商</string>
     <string name="settings_safe_token_title">安全 Token 模式</string>
     <string name="settings_safe_token_on">开启 — 快速且低成本。向 AI 发送最少的数据（约 1K token）。</string>
     <string name="settings_safe_token_off">关闭 — 深度上下文。发送完整的听歌偏好资料（约 8K token）以获得更丰富的结果。</string>
-    <string name="settings_credentials_section">凭据</string>
     <string name="settings_ai_api_key_title">%1$s API 密钥</string>
     <string name="settings_ai_api_key_subtitle">从 %1$s 获取</string>
     <string name="settings_ai_source_gemini">Google AI Studio (aistudio.google.com)</string>
@@ -326,13 +267,10 @@
     <string name="settings_ai_source_kimi">月之暗面 (Moonshot) AI 平台 (platform.moonshot.cn)</string>
     <string name="settings_ai_source_glm">智谱 AI 开放平台 (bigmodel.cn)</string>
     <string name="settings_ai_source_openai">OpenAI 平台 (platform.openai.com)</string>
-    <string name="settings_model_selection_section">模型选择</string>
     <string name="settings_loading_models">正在加载可用模型…</string>
     <string name="settings_models_fetch_failed">加载模型失败</string>
     <string name="settings_ai_model_title">AI 模型</string>
-    <string name="settings_ai_model_subtitle">选择一个模型。</string>
     <string name="settings_enter_api_key_placeholder">输入 API 密钥</string>
-    <string name="settings_prompt_behavior_section">提示词行为</string>
     <string name="settings_system_prompt_title">系统提示词 (System Prompt)</string>
     <string name="settings_system_prompt_subtitle">自定义 AI 的行为方式。</string>
     <string name="settings_preset_prompts">预设提示词</string>
@@ -355,23 +293,12 @@
     <string name="settings_ai_clear_logs">清除日志</string>
     <string name="settings_ai_activity_log_title">AI 活动日志 (%1$d)</string>
     <string name="settings_ai_usage_provier_model">%1$s · %2$s</string>
-    <string name="settings_ai_show_logs">显示</string>
-    <string name="settings_ai_hide_logs">隐藏</string>
 
     <!-- Backup & Restore category -->
     <string name="settings_backup_how_dialog_title">备份的工作原理</string>
     <string name="settings_backup_how_dialog_body">选择版块，导出一个 .pxpl 文件，并在稍后导入它。恢复操作仅替换您选择的版块。</string>
-    <string name="settings_create_backup_section">创建备份</string>
     <string name="settings_export_backup_title">导出备份</string>
-    <string name="settings_export_backup_none">未选择版块。</string>
-    <string name="settings_export_backup_all">已选择所有版块。</string>
-    <string name="settings_export_backup_partial">已选择 %1$d 个版块，共 %2$d 个。</string>
-    <string name="settings_export_backup_subtitle">%1$s 创建一个 .pxpl 备份文件。</string>
-    <string name="settings_action_select_export">选择并导出</string>
-    <string name="settings_restore_backup_section">恢复备份</string>
     <string name="settings_import_backup_title">导入备份</string>
-    <string name="settings_action_select_restore">选择并恢复</string>
-    <string name="settings_import_backup_subtitle">浏览或从最近的备份中选择。所选数据将替换当前数据。</string>
 
     <!-- Backup & Restore category (Export & Restore Backup Flow) -->
     <string name="settings_export_backup_hint">确切选择您想包含在备份包中的内容。</string>
@@ -428,38 +355,27 @@
     <string name="settings_backup_manifest_device_line">%1$s %2$s</string>
 
     <!-- Developer Options category -->
-    <string name="settings_experiments_section">实验性功能</string>
     <string name="settings_experimental_title">实验性</string>
-    <string name="settings_experimental_subtitle">播放器界面加载实验和开关。</string>
     <string name="settings_test_setup_title">测试设置流程</string>
-    <string name="settings_test_setup_subtitle">启动新手引导设置界面进行测试。</string>
     <string name="settings_maintenance_section">维护</string>
     <string name="settings_force_daily_mix_title">强制重新生成 Daily Mix</string>
-    <string name="settings_force_daily_mix_subtitle">立即重新创建每日推荐播放列表。</string>
-    <string name="settings_action_regenerate_daily_mix">重新生成 Daily Mix</string>
     <string name="settings_dialog_regenerate_daily_mix_title">重新生成 Daily Mix？</string>
     <string name="settings_dialog_regenerate_daily_mix_body">这将丢弃当前的推荐，并根据最近的听歌习惯生成一个新的。</string>
     <string name="settings_toast_daily_mix_regeneration_started">Daily Mix 重新生成已开始</string>
     <string name="settings_force_stats_title">强制重新生成统计数据</string>
-    <string name="settings_force_stats_subtitle">清除缓存并重新计算播放统计数据。</string>
     <string name="settings_action_regenerate">重新生成</string>
     <string name="settings_working_label">正在处理…</string>
-    <string name="settings_action_regenerate_stats">重新生成统计数据</string>
     <string name="settings_dialog_regenerate_stats_title">重新生成统计数据？</string>
     <string name="settings_dialog_regenerate_stats_body">这将清除统计数据缓存并强制从数据库历史记录重新计算。</string>
     <string name="settings_toast_stats_regeneration_started">统计数据重新生成已开始</string>
     <string name="settings_force_palette_title">强制重新生成专辑调色板</string>
-    <string name="settings_force_palette_subtitle">重建每张专辑封面的所有缓存调色板变体，或选择单个进行刷新。</string>
-    <string name="settings_action_regenerate_all">全部重新生成</string>
     <string name="settings_dialog_regenerate_palettes_title">重新生成所有专辑调色板？</string>
     <string name="settings_dialog_regenerate_palettes_body">这将清除缓存的主题数据，并重建 %1$d 个唯一专辑封面的所有调色板样式。</string>
-    <string name="settings_regenerating">正在重新生成…</string>
     <string name="settings_dialog_regenerating_palettes_title">正在重新生成专辑调色板…</string>
     <string name="settings_dialog_regenerating_palettes_body">正在重建 %1$d 个唯一专辑封面的缓存调色板变体。在大型媒体库中这可能需要一些时间。</string>
     <string name="settings_dialog_palette_progress_format">已完成 %1$d 个，共 %2$d 个</string>
     <string name="settings_toast_regenerated_palettes_all">已重新生成 %1$d 个专辑封面调色板</string>
     <string name="settings_toast_regenerated_palettes_partial">已重新生成 %1$d 个（共 %2$d 个）专辑封面调色板</string>
-    <string name="settings_action_choose_song">选择歌曲</string>
     <string name="settings_force_palette_partial_hint">选择一首歌曲以清除缓存的主题数据，并从专辑封面重新生成所有调色板样式。</string>
     <string name="settings_search_title_artist_album_placeholder">按标题、艺术家或专辑搜索</string>
     <string name="settings_search_no_songs_match">没有与您搜索匹配的歌曲。</string>
@@ -469,7 +385,6 @@
     <string name="settings_dialog_palette_regenerate_failed">无法为 %1$s 重新生成调色板</string>
     <string name="settings_diagnostics_section">诊断</string>
     <string name="settings_trigger_crash_title">触发测试崩溃</string>
-    <string name="settings_trigger_crash_subtitle">模拟一次崩溃以测试崩溃报告系统。</string>
     <string name="settings_dev_test_crash_message">测试崩溃是从开发者选项触发的 - 这是为了测试崩溃报告系统的有意行为</string>
 
     <!-- Experimental settings -->
@@ -643,7 +558,94 @@
     <string name="about_cd_open_telegram">打开 Telegram</string>
     <string name="about_cd_contributor_avatar">%1$s 的头像</string>
     <string name="about_cd_contributor_icon">%1$s 的图标</string>
-    <string name="settings_volume_section">音量</string>
     <string name="settings_pause_on_volume_zero">音量为零时暂停</string>
-    <string name="settings_pause_on_volume_zero_desc">当音量设置为 0 时自动暂停播放</string>
+    <string name="settings_category_player_title">播放器</string>
+    <string name="settings_category_player_subtitle">颜色、专辑封面、队列</string>
+    <string name="settings_category_lyrics_title">歌词</string>
+    <string name="settings_category_lyrics_subtitle">全屏、歌词来源</string>
+    <string name="settings_ai_prompt_page_title">提示词和参数</string>
+    <string name="settings_album_art_section">专辑封面和信息</string>
+    <string name="settings_auto_play_pause_section">自动播放和暂停</string>
+    <string name="settings_battery_restricted">受限。系统可能会停止后台音乐。</string>
+    <string name="settings_battery_unrestricted">不受限制</string>
+    <string name="settings_blur_effects_title">模糊效果</string>
+    <string name="settings_crossfade_footer">上一首歌渐弱的同时下一首渐强，两首歌之间没有静音。</string>
+    <string name="settings_crossfade_use">使用淡入淡出</string>
+    <string name="settings_effects_footer">如果应用运行缓慢或想省电，请关闭平滑圆角和模糊效果。</string>
+    <string name="settings_effects_section">效果</string>
+    <string name="settings_force_palette_song_title">重新生成单首歌曲的调色板</string>
+    <string name="settings_gestures_section">手势和振动</string>
+    <string name="settings_hifi_mode_summary">高于 1000 kbps 的歌曲以 32 位播放</string>
+    <string name="settings_immersive_lyrics_use">使用沉浸式歌词</string>
+    <string name="settings_lyrics_source_section">歌词来源</string>
+    <string name="settings_queue_section">队列</string>
+    <string name="settings_storage_section">存储和数据</string>
+
+    <!-- Backup and restore: sections, progress and messages -->
+    <string name="backup_section_playlists">播放列表</string>
+    <string name="backup_section_playlists_desc">您创建的播放列表及其排序。</string>
+    <string name="backup_section_settings">全局设置</string>
+    <string name="backup_section_settings_desc">主题、行为、播放和应用偏好设置。</string>
+    <string name="backup_section_favorites">收藏</string>
+    <string name="backup_section_favorites_desc">标记为收藏的歌曲。</string>
+    <string name="backup_section_lyrics">已保存的歌词</string>
+    <string name="backup_section_lyrics_desc">您保存或导入的歌词。</string>
+    <string name="backup_section_search_history">搜索历史</string>
+    <string name="backup_section_search_history_desc">应用内最近的搜索词。</string>
+    <string name="backup_section_transitions">过渡规则</string>
+    <string name="backup_section_transitions_desc">歌曲之间的自定义过渡设置。</string>
+    <string name="backup_section_engagement">收听统计</string>
+    <string name="backup_section_engagement_desc">每首歌曲的播放次数和收听时长。</string>
+    <string name="backup_section_playback_history">播放历史</string>
+    <string name="backup_section_playback_history_desc">用于统计的按时间记录的收听历史。</string>
+    <string name="backup_section_quick_fill">自定义流派</string>
+    <string name="backup_section_quick_fill_desc">您创建的流派及其图标。</string>
+    <string name="backup_section_artist_images">艺人图片</string>
+    <string name="backup_section_artist_images_desc">从 Deezer 保存的艺人图片地址。</string>
+    <string name="backup_section_equalizer_desc">您的均衡器预设和音频配置。</string>
+    <string name="backup_section_ai_logs">AI 活动记录</string>
+    <string name="backup_section_ai_logs_desc">AI 请求和 token 用量的历史记录。</string>
+    <string name="backup_progress_prepare_detail">正在准备您选择的版块。</string>
+    <string name="backup_progress_collecting">正在收集：%1$s</string>
+    <string name="backup_progress_packaging">正在打包备份</string>
+    <string name="backup_progress_packaging_detail">正在创建 .pxpl 文件。</string>
+    <string name="backup_progress_export_done">备份完成</string>
+    <string name="backup_progress_export_done_detail">备份已成功创建。</string>
+    <string name="backup_progress_snapshot">正在保存安全副本</string>
+    <string name="backup_progress_snapshot_detail">保留当前数据，以防出现问题。</string>
+    <string name="backup_progress_restore_detail">所选版块将逐个恢复。</string>
+    <string name="backup_progress_checked">已检查：%1$s</string>
+    <string name="backup_progress_restoring">正在恢复：%1$s</string>
+    <string name="backup_progress_restore_done">恢复完成</string>
+    <string name="backup_progress_restore_done_detail">所有选中的版块均已恢复。</string>
+    <string name="backup_error_empty">备份文件为空或无法读取。</string>
+    <string name="backup_error_cannot_open">无法打开备份文件。</string>
+    <string name="backup_error_too_large">备份文件超过 %1$d MB 的限制。</string>
+    <string name="backup_warning_extension">文件名不以 .pxpl 结尾，可能不是备份文件。</string>
+    <string name="backup_error_unknown_format">此文件不是 PixelPlayer 备份。</string>
+    <string name="backup_error_unsafe">此文件包含不安全的内容，因此未打开。</string>
+    <string name="backup_error_contents_too_large">文件内容超过 %1$d MB 的限制。</string>
+    <string name="backup_warning_unexpected_file">备份中有意外的文件：%1$s</string>
+    <string name="backup_error_corrupted">备份文件已损坏或不完整。</string>
+    <string name="backup_error_checksum">数据与保存时不一致，文件可能已损坏。</string>
+    <string name="backup_error_schema_old">不支持备份版本 %1$d。</string>
+    <string name="backup_warning_schema_new">此备份由更新版本的应用创建（v%1$d），部分数据可能无法恢复。</string>
+    <string name="backup_warning_time_future">备份日期在未来。</string>
+    <string name="backup_warning_time_old">备份日期异常久远。</string>
+    <string name="backup_warning_unknown_section">应用无法识别版块“%1$s”，将跳过它。</string>
+    <string name="backup_warning_legacy">这是旧版备份（v%1$d），部分新版块可能不可用。</string>
+    <string name="backup_warning_preview_skipped">此版块大小为 %1$d MB，过大，无法预先检查。</string>
+    <string name="backup_error_section_missing">备份文件中没有此版块。</string>
+    <string name="backup_error_section_unreadable">无法读取数据。</string>
+    <string name="backup_error_too_many">条目过多：%1$d（最多 %2$d）。</string>
+    <string name="backup_warning_item_incomplete">第 %1$d 个条目缺少信息。</string>
+    <string name="backup_warning_item_invalid">第 %1$d 个条目的值无效。</string>
+    <string name="backup_warning_item_too_long">第 %1$d 个条目过长。</string>
+    <string name="backup_warning_item_duplicate">第 %1$d 个条目重复。</string>
+    <string name="backup_warning_item_insecure_link">第 %1$d 个条目的链接不安全。</string>
+    <string name="backup_warning_sort_invalid">排序方式无效。</string>
+    <string name="backup_error_section_too_large">数据大小为 %1$d MB，超过 %2$d MB 的恢复限制。</string>
+    <string name="backup_error_snapshot">无法保存安全副本，因此未作任何更改。</string>
+    <string name="backup_error_rolled_back">%1$s：%2$s。所有更改均已撤销。</string>
+    <string name="backup_error_save">无法将备份保存到您选择的位置。</string>
 </resources>

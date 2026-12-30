@@ -35,7 +35,8 @@ import javax.inject.Singleton
 private const val ENABLE_FOLDERS_STORAGE_FILTER = false
 private data class GenreSeed(
     val id: String,
-    val name: String
+    val name: String,
+    val songCount: Int
 )
 
 /**
@@ -163,7 +164,8 @@ class LibraryStateHolder @Inject constructor(
             genres.map { genre ->
                 GenreSeed(
                     id = genre.id,
-                    name = genre.name
+                    name = genre.name,
+                    songCount = genre.songCount
                 )
             }
         }
@@ -182,7 +184,8 @@ class LibraryStateHolder @Inject constructor(
                     lightColorHex = lightThemeColor.container.toHexString(),
                     onLightColorHex = lightThemeColor.onContainer.toHexString(),
                     darkColorHex = darkThemeColor.container.toHexString(),
-                    onDarkColorHex = darkThemeColor.onContainer.toHexString()
+                    onDarkColorHex = darkThemeColor.onContainer.toHexString(),
+                    songCount = seed.songCount
                 )
             }
                 .toImmutableList()

@@ -64,4 +64,45 @@ class SettingsSearchIndexTest {
         assertThat(runSearch("   ")).isEmpty()
         assertThat(runSearch("zzzz_nonexistent_setting_xyz")).isEmpty()
     }
+
+    @Test
+    fun `finds settings that moved to a page of their own`() {
+        assertThat(runSearch("crossfade").map { it.destination })
+            .contains(SettingsDetailDestination.Feature(SettingsFeature.CROSSFADE))
+        assertThat(runSearch("cân bằng âm lượng").map { it.destination })
+            .contains(SettingsDetailDestination.Feature(SettingsFeature.VOLUME_LEVELING))
+        assertThat(runSearch("toàn màn hình").map { it.destination })
+            .contains(SettingsDetailDestination.Feature(SettingsFeature.IMMERSIVE_LYRICS))
+        assertThat(runSearch("ngôn ngữ").map { it.category }).contains(SettingsCategory.APPEARANCE)
+    }
+
+    @Test
+    fun `entries have unique ids and open a page of the category they are listed under`() {
+        val entries = SettingsSearchIndex.entries
+        assertThat(entries.map { it.id }).containsNoDuplicates()
+        entries.forEach { entry ->
+            assertThat(entry.destination.parentCategory).isEqualTo(entry.category)
+        }
+    }
+
+    @Test
+    fun `every category and feature page can be found by search and by id`() {
+        val destinations = SettingsSearchIndex.entries.map { it.destination }
+        SettingsCategory.entries.forEach { category ->
+            assertThat(destinations).contains(SettingsDetailDestination.forCategory(category))
+            assertThat(SettingsCategory.fromId(category.id)).isEqualTo(category)
+        }
+        SettingsFeature.entries.forEach { feature ->
+            assertThat(destinations).contains(SettingsDetailDestination.Feature(feature))
+            assertThat(SettingsFeature.fromId(feature.id)).isEqualTo(feature)
+        }
+    }
+
+    @Test
+    fun `every destination has its own route`() {
+        val routes = SettingsSearchIndex.entries.map { it.destination }.distinct().map { it.toRoute() }
+        assertThat(routes).containsNoDuplicates()
+        assertThat(SettingsDetailDestination.Feature(SettingsFeature.CROSSFADE).toRoute())
+            .isEqualTo("settings_feature/crossfade")
+    }
 }

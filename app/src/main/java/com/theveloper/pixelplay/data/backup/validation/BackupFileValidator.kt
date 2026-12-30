@@ -3,6 +3,8 @@ package com.theveloper.pixelplay.data.backup.validation
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.theveloper.pixelplay.R
+import com.theveloper.pixelplay.data.backup.BackupStrings
 import com.theveloper.pixelplay.data.backup.format.BackupReader
 import com.theveloper.pixelplay.data.backup.format.BackupFormatDetector
 import com.theveloper.pixelplay.data.backup.model.BackupManifest
@@ -14,13 +16,16 @@ import java.io.InputStream
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 @Singleton
 class BackupFileValidator @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val formatDetector: BackupFormatDetector
+    private val formatDetector: BackupFormatDetector,
+    private val strings: BackupStrings
 ) {
     companion object {
+        private const val TAG = "BackupFileValidator"
         const val MAX_BACKUP_SIZE_BYTES = 50L * 1024 * 1024 // 50 MB
         const val MAX_ZIP_RATIO = 100 // max decompressed/compressed ratio
         private const val MAX_TOTAL_DECOMPRESSED_BYTES = 256L * 1024 * 1024
@@ -37,35 +42,36 @@ class BackupFileValidator @Inject constructor(
             context.contentResolver.openInputStream(uri)?.use { input ->
                 val header = formatDetector.readHeader(input)
                 if (header.isEmpty()) {
-                    errors.add(ValidationError("FILE_EMPTY", "Backup file is empty or inaccessible."))
+                    errors.add(ValidationError("FILE_EMPTY", strings.get(R.string.backup_error_empty)))
                     return BackupValidationResult.Invalid(errors)
                 }
                 formatDetector.detect(header)
             }
         } catch (e: Exception) {
-            errors.add(ValidationError("FILE_ACCESS", "Cannot open backup file: ${e.message}"))
+            Timber.tag(TAG).w(e, "Cannot open backup file")
+            errors.add(ValidationError("FILE_ACCESS", strings.get(R.string.backup_error_cannot_open)))
             return BackupValidationResult.Invalid(errors)
         }
 
         if (format == null) {
-            errors.add(ValidationError("FILE_EMPTY", "Backup file is empty or inaccessible."))
+            errors.add(ValidationError("FILE_EMPTY", strings.get(R.string.backup_error_empty)))
             return BackupValidationResult.Invalid(errors)
         }
 
         // Check file size
         if (fileSize != null && fileSize > MAX_BACKUP_SIZE_BYTES) {
-            errors.add(ValidationError("FILE_TOO_LARGE", "Backup file exceeds the ${MAX_BACKUP_SIZE_BYTES / (1024 * 1024)}MB limit."))
+            errors.add(ValidationError("FILE_TOO_LARGE", strings.get(R.string.backup_error_too_large, MAX_BACKUP_SIZE_BYTES / (1024 * 1024))))
             return BackupValidationResult.Invalid(errors)
         }
 
         // Check file name extension (if available)
         if (fileName != null && !fileName.endsWith(".pxpl", ignoreCase = true) &&
             !fileName.endsWith(".gz", ignoreCase = true)) {
-            errors.add(ValidationError("FILE_EXTENSION", "File extension is not .pxpl. The file may not be a valid backup.", severity = Severity.WARNING))
+            errors.add(ValidationError("FILE_EXTENSION", strings.get(R.string.backup_warning_extension), severity = Severity.WARNING))
         }
 
         if (format == BackupFormatDetector.Format.UNKNOWN) {
-            errors.add(ValidationError("FORMAT_UNKNOWN", "File is not a recognized PixelPlay backup format."))
+            errors.add(ValidationError("FORMAT_UNKNOWN", strings.get(R.string.backup_error_unknown_format)))
             return BackupValidationResult.Invalid(errors)
         }
 
@@ -103,13 +109,14 @@ class BackupFileValidator @Inject constructor(
 
                         // Path traversal check
                         if (name.contains("..") || name.startsWith("/") || name.startsWith("\\")) {
-                            errors.add(ValidationError("ZIP_PATH_TRAVERSAL", "Suspicious zip entry path: $name"))
+                            Timber.tag(TAG).w("Suspicious zip entry path: $name")
+                            errors.add(ValidationError("ZIP_PATH_TRAVERSAL", strings.get(R.string.backup_error_unsafe)))
                             return
                         }
 
                         // Only allow .json files and manifest
                         if (!name.endsWith(".json")) {
-                            errors.add(ValidationError("ZIP_UNEXPECTED_ENTRY", "Unexpected file in backup: $name", severity = Severity.WARNING))
+                            errors.add(ValidationError("ZIP_UNEXPECTED_ENTRY", strings.get(R.string.backup_warning_unexpected_file, name), severity = Severity.WARNING))
                         }
 
                         val perEntryLimit = if (name == BackupManifest.MANIFEST_FILENAME) {
@@ -130,7 +137,7 @@ class BackupFileValidator @Inject constructor(
                                 errors.add(
                                     ValidationError(
                                         "ZIP_ENTRY_TOO_LARGE",
-                                        "Backup entry '$name' exceeds the ${perEntryLimit / (1024 * 1024)}MB in-memory safety limit."
+                                        entryTooLargeMessage(perEntryLimit)
                                     )
                                 )
                                 return
@@ -140,7 +147,7 @@ class BackupFileValidator @Inject constructor(
                                 errors.add(
                                     ValidationError(
                                         "ZIP_TOO_LARGE",
-                                        "Backup file expands beyond the ${MAX_TOTAL_DECOMPRESSED_BYTES / (1024 * 1024)}MB safety limit."
+                                        entryTooLargeMessage(MAX_TOTAL_DECOMPRESSED_BYTES)
                                     )
                                 )
                                 return
@@ -150,7 +157,7 @@ class BackupFileValidator @Inject constructor(
                                 compressedZipBytes > 0 &&
                                 totalDecompressed > compressedZipBytes * MAX_ZIP_RATIO
                             ) {
-                                errors.add(ValidationError("ZIP_BOMB", "Backup file has suspicious compression ratio."))
+                                errors.add(ValidationError("ZIP_BOMB", strings.get(R.string.backup_error_unsafe)))
                                 return
                             }
                         }
@@ -159,11 +166,16 @@ class BackupFileValidator @Inject constructor(
                         entry = zip.nextEntry
                     }
                 }
-            } ?: errors.add(ValidationError("FILE_ACCESS", "Cannot open backup file."))
+            } ?: errors.add(ValidationError("FILE_ACCESS", strings.get(R.string.backup_error_cannot_open)))
         } catch (e: Exception) {
-            errors.add(ValidationError("ZIP_CORRUPT", "Backup ZIP archive is corrupted: ${e.message}"))
+            Timber.tag(TAG).w(e, "Backup ZIP archive is corrupted")
+            errors.add(ValidationError("ZIP_CORRUPT", strings.get(R.string.backup_error_corrupted)))
         }
     }
+
+    /** The manifest limit is under 1 MB, so round up instead of showing 0. */
+    private fun entryTooLargeMessage(limitBytes: Long): String =
+        strings.get(R.string.backup_error_contents_too_large, (limitBytes / (1024 * 1024)).coerceAtLeast(1L))
 
     private fun skipFully(input: InputStream, byteCount: Int) {
         var remaining = byteCount

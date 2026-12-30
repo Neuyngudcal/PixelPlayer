@@ -1,14 +1,18 @@
 package com.theveloper.pixelplay.presentation.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,22 +31,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -64,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,20 +69,15 @@ import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.presentation.components.PaneBottomSheet
 import com.theveloper.pixelplay.data.ai.GeminiModel
 import com.theveloper.pixelplay.data.worker.SyncProgress
-import com.theveloper.pixelplay.presentation.viewmodel.LyricsRefreshProgress
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MotionScheme
-import androidx.compose.ui.graphics.Shape
 import com.theveloper.pixelplay.ui.theme.LocalSpacing
 import com.theveloper.pixelplay.ui.theme.PixelPlayGroupShapes
-import com.theveloper.pixelplay.ui.theme.GoogleSansRounded
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.sp
 import androidx.core.view.HapticFeedbackConstantsCompat
-import com.theveloper.pixelplay.presentation.components.subcomps.TightWrapText
 import com.theveloper.pixelplay.presentation.utils.LocalAppHapticsConfig
 import com.theveloper.pixelplay.presentation.utils.performAppCompatHapticFeedback
+
+private const val DISABLED_ROW_ALPHA = 0.6f
 
 /**
  * Standardized Material 3 Expressive section header for Settings screens.
@@ -132,243 +122,342 @@ fun SettingsGroupCard(
 }
 
 @Composable
-fun SettingsSection(title: String, icon: @Composable () -> Unit, content: @Composable () -> Unit) {
+fun SettingsSection(title: String, content: @Composable () -> Unit) {
     val spacing = LocalSpacing.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = spacing.lg, vertical = spacing.xs)
     ) {
-        SettingsSectionHeader(
-            title = title,
-            modifier = Modifier.padding(top = spacing.md)
-        )
+        SettingsSectionHeader(title = title)
         content()
     }
 }
 
+/**
+ * A group of related rows, laid out like the Android 17 Settings app: a short header only when the
+ * rows need one, and an optional [footnote] below the card for what a row title cannot say.
+ */
 @Composable
-fun SettingsItem(
-        title: String,
-        subtitle: String,
-        leadingIcon: @Composable () -> Unit,
-        trailingIcon: @Composable () -> Unit = {},
-        shape: Shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius),
-        onClick: () -> Unit
+fun SettingsSubsection(
+    title: String? = null,
+    footnote: String? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
     val spacing = LocalSpacing.current
+    if (title != null) {
+        SettingsSectionHeader(title = title)
+    } else {
+        Spacer(modifier = Modifier.height(spacing.lg))
+    }
+    SettingsGroupCard(content = content)
+    if (footnote != null) {
+        Text(
+            text = footnote,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = spacing.lg, end = spacing.lg, top = spacing.sm)
+        )
+    }
+}
+
+/** Explanation at the end of a page, outside the cards. */
+@Composable
+fun SettingsFooter(text: String) {
+    val spacing = LocalSpacing.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.lg, vertical = spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(spacing.md)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Empty frame on a feature page, reserved for an illustration that is still to be designed. */
+@Composable
+fun SettingsIllustrationSlot(modifier: Modifier = Modifier) {
+    val spacing = LocalSpacing.current
+    Box(
+        modifier = modifier
+            .padding(top = spacing.sm)
+            .fillMaxWidth()
+            .height(200.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+    )
+}
+
+@Composable
+private fun SettingsRowSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit
+) {
     Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = shape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .clickable(onClick = onClick)
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = spacing.listRowMinHeight)
-                    .padding(horizontal = spacing.listRowHorizontal, vertical = spacing.listRowVertical)
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .fillMaxWidth()
+                .heightIn(min = LocalSpacing.current.listRowMinHeight)
         ) {
-            Box(
-                    modifier = Modifier.padding(end = spacing.iconTextGap).size(24.dp),
-                    contentAlignment = Alignment.Center
-            ) { leadingIcon() }
-
-            Column(
-                    modifier = Modifier.weight(1f).padding(end = spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-            ) {
-                Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                trailingIcon()
-            }
+            content()
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun SwitchSettingItem(
-        title: String,
-        subtitle: String,
-        checked: Boolean,
-        onCheckedChange: (Boolean) -> Unit,
-        leadingIcon: @Composable (() -> Unit)? = null,
-        enabled: Boolean = true,
-        shape: Shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius)
+private fun SettingsRowText(
+    title: String,
+    summary: String?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    summaryColor: Color = Color.Unspecified
 ) {
-    val view = LocalView.current
-    val appHapticsConfig = LocalAppHapticsConfig.current
     val spacing = LocalSpacing.current
-    val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-
-    Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = shape,
-            modifier = Modifier.fillMaxWidth().clip(shape)
+    val contentAlpha = if (enabled) 1f else DISABLED_ROW_ALPHA
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
     ) {
-        Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = spacing.listRowMinHeight)
-                    .padding(horizontal = spacing.listRowHorizontal, vertical = spacing.listRowVertical),
-                horizontalArrangement = Arrangement.spacedBy(spacing.md)
-        ) {
-            if (leadingIcon != null) {
-                Box(
-                        modifier = Modifier.padding(end = spacing.xs).size(24.dp),
-                        contentAlignment = Alignment.Center
-                ) { leadingIcon() }
-            }
-
-            Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-            ) {
-                Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color =
-                                if (enabled) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-                Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color =
-                                if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-            }
-
-            Switch(
-                checked = checked,
-                onCheckedChange = { newValue ->
-                    if (enabled) {
-                        performAppCompatHapticFeedback(
-                            view,
-                            appHapticsConfig,
-                            HapticFeedbackConstantsCompat.GESTURE_START
-                        )
-                        onCheckedChange(newValue)
-                    }
-                },
-                enabled = enabled,
-                thumbContent = {
-                    AnimatedContent(
-                        targetState = checked,
-                        transitionSpec = {
-                            fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec)
-                        },
-                        label = "switch_thumb_icon"
-                    ) { isChecked ->
-                        Icon(
-                            imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                        )
-                    }
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    checkedIconColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha)
+        )
+        if (!summary.isNullOrBlank()) {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = summaryColor
+                    .takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }
+                    .copy(alpha = contentAlpha)
             )
         }
     }
 }
 
+/** A row that opens a page, a dialog or a sheet. [subtitle] is for the current value or status. */
+@Composable
+fun SettingsItem(
+    title: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    subtitleColor: Color = Color.Unspecified
+) {
+    val spacing = LocalSpacing.current
+    SettingsRowSurface(modifier = Modifier.clickable(enabled = enabled, onClick = onClick)) {
+        SettingsRowText(
+            title = title,
+            summary = subtitle,
+            enabled = enabled,
+            summaryColor = subtitleColor,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = spacing.listRowHorizontal, vertical = spacing.listRowVertical)
+        )
+    }
+}
+
+@Composable
+private fun rememberSwitchHaptics(onCheckedChange: (Boolean) -> Unit): (Boolean) -> Unit {
+    val view = LocalView.current
+    val appHapticsConfig = LocalAppHapticsConfig.current
+    val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
+    return remember(view, appHapticsConfig) {
+        { checked ->
+            performAppCompatHapticFeedback(
+                view,
+                appHapticsConfig,
+                HapticFeedbackConstantsCompat.GESTURE_START
+            )
+            currentOnCheckedChange(checked)
+        }
+    }
+}
+
+@Composable
+private fun settingsSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+)
+
+/** An on/off row. The whole row toggles, not only the switch. */
+@Composable
+fun SwitchSettingItem(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true
+) {
+    val spacing = LocalSpacing.current
+    SettingsRowSurface(
+        modifier = Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = rememberSwitchHaptics(onCheckedChange)
+        )
+    ) {
+        SettingsRowText(
+            title = title,
+            summary = subtitle,
+            enabled = enabled,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = spacing.listRowHorizontal, top = spacing.listRowVertical, bottom = spacing.listRowVertical)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = settingsSwitchColors(),
+            modifier = Modifier.padding(horizontal = spacing.listRowHorizontal)
+        )
+    }
+}
+
+/**
+ * A row with two targets, split by a line: the text opens the page of the feature, the switch turns
+ * the feature on and off without leaving the list.
+ */
+@Composable
+fun PrimarySwitchItem(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    subtitle: String? = null
+) {
+    val spacing = LocalSpacing.current
+    SettingsRowSurface {
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = spacing.listRowMinHeight)
+                .clickable(onClick = onClick)
+        ) {
+            SettingsRowText(
+                title = title,
+                summary = subtitle,
+                enabled = true,
+                modifier = Modifier.padding(
+                    horizontal = spacing.listRowHorizontal,
+                    vertical = spacing.listRowVertical
+                )
+            )
+        }
+        VerticalDivider(
+            modifier = Modifier.height(40.dp),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = rememberSwitchHaptics(onCheckedChange),
+            colors = settingsSwitchColors(),
+            modifier = Modifier
+                .padding(horizontal = spacing.listRowHorizontal)
+                .semantics { contentDescription = title }
+        )
+    }
+}
+
+/** The switch at the top of a feature page. It turns on and off everything below it. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun MainSwitchBar(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val spacing = LocalSpacing.current
+    val containerColor by animateColorAsState(
+        targetValue = if (checked) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "MainSwitchBarContainer"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (checked) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "MainSwitchBarContent"
+    )
+    Surface(
+        color = containerColor,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier
+            .padding(top = spacing.lg)
+            .fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .toggleable(
+                    value = checked,
+                    role = Role.Switch,
+                    onValueChange = rememberSwitchHaptics(onCheckedChange)
+                )
+                .heightIn(min = spacing.listRowMinHeight)
+                .padding(horizontal = spacing.xxl, vertical = spacing.listRowVertical)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = contentColor,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(spacing.lg))
+            Switch(checked = checked, onCheckedChange = null, colors = settingsSwitchColors())
+        }
+    }
+}
+
+/** A row that shows the chosen option. [description] explains the choice inside the sheet. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ThemeSelectorItem(
-        label: String,
-        description: String,
-        options: Map<String, String>,
-        selectedKey: String,
-        onSelectionChanged: (String) -> Unit,
-        leadingIcon: @Composable () -> Unit,
-        shape: Shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius)
+    label: String,
+    options: Map<String, String>,
+    selectedKey: String,
+    onSelectionChanged: (String) -> Unit,
+    description: String? = null,
+    enabled: Boolean = true
 ) {
     var showSheet by remember { mutableStateOf(false) }
-    val selectedOption = options[selectedKey] ?: selectedKey
     val spacing = LocalSpacing.current
 
-    Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = shape,
-            modifier =
-                    Modifier.fillMaxWidth().clip(shape).clickable {
-                        showSheet = true
-                    }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = spacing.listRowMinHeight)
-                .padding(horizontal = spacing.listRowHorizontal, vertical = spacing.listRowVertical)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier.padding(end = spacing.iconTextGap).size(24.dp),
-                        contentAlignment = Alignment.Center
-                ) { leadingIcon() }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(spacing.sm))
-
-                    // Selected Value Badge
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shape = CircleShape,
-                        modifier = Modifier.align(Alignment.Start)
-                    ) {
-                        Text(
-                             text = selectedOption,
-                             style = MaterialTheme.typography.labelMediumEmphasized,
-                             color = MaterialTheme.colorScheme.primary,
-                             modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
+    SettingsItem(
+        title = label,
+        subtitle = options[selectedKey] ?: selectedKey,
+        enabled = enabled,
+        onClick = { showSheet = true }
+    )
 
     if (showSheet) {
         PaneBottomSheet(
@@ -382,6 +471,14 @@ fun ThemeSelectorItem(
                     style = MaterialTheme.typography.headlineSmallEmphasized,
                     modifier = Modifier.padding(horizontal = spacing.xxl, vertical = spacing.lg)
                 )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = spacing.xxl, end = spacing.xxl, bottom = spacing.lg)
+                    )
+                }
 
                 LazyColumn(
                     modifier = Modifier
@@ -439,92 +536,22 @@ fun ThemeSelectorItem(
     }
 }
 
-@Composable
-fun ExpressiveSettingsGroup(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupOuterRadius))
-            .background(Color.Transparent),
-    ) {
-        content()
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchableModelSelector(
     label: String,
-    description: String,
     models: List<GeminiModel>,
     selectedModelName: String,
-    onModelSelected: (String) -> Unit,
-    leadingIcon: @Composable () -> Unit
+    onModelSelected: (String) -> Unit
 ) {
     var showSheet by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    val selectedDisplayName = models.find { it.name == selectedModelName }?.displayName ?: selectedModelName
 
-    val spacing = LocalSpacing.current
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
-            .clickable { showSheet = true }
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                horizontal = spacing.listRowHorizontal,
-                vertical = spacing.listRowVertical
-            )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(end = spacing.iconTextGap)
-                        .size(24.dp),
-                    contentAlignment = Alignment.Center
-                ) { leadingIcon() }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(spacing.sm))
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shape = CircleShape,
-                        modifier = Modifier.align(Alignment.Start)
-                    ) {
-                        Text(
-                            text = selectedDisplayName,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = spacing.md, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
+    SettingsItem(
+        title = label,
+        subtitle = models.find { it.name == selectedModelName }?.displayName ?: selectedModelName,
+        onClick = { showSheet = true }
+    )
 
     if (showSheet) {
         PaneBottomSheet(
@@ -648,6 +675,8 @@ fun SliderSettingsItem(
         steps: Int,
         onValueChange: (Float) -> Unit,
         onValueChangeFinished: (() -> Unit)? = null,
+        description: String? = null,
+        enabled: Boolean = true,
         valueText: (Float) -> String
 ) {
     val spacing = LocalSpacing.current
@@ -672,20 +701,29 @@ fun SliderSettingsItem(
                         text = label,
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DISABLED_ROW_ALPHA)
                 )
                 Spacer(modifier = Modifier.width(spacing.sm))
                 Text(
                         text = valueText(value),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else DISABLED_ROW_ALPHA),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
                 )
             }
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = spacing.titleSubtitleGap)
+                )
+            }
             Slider(
                 value = value,
+                enabled = enabled,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = valueRange,
@@ -700,115 +738,20 @@ fun RefreshLibraryItem(
         isSyncing: Boolean,
         syncProgress: SyncProgress,
         activeOperationLabel: String? = null,
-        onFullSync: () -> Unit,
-        onRebuild: () -> Unit
+        onFullSync: () -> Unit
 ) {
     val spacing = LocalSpacing.current
-    val buttonLineHeight = MaterialTheme.typography.labelLarge.lineHeight
-    Surface(
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(PixelPlayGroupShapes.GroupInnerRadius))
-    ) {
+    SettingsRowSurface(modifier = Modifier.clickable(enabled = !isSyncing, onClick = onFullSync)) {
         Column(
-            modifier = Modifier.padding(
-                horizontal = spacing.listRowHorizontal,
-                vertical = spacing.listRowVertical
-            )
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = spacing.listRowHorizontal, vertical = spacing.listRowVertical)
         ) {
-            Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                        modifier = Modifier.padding(end = spacing.iconTextGap).size(24.dp),
-                        contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                            imageVector = Icons.Outlined.Sync,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
-                    )
-                }
-
-                Column(
-                        modifier = Modifier.weight(1f).padding(end = spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-                ) {
-                    Text(
-                            text = stringResource(R.string.settings_refresh_library_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                            text = stringResource(R.string.settings_refresh_library_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(spacing.md))
-
-            // Full Rescan button
-            FilledTonalButton(
-                    onClick = onFullSync,
-                    enabled = !isSyncing,
-                    modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(spacing.sm))
-                    TightWrapText(
-                        text = stringResource(R.string.settings_action_full_rescan),
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 2,
-                        lineHeight = buttonLineHeight,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(spacing.sm))
-
-            // Rebuild Database button - full width, destructive action
-            OutlinedButton(
-                    onClick = onRebuild,
-                    enabled = !isSyncing,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                    ),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteForever,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(spacing.sm))
-                    TightWrapText(
-                        text = stringResource(R.string.settings_action_rebuild_database),
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 2,
-                        lineHeight = buttonLineHeight,
-                    )
-                }
-            }
+            SettingsRowText(
+                title = stringResource(R.string.settings_refresh_library_title),
+                summary = if (isSyncing) null else stringResource(R.string.settings_refresh_library_subtitle),
+                enabled = true
+            )
 
             if (isSyncing) {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -869,11 +812,8 @@ private fun syncPhaseLabel(phase: SyncProgress.SyncPhase): String =
 fun ActionSettingsItem(
     title: String,
     subtitle: String,
-    icon: @Composable () -> Unit,
     primaryActionLabel: String,
     onPrimaryAction: () -> Unit,
-    secondaryActionLabel: String? = null,
-    onSecondaryAction: (() -> Unit)? = null,
     enabled: Boolean = true
 ) {
     val spacing = LocalSpacing.current
@@ -890,33 +830,7 @@ fun ActionSettingsItem(
                 vertical = spacing.listRowVertical
             )
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier.padding(end = spacing.iconTextGap).size(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    icon()
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f).padding(end = spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(spacing.titleSubtitleGap)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            SettingsRowText(title = title, summary = subtitle, enabled = true)
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -927,18 +841,6 @@ fun ActionSettingsItem(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(primaryActionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            // Secondary Action (Optional)
-            if (secondaryActionLabel != null && onSecondaryAction != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onSecondaryAction,
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(secondaryActionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
             }
         }
     }

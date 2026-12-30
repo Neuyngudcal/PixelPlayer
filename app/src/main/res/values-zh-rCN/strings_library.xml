@@ -250,7 +250,6 @@
     <string name="library_sort_tap_ascending">点击切换为升序</string>
     <string name="library_sort_tap_descending">点击切换为降序</string>
     <string name="library_sort_keeps_order">此排序保持其原始顺序</string>
-    <string name="library_sort_cd_switch_on">开关已开启</string>
 
     <!-- ReorderTabsSheet-->
     <string name="reorder_tabs_sheet_title">重新排序媒体库选项卡</string>

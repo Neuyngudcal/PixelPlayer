@@ -78,7 +78,6 @@
     <string name="sleep_timer_play_count_label">播放次数：%1$s</string>
     <string name="sleep_timer_end_of_current_track">当前曲目结束时</string>
     <string name="sleep_timer_eot_toast">播放将在曲目结束时停止。</string>
-    <string name="sleep_timer_cd_switch_on">开启</string>
     <string name="sleep_timer_custom_time">自定义时间</string>
     <string name="sleep_timer_cancel_timer">取消定时器</string>
     <string name="sleep_timer_display_eot">曲目结束</string>
