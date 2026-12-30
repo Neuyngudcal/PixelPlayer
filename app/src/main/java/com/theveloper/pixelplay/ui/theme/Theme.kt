@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.graphics.ColorUtils
@@ -46,6 +47,9 @@ fun PixelPlayStatusBarStyle(
     if (view.isInEditMode) return
 
     val updateNavigationBar = navigationColor != null
+    // A rotation makes enableEdgeToEdge pick the icon colors from the system theme again. Reading the
+    // configuration runs the effect below once more, so that the theme of the app wins.
+    LocalConfiguration.current
     SideEffect {
         val window = view.context.findActivity()?.window ?: return@SideEffect
         window.statusBarColor = android.graphics.Color.TRANSPARENT

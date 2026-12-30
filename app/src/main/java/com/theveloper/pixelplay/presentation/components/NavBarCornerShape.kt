@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.theveloper.pixelplay.data.preferences.NavBarCorner
 import com.theveloper.pixelplay.data.preferences.NavBarStyle
@@ -52,24 +53,30 @@ internal fun resolveNavBarCornerRadii(
 }
 
 /** Corners are physical (left stays left in RTL), because they are matched to the device's own corners. */
-internal fun navBarCornerShape(radii: NavBarCornerRadii, useSmoothCorners: Boolean): Shape =
-    if (useSmoothCorners) {
+internal fun navBarCornerShape(radii: NavBarCornerRadii, useSmoothCorners: Boolean): Shape {
+    // The bouncy spring of the corners goes a little below 0, and a shape throws on a negative radius.
+    val topLeft = radii.topLeft.coerceAtLeast(0.dp)
+    val topRight = radii.topRight.coerceAtLeast(0.dp)
+    val bottomLeft = radii.bottomLeft.coerceAtLeast(0.dp)
+    val bottomRight = radii.bottomRight.coerceAtLeast(0.dp)
+    return if (useSmoothCorners) {
         // Legacy: the user picks the radius of each corner, so no fixed ShapeCache shape fits.
         AbsoluteSmoothCornerShape(
-            cornerRadiusTL = radii.topLeft,
+            cornerRadiusTL = topLeft,
             smoothnessAsPercentTL = 60,
-            cornerRadiusTR = radii.topRight,
+            cornerRadiusTR = topRight,
             smoothnessAsPercentTR = 60,
-            cornerRadiusBL = radii.bottomLeft,
+            cornerRadiusBL = bottomLeft,
             smoothnessAsPercentBL = 60,
-            cornerRadiusBR = radii.bottomRight,
+            cornerRadiusBR = bottomRight,
             smoothnessAsPercentBR = 60
         )
     } else {
         AbsoluteRoundedCornerShape(
-            topLeft = radii.topLeft,
-            topRight = radii.topRight,
-            bottomRight = radii.bottomRight,
-            bottomLeft = radii.bottomLeft
+            topLeft = topLeft,
+            topRight = topRight,
+            bottomRight = bottomRight,
+            bottomLeft = bottomLeft
         )
     }
+}
