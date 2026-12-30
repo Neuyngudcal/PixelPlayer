@@ -1213,7 +1213,7 @@ fun LyricsSheet(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = "Show Controls"
+                    contentDescription = stringResource(R.string.lyrics_cd_show_controls)
                 )
             }
         }
@@ -2348,7 +2348,7 @@ private fun LyricsTrackInfo(
         SmartImage(
             model = song.albumArtUriString ?: R.drawable.rounded_album_24,
             shape = albumShape,
-            contentDescription = "Cover Art",
+            contentDescription = null,
             modifier = Modifier
                 .padding(6.dp)
                 .size(54.dp)

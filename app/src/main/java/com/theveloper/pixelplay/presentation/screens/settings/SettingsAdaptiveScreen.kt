@@ -97,7 +97,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -648,7 +650,10 @@ private fun SettingsCategoryMenuRow(
         color = containerColor,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { this.selected = selected }
+            .semantics {
+                // Only the two-pane list keeps a row selected; on phones it is a plain button.
+                if (isTwoPane) this.selected = selected else role = Role.Button
+            }
     ) {
         Row(
             modifier = Modifier
@@ -697,7 +702,7 @@ private fun SettingsCategoryMenuRow(
                         MaterialTheme.typography.titleMedium
                     },
                     color = titleColor,
-                    maxLines = 1,
+                    maxLines = if (isTwoPane) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(

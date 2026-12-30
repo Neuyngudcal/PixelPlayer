@@ -1,6 +1,7 @@
 package com.theveloper.pixelplay.presentation.components
 
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -135,6 +136,11 @@ fun OptimizedAlbumArt(
     }
 
     if (!useSubcomposition && placeholderModel == null) {
+        // PlaceholderContent already covers a failed load here. The request's own error drawable would
+        // be painted over it at another size, so two music notes would show.
+        val requestWithoutErrorDrawable = remember(context, requestModel) {
+            requestModel.newBuilder(context).error(null as Drawable?).build()
+        }
         var showPlaceholder by remember(requestModel.data, placeholderMemoryCacheKey) {
             val isAlreadyCached = placeholderMemoryCacheKey != null &&
                 context.imageLoader.memoryCache?.get(placeholderMemoryCacheKey) != null
@@ -149,7 +155,7 @@ fun OptimizedAlbumArt(
                 )
             }
             AsyncImage(
-                model = requestModel,
+                model = requestWithoutErrorDrawable,
                 contentDescription = stringResource(R.string.common_album_art_for_title, title),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

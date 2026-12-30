@@ -75,6 +75,8 @@
     <string name="queue_source_all_songs_shuffled">All songs (shuffled)</string>
     <string name="queue_source_liked_songs">Liked songs</string>
     <string name="queue_source_liked_songs_shuffled">Liked songs (shuffled)</string>
+    <string name="queue_source_search">Search: %1$s</string>
+    <string name="queue_source_search_results">Search results</string>
     <string name="library_storage_filter_online">CLOUD</string>
     <string name="library_storage_filter_offline">LOCAL</string>
     <string name="library_cd_sort_options">Sort options</string>

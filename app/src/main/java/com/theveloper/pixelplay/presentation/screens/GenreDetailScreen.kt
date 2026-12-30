@@ -1,5 +1,7 @@
 package com.theveloper.pixelplay.presentation.screens
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.theveloper.pixelplay.presentation.navigation.popBackStackSafely
 import com.theveloper.pixelplay.presentation.components.AdaptiveMediaDetailSplitLayout
@@ -415,7 +417,7 @@ fun GenreDetailScreen(
             if (isTwoPaneDetail) {
                 AdaptiveMediaDetailSplitLayout(
                     title = genreDisplayName,
-                    subtitle = "${uiState.songs.size}",
+                    subtitle = formatSongCount(uiState.songs.size),
                     onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                     onPlayClick = {
                         uiState.sortedSongs.firstOrNull()?.let { firstSong ->
@@ -959,6 +961,12 @@ fun GenreCollapsibleTopBar(
         derivedStateOf { (collapseFractionProvider().coerceIn(0f, 1f) * 2f).coerceIn(0f, 1f) >= 0.5f }
     }
     val currentContentColor = if (isCollapsedForTint) collapsedContentColor else contentColor
+    // The title sits where the gradient has almost faded out. A light genre color in the dark theme
+    // brings dark text, which can't be read there.
+    val expandedTitleColor = remember(contentColor, containerColor, collapsedContentColor) {
+        val contrast = ColorUtils.calculateContrast(contentColor.toArgb(), containerColor.toArgb())
+        if (contrast >= 3.0) contentColor else collapsedContentColor
+    }
 
     // Optimization: Create static gradient brush once per startColor and modulate layer alpha in draw phase
     val verticalGradient = remember(startColor) {
@@ -1030,7 +1038,7 @@ fun GenreCollapsibleTopBar(
                 collapsedTitleStartPadding = 68.dp,
                 expandedTitleStartPadding = 20.dp,
                 maxLines = 1,
-                contentColor = currentContentColor
+                contentColor = if (isCollapsedForTint) collapsedContentColor else expandedTitleColor
             )
         }
     }

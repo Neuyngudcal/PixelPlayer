@@ -270,6 +270,7 @@ fun SearchScreen(
     }.collectAsStateWithLifecycle(initialValue = SearchUiSlice())
     val currentFilter = searchUiState.selectedSearchFilter
     val genres by playerViewModel.genres.collectAsStateWithLifecycle()
+    val areGenresLoaded by playerViewModel.areGenresLoaded.collectAsStateWithLifecycle()
     val customGenreIcons by playerViewModel.customGenreIcons.collectAsStateWithLifecycle()
     val isGenreGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
     val currentPlayingSongId by remember(playerViewModel) {
@@ -536,6 +537,7 @@ fun SearchScreen(
                         Box(modifier = Modifier.fillMaxSize()) {
                             GenreCategoriesGrid(
                                 genres = genres,
+                                isLoading = !areGenresLoaded,
                                 onGenreClick = { genre ->
                                     Timber.tag("SearchScreen")
                                         .d("Genre clicked: ${genre.name} (ID: ${genre.id})")
@@ -1373,12 +1375,10 @@ fun SearchResultsList(
                 }
         }
     }
-    val searchQueueName = remember(searchQuery) {
-        searchQuery.trim()
-            .takeIf { it.isNotEmpty() }
-            ?.let { "Search: $it" }
-            ?: "Search Results"
-    }
+    val searchQueueName = searchQuery.trim()
+        .takeIf { it.isNotEmpty() }
+        ?.let { stringResource(R.string.queue_source_search, it) }
+        ?: stringResource(R.string.queue_source_search_results)
     val onSongResultClick = remember(playerViewModel, onItemSelected, songResultsQueue, searchQueueName) {
         { song: Song ->
             val playbackQueue = if (songResultsQueue.any { it.id == song.id }) {

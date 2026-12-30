@@ -68,7 +68,11 @@ internal fun rememberSheetThemeState(
     swipeProgressProvider: () -> Float = { 0f }
 ): SheetThemeState {
     val isAlbumArtTheme = playerThemePreference == ThemePreference.ALBUM_ART
-    val hasAlbumArt = !currentSong?.albumArtUriString.isNullOrBlank()
+    val hasAlbumArt = hasUsableAlbumArt(
+        albumArtUri = currentSong?.albumArtUriString,
+        themedAlbumArtUri = themedAlbumArtUri,
+        hasResolvedScheme = activePlayerSchemePair != null
+    )
 
     val activePlayerScheme = remember(activePlayerSchemePair, isDarkTheme) {
         activePlayerSchemePair?.let { if (isDarkTheme) it.dark else it.light }
@@ -83,12 +87,13 @@ internal fun rememberSheetThemeState(
     val currentSongActiveScheme = remember(
         activePlayerScheme,
         currentSong?.albumArtUriString,
-        themedAlbumArtUri
+        themedAlbumArtUri,
+        hasAlbumArt
     ) {
         if (
             activePlayerScheme != null &&
             hasAlbumArt &&
-            currentSong.albumArtUriString == themedAlbumArtUri
+            currentSong?.albumArtUriString == themedAlbumArtUri
         ) {
             activePlayerScheme
         } else {
@@ -106,8 +111,10 @@ internal fun rememberSheetThemeState(
             lastAlbumSchemeSongId = currentSong?.id
         }
     }
-    LaunchedEffect(currentSongActiveScheme, currentSong?.id) {
+    LaunchedEffect(currentSongActiveScheme, currentSong?.id, hasAlbumArt) {
         val currentSongId = currentSong?.id
+        // Forget the older colors, or the next track would flash them while its own are loading.
+        if (currentSongId != null && !hasAlbumArt) lastAlbumScheme = null
         if (currentSongId != null && currentSongActiveScheme != null) {
             lastAlbumScheme = currentSongActiveScheme
             lastAlbumSchemeSongId = currentSongId
@@ -310,3 +317,14 @@ private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): Color
         onTertiaryFixed        = lerp(from.onTertiaryFixed, to.onTertiaryFixed, t),
         onTertiaryFixedVariant = lerp(from.onTertiaryFixedVariant, to.onTertiaryFixedVariant, t),
     )
+
+/**
+ * MediaStore gives every song an album art URI, even when the file has no picture. Once color
+ * extraction has finished for that URI without a scheme, the song counts as having no art.
+ */
+internal fun hasUsableAlbumArt(
+    albumArtUri: String?,
+    themedAlbumArtUri: String?,
+    hasResolvedScheme: Boolean
+): Boolean = !albumArtUri.isNullOrBlank() &&
+    (hasResolvedScheme || albumArtUri != themedAlbumArtUri)

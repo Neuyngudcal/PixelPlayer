@@ -383,7 +383,7 @@ fun AlbumDetailScreen(
                     val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     AdaptiveMediaDetailSplitLayout(
                         title = album.title,
-                        subtitle = "${album.artist} • ${songs.size}",
+                        subtitle = "${album.artist} • ${formatSongCount(songs.size)}",
                         onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                         onPlayClick = {
                             songs.firstOrNull()?.let { firstSong ->

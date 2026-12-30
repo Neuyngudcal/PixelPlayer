@@ -261,7 +261,7 @@ fun SettingsItem(
     subtitleColor: Color = Color.Unspecified
 ) {
     val spacing = LocalSpacing.current
-    SettingsRowSurface(modifier = Modifier.clickable(enabled = enabled, onClick = onClick)) {
+    SettingsRowSurface(modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
         SettingsRowText(
             title = title,
             summary = subtitle,
@@ -354,7 +354,7 @@ fun PrimarySwitchItem(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = spacing.listRowMinHeight)
-                .clickable(onClick = onClick)
+                .clickable(role = Role.Button, onClick = onClick)
         ) {
             SettingsRowText(
                 title = title,
@@ -741,7 +741,7 @@ fun RefreshLibraryItem(
         onFullSync: () -> Unit
 ) {
     val spacing = LocalSpacing.current
-    SettingsRowSurface(modifier = Modifier.clickable(enabled = !isSyncing, onClick = onFullSync)) {
+    SettingsRowSurface(modifier = Modifier.clickable(enabled = !isSyncing, role = Role.Button, onClick = onFullSync)) {
         Column(
             modifier = Modifier
                 .weight(1f)

@@ -94,7 +94,7 @@
     <string name="multi_artist_info_body">
         PixelPlayer splits artist tags using character delimiters (/, ;, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.
         \"Extract Artists from Title\" detects patterns like (feat. Artist) in song titles.
-        Backslash (\) can be used to escape character delimiters.
+        Backslash (\\) can be used to escape character delimiters.
     </string>
     <string name="multi_artist_examples_title">Examples</string>
     <string name="multi_artist_example_arrow">\u2192</string>

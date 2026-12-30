@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -270,7 +271,9 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(6.dp))
                                 TightWrapText(
                                     text = stringResource(R.string.song_info_action_play_all),
-                                    modifier = Modifier.padding(end = 4.dp),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                        // The icon already says it to screen readers.
+                                        .clearAndSetSemantics { },
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 2,
                                     lineHeight = 22.sp,
@@ -360,7 +363,9 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(6.dp))
                                 TightWrapText(
                                     text = stringResource(R.string.song_info_action_add_to_queue),
-                                    modifier = Modifier.padding(end = 4.dp),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                        // The icon already says it to screen readers.
+                                        .clearAndSetSemantics { },
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 2,
                                     lineHeight = 20.sp
@@ -389,7 +394,9 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(6.dp))
                                 TightWrapText(
                                     text = stringResource(R.string.song_info_action_queue_next),
-                                    modifier = Modifier.padding(end = 4.dp),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                        // The icon already says it to screen readers.
+                                        .clearAndSetSemantics { },
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 2,
                                     lineHeight = 20.sp
@@ -429,7 +436,9 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(6.dp))
                                 TightWrapText(
                                     text = stringResource(R.string.common_playlist),
-                                    modifier = Modifier.padding(end = 4.dp),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                        // The icon already says it to screen readers.
+                                        .clearAndSetSemantics { },
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 2,
                                     lineHeight = 20.sp
@@ -462,7 +471,9 @@ fun MultiSelectionBottomSheet(
                                 Spacer(Modifier.width(6.dp))
                                 TightWrapText(
                                     text = stringResource(R.string.song_info_action_delete_all),
-                                    modifier = Modifier.padding(end = 4.dp),
+                                    modifier = Modifier.padding(end = 4.dp)
+                                        // The icon already says it to screen readers.
+                                        .clearAndSetSemantics { },
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 2,
                                     lineHeight = 20.sp

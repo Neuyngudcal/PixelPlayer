@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -599,7 +600,7 @@ fun SongInfoBottomSheet(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Rounded.Menu,
-                                contentDescription = stringResource(R.string.song_info_tab_options),
+                                contentDescription = null,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                             Spacer(Modifier.width(4.dp))
@@ -625,7 +626,7 @@ fun SongInfoBottomSheet(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Rounded.Info,
-                                contentDescription = stringResource(R.string.song_info_tab_info),
+                                contentDescription = null,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                             Spacer(Modifier.width(4.dp))
@@ -1192,7 +1193,9 @@ private fun Row1Actions(
             Spacer(Modifier.width(6.dp))
             TightWrapText(
                 text = stringResource(R.string.song_info_action_play),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+                    // The icon already says it to screen readers.
+                    .clearAndSetSemantics { },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 lineHeight = 22.sp,
@@ -1328,7 +1331,9 @@ private fun Row2Actions(
             Spacer(Modifier.width(6.dp))
             TightWrapText(
                 text = stringResource(R.string.song_info_action_add_to_queue),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+                    // The icon already says it to screen readers.
+                    .clearAndSetSemantics { },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 lineHeight = 20.sp
@@ -1366,7 +1371,9 @@ private fun Row2Actions(
             Spacer(Modifier.width(6.dp))
             TightWrapText(
                 text = stringResource(R.string.song_info_action_queue_next),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+                    // The icon already says it to screen readers.
+                    .clearAndSetSemantics { },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 lineHeight = 20.sp
@@ -1461,7 +1468,9 @@ private fun Row3Actions(
             Spacer(Modifier.width(6.dp))
             TightWrapText(
                 text = stringResource(R.string.common_playlist),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+                    // The icon already says it to screen readers.
+                    .clearAndSetSemantics { },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 lineHeight = 20.sp
@@ -1499,7 +1508,9 @@ private fun Row3Actions(
             Spacer(Modifier.width(6.dp))
             TightWrapText(
                 text = stringResource(R.string.song_info_action_delete),
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 4.dp)
+                    // The icon already says it to screen readers.
+                    .clearAndSetSemantics { },
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
                 lineHeight = 20.sp

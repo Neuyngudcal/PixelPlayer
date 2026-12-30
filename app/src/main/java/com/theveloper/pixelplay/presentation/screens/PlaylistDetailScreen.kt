@@ -412,7 +412,7 @@ fun PlaylistDetailScreen(
                         ) {
                             Icon(
                                 Icons.Rounded.PlayArrow,
-                                contentDescription = stringResource(R.string.common_play),
+                                contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
@@ -444,7 +444,7 @@ fun PlaylistDetailScreen(
                         ) {
                             Icon(
                                 Icons.Rounded.Shuffle,
-                                contentDescription = shuffleLabel,
+                                contentDescription = null,
                                 modifier = Modifier.size(ButtonDefaults.IconSize)
                             )
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))

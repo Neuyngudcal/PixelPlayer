@@ -183,7 +183,7 @@ fun LibraryActionRow(
                             contentColor = buttonContentColor,
                             shadowElevation = 4.dp,
                             modifier = Modifier
-                                .height(genHeight)
+                                .heightIn(min = genHeight)
                                 .clip(mainButtonShape)
                                 .indication(mainActionInteraction, ripple())
                         ) {
@@ -259,7 +259,7 @@ fun LibraryActionRow(
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                     shadowElevation = 4.dp,
                                     modifier = Modifier
-                                        .height(genHeight)
+                                        .heightIn(min = genHeight)
                                         .clip(importButtonShape)
                                         .indication(importActionInteraction, ripple())
                                 ) {

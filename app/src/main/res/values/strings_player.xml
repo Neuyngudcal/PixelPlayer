@@ -13,6 +13,8 @@
     <string name="player_loading_audio">Loading audio…</string>
     <string name="player_cd_open_queue">Open Queue</string>
     <string name="player_cd_playback_position">Playback position</string>
+    <string name="lyrics_cd_show_controls">Show controls</string>
+    <string name="playlist_cd_ai_generated">Made with AI</string>
     <string name="player_toast_no_song_for_lyrics">No song selected for lyrics import.</string>
     <string name="player_toast_error_reading_file">Error reading file.</string>
 

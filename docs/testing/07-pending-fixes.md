@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-034`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-043`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -8,6 +8,28 @@
 > **Test tự động:** toàn bộ 678 test của `:app` đạt, 0 lỗi, 0 bỏ qua. Các lớp đi kèm đợt sửa này: `NavigationBarAndRailPolicyTest`, `AdaptiveLayoutTest`, `UserPreferencesRepositoryTest`, `PlayerViewModelTest`, `EqualizerViewModelTest`, `VolumeSliderPolicyTest`, `PaneBottomSheetTest`, `AnimatedNavIconTest`.
 >
 > **Chạy lại ngày 29/12/2026** (commit `2a460ae`, sau `TC-NEW-017` đến `TC-NEW-025`): toàn bộ 698 test của `:app` đạt, 0 lỗi, 0 bỏ qua; có thêm `SearchStateHolderTest`.
+>
+> **Chạy nốt các bước còn thiếu (31/12/2026):** máy ảo Android 16, cỡ điện thoại (411, 360, 320 dp) và cỡ máy tính bảng (2960 × 1848), không văng lần nào. Kết quả ghi ở dòng "Kết quả máy ảo" của từng case; các ghi chú "Chưa thử", "Chưa chạy" có ngày cũ hơn là của lượt trước. Lỗi tìm ra trong lượt này đã sửa và gom ở `TC-NEW-043`. Toàn bộ 745 test của `:app` đạt.
+>
+> **Điện thoại thật (31/12/2026):** Galaxy S25 Ultra, bản release, thư viện 23 bài, không văng lần nào. Độ mượt đo ở 120 Hz:
+>
+> | Thao tác | Khung hình | Khung giật | p50 / p90 / p99 |
+> |---|---|---|---|
+> | Mở, đóng trình phát (3 lượt) | 881 | 1,59 % | 10 / 15 / 28 ms |
+> | Chuyển thẻ điều hướng (6 lần) | 331 | 4,83 % | 7 / 13 / 30 ms |
+> | Cuộn Trang chủ (6 lần) | 568 | 2,11 % | 7 / 11 / 14 ms |
+> | Mở, đóng album (3 lượt) | 294 | 4,42 % | 10 / 14 / 26 ms |
+>
+> **Máy tính bảng thật (31/12/2026):** Galaxy Tab S10 Ultra cầm dọc, bản thử đã tối ưu cài riêng (đã gỡ), khoảng 5.000 bài, không văng lần nào. Máy đang đặt 60 Hz nên số đo là ở 60 Hz:
+>
+> | Thao tác | Khung hình | Khung giật | p50 / p90 / p99 |
+> |---|---|---|---|
+> | Mở, đóng trình phát gắn cạnh (4 lượt) | 1144 | 0 % | 11 / 16 / 29 ms |
+> | Chuyển thẻ điều hướng (9 lần) | 964 | 0 % | 11 / 14 / 38 ms |
+> | Cuộn lưới album (7 lần) | 760 | 0,13 % | 11 / 16 / 40 ms |
+> | Mở, đóng album (4 lượt) | 398 | 0 % | 11 / 20 / 65 ms |
+>
+> **Còn lại:** Cast (`TC-NEW-009` bước 5), bảng chọn model AI (`TC-NEW-011`, cần khóa API), DeX (`TC-NEW-014`), độ mượt ở 120 Hz trên máy tính bảng, Android 12 trở xuống, launcher khác, và các bước ghi ở `TC-NEW-029`, `032`, `034`, `039`.
 
 | Bản sửa | Test case |
 | :--- | :--- |
@@ -38,6 +60,10 @@
 | Cỡ chữ lấy từ thang Material 3 thay cho số cứng (37 chỗ) | `TC-NEW-032` |
 | Thẻ cài đặt cao tối thiểu 72 dp, đệm dọc 12 dp; mô tả ở trang chính cỡ 14 sp | `TC-NEW-033` |
 | Màn Phát gần đây: nút chọn thời gian dùng bản dịch thay cho tiếng Anh | `TC-NEW-034` |
+| Thể loại nhạc: gom nhóm và xếp theo số bài | `TC-NEW-035`, `TC-NEW-036` |
+| Thanh tìm kiếm, nút gạt và cách sắp xếp trang Cài đặt | `TC-NEW-037` đến `TC-NEW-039` |
+| Thiết lập lần đầu, chữ của phần sao lưu, chọn ngôn ngữ | `TC-NEW-040` đến `TC-NEW-042` |
+| Các lỗi tìm ra khi chạy nốt bước còn thiếu: đổi ngôn ngữ, chữ bị cắt, TalkBack, màu trình phát | `TC-NEW-043` |
 
 ---
 
@@ -115,7 +141,8 @@
 - **Màn hình / Tính năng:** Độ bo góc thanh điều hướng — `app/src/main/java/com/theveloper/pixelplay/presentation/screens/NavBarCornerRadiusScreen.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt (chưa nghe TalkBack thật)`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** TalkBack đọc đúng tên góc và trạng thái chọn; giao diện phải sang trái: góc trái vẫn là góc trái.
 - **Điều kiện tiên quyết:**
   - Đã lưu một lựa chọn góc khác mặc định ở kiểu `DEFAULT`.
 - **Các bước thực hiện:**
@@ -326,7 +353,8 @@
 - **Màn hình / Tính năng:** `AnimatedNavigationItem.kt`, `PlayerInternalNavigationBar.kt`, `PixelPlayNavigationRail.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt (chưa nghe TalkBack thật)`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** TalkBack đọc đúng thanh điều hướng thường và thanh gọn.
 - **Điều kiện tiên quyết:**
   - Điện thoại; bật được chế độ thanh điều hướng gọn trong **Settings**.
 - **Các bước thực hiện:**
@@ -425,7 +453,8 @@
 - **Màn hình / Tính năng:** "Duyệt theo thể loại" ở màn Tìm kiếm: `GenreCategoriesGrid.kt`, `AdaptiveCardGrid.kt`, `GenreTypography.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: bước 7 và 9 chưa thử với kiểu thẻ trượt
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bước 7 (thẻ bên cạnh ↔ toàn màn hình) và bước 9 (phải sang trái, kéo chậm) đạt; 6 cột khi thu nhỏ, 4 cột khi mở.
 - **Điều kiện tiên quyết:**
   - Tablet ngang, có trên 20 thể loại, một bài đang tạm dừng, trình phát ở chế độ cột bên.
 - **Các bước thực hiện:**
@@ -461,7 +490,8 @@
 - **Màn hình / Tính năng:** `GenreCategoriesGrid.kt`, `GenreTypography.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: mới thử cửa sổ nổi 360 dp trên tablet
+- **Trạng thái:** `Đạt trên máy ảo`; chưa thử điện thoại thật
+- **Kết quả máy ảo (31/12/2026):** dọc, ngang, rộng 360 dp và phải sang trái đều đạt.
 - **Điều kiện tiên quyết:**
   - Có thể loại tên dài như "Contemporary R&B", "Singer/Songwriter", "Electro Pop/Electro Rock".
 - **Các bước thực hiện:**
@@ -490,7 +520,8 @@
 - **Màn hình / Tính năng:** Tab Bài hát và Album dạng lưới, trình phát dạng cột bên: `AdaptiveCardGrid.kt`, `LibrarySongsTab.kt`, `LibraryMediaTabs.kt`, `NowPlayingLayoutPolicy.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** cỡ máy tính bảng ngang và dọc: cuộn tới cuối danh sách, mở album khi trình phát ở cạnh bên rồi quay lại đều đạt.
 - **Điều kiện tiên quyết:**
   - Trên 60 bài hát có ảnh bìa, một bài đang tạm dừng.
 - **Các bước thực hiện:**
@@ -543,7 +574,8 @@
 - **Màn hình / Tính năng:** Trang chủ trên máy tính bảng, "Tuyển tập của bạn": `HomeScreen.kt`, `AlbumArtCollage.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bước 4 (đủ 4 kiểu ghép ảnh, trình phát mở và thu nhỏ) và kéo chậm khi dựng dọc máy đạt: tiêu đề luôn 2 dòng, đủ 5 khối ảnh.
 - **Điều kiện tiên quyết:**
   - Máy tính bảng để ngang, có một bài đang tạm dừng, trình phát dạng cột bên.
 - **Các bước thực hiện:**
@@ -571,7 +603,8 @@
 - **Màn hình / Tính năng:** Chuyển trang trên máy tính bảng: `MainActivity.kt`, `Transitions.kt`, `AppNavigation.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn vài bước chưa thử, xem phần kết quả
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** album và thể loại, vuốt cạnh dừng giữa chừng, bấm Trang chủ, Cài đặt, Thư viện từ trang album đều đạt.
 - **Điều kiện tiên quyết:**
   - Máy tính bảng để ngang, có thanh điều hướng bên trái, trình phát dạng cột bên đang mở.
 - **Các bước thực hiện:**
@@ -626,6 +659,7 @@
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
 - **Trạng thái:** `Đạt`; chưa thử trên điện thoại thật
+- **Kết quả máy ảo (31/12/2026):** vuốt cạnh để quay lại đạt.
 - **Điều kiện tiên quyết:**
   - Bản release. Bật điều hướng bằng cử chỉ. Có một bài đang tạm dừng.
 - **Các bước thực hiện:**
@@ -661,7 +695,8 @@
 - **Màn hình / Tính năng:** `ContentTransitions.kt`; Tìm kiếm, Tạo danh sách phát, Điền nhanh thể loại, Thư mục, Lời bài hát, Thiết lập ban đầu, các hộp thoại phủ kín màn hình
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn Thiết lập ban đầu, Điền nhanh thể loại, bấm yêu thích và điện thoại thật
+- **Trạng thái:** `Đạt trên máy ảo`; chưa thử điện thoại thật
+- **Kết quả máy ảo (31/12/2026):** Thiết lập ban đầu và Điền nhanh thể loại đạt. Màn lời bài hát không có nút yêu thích nên bỏ phần đó.
 - **Điều kiện tiên quyết:**
   - Bản release. Có bài có lời chạy theo nhạc, bài chỉ có lời thường và bài không có lời. Có thư mục lồng nhau.
 - **Các bước thực hiện:**
@@ -697,7 +732,8 @@
 - **Màn hình / Tính năng:** `AppMotion.kt`, `scripts/check-standards.sh` và mọi hiệu ứng nhỏ trong app
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn bước 7, chọn album và điện thoại thật
+- **Trạng thái:** `Đạt trên máy ảo`; chưa thử điện thoại thật
+- **Kết quả máy ảo (31/12/2026):** bước 7 và chọn nhiều album đạt.
 - **Điều kiện tiên quyết:**
   - Bản release. Có album nhiều bài, hàng đợi có ít nhất 5 bài.
 - **Các bước thực hiện:**
@@ -748,7 +784,8 @@
 - **Màn hình / Tính năng:** `AdaptiveCardGrid.kt`, `CardState.kt`; thẻ bài hát, album, thể loại, danh sách phát và kết quả tìm kiếm
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn chọn thể loại, dạng danh sách và bước 4
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** chọn thể loại ở dạng lưới, dạng danh sách và bước 4 đạt, xem từng khung hình không có vệt nháy.
 - **Các bước thực hiện:**
   1. Máy tính bảng ngang, **Thư viện** → **Album** dạng lưới: kéo thanh nhạc nhỏ lên xuống thật chậm. Lặp lại ở **Bài hát** dạng lưới và **Tìm kiếm** → thể loại.
   2. **Bài hát** dạng lưới: bấm qua lại giữa hai bài.
@@ -768,7 +805,8 @@
 - **Màn hình / Tính năng:** `ConnectedTab.kt`, `LibraryScreen.kt`
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn bước 3 và bước 4
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bước 3 và bước 4 đạt.
 - **Các bước thực hiện:**
   1. Mở **Thư viện** trên máy tính bảng ngang, dọc và trên điện thoại (hoặc cửa sổ nổi).
   2. Bấm lần lượt từng thẻ, rồi vuốt trang để đổi thẻ.
@@ -788,7 +826,8 @@
 - **Màn hình / Tính năng:** `SearchScreen.kt`, `GenreCategoriesGrid.kt`
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn bấm đúp mục Tìm kiếm và bước 5
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bấm đúp mục Tìm kiếm mở bàn phím; bước 5 đạt.
 - **Các bước thực hiện:**
   1. Mở **Tìm kiếm** trên điện thoại (hoặc cửa sổ nổi) và máy tính bảng ngang, dọc.
   2. Bấm nút đổi lưới / danh sách ở hàng tiêu đề, hai lần.
@@ -811,7 +850,9 @@
 - **Màn hình / Tính năng:** `SharedHeroTransitions.kt`, `AppNavigation.kt`, `AlbumDetailScreen.kt`, `ScreenWrapper.kt`
 - **Loại:** `UX-EDGE`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn bước 7, bước 6 khi không có bài nào và điện thoại thật
+- **Trạng thái:** `Đạt`; trên điện thoại thật mới thử một thẻ album
+- **Kết quả máy ảo (31/12/2026):** bước 7 đạt; mở album từ kết quả Tìm kiếm và vuốt quay lại cũng đạt.
+- **Kết quả điện thoại thật (31/12/2026, Galaxy S25 Ultra):** mở và đóng album từ thẻ khi không có bài nào (bước 6) đạt. Mở, đóng album 294 khung, giật 4,42 %.
 - **Điều kiện tiên quyết:**
   - Điện thoại hoặc cửa sổ nổi cỡ điện thoại, bản release, **Thư viện** → **Album** dạng lưới.
 - **Các bước thực hiện:**
@@ -838,7 +879,8 @@
 - **Màn hình / Tính năng:** `ReorderTabsSheet.kt`, `PaneBottomSheet.kt`, `LibraryScreen.kt`
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn màn hình dọc, bước 5, đóng bằng vuốt xuống và chỗ kéo lên đầu danh sách ở bản cuối
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** màn hình dọc, kéo dòng lên đầu, vuốt xuống để đóng (không lưu) và bước 5 (cỡ chữ 200%, cửa sổ cao 500 dp) đạt.
 - **Các bước thực hiện:**
   1. Máy tính bảng ngang, **Thư viện** → nút bút chì, khi trình phát thu nhỏ và khi mở cạnh bên. Lặp lại ở màn hình dọc.
   2. Kéo tay nắm bên phải một dòng lên đầu, xuống cuối danh sách; bấm **Xong**, rồi mở lại menu.
@@ -885,7 +927,8 @@
 ### TC-NEW-032: Cỡ chữ theo thang Material 3
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần`: còn bước 5, bước 6 và một phần bước 2, bước 3
+- **Trạng thái:** `Đạt một phần`: còn quản lý preset và sửa danh sách phát ở bước 3
+- **Kết quả máy ảo (31/12/2026):** tên bài rất dài, trang 5 dải tần còn lại, chọn thư mục, tạo danh sách phát, nhập bản sao lưu, thiết lập tiếng Đức ở 320 dp đạt. Bước 6 lộ vài chữ bị cắt, đã sửa (`TC-NEW-043`).
 - **Các bước thực hiện:**
   1. Điện thoại, cỡ chữ hệ thống 100%: mở Thư viện, Tìm kiếm, Daily Mix, Mới nghe gần đây, Thống kê, một trang album và một trang nghệ sĩ.
   2. Phát một bài, xem trình phát thu nhỏ với tên bài ngắn và tên bài rất dài.
@@ -904,7 +947,8 @@
 ### TC-NEW-033: Khoảng cách thẻ cài đặt
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: bước 1 mới xem trang chính và Quản lý nhạc; còn bước 3
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** các trang Giao diện, Thư viện nhạc, Nghệ sĩ, Sao lưu và Crossfade đạt; bước 3 đạt sau khi sửa tên mục bị cắt.
 - **Các bước thực hiện:**
   1. Điện thoại: mở Cài đặt, rồi mở lần lượt từng mục.
   2. Máy tính bảng ngang: mở Cài đặt ở dạng hai khung.
@@ -919,7 +963,8 @@
 - **Màn hình / Tính năng:** `RecentlyPlayedRangeSelector.kt`, `RecentlyPlayedScreen.kt`
 - **Loại:** `UI`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần`: còn bước 3 và bước 4
+- **Trạng thái:** `Đạt một phần`: còn bước 4
+- **Kết quả máy ảo (31/12/2026):** bước 3 đạt, hiện "Không có lượt phát nào trong hôm nay".
 - **Các bước thực hiện:**
   1. Ngôn ngữ tiếng Việt: Trang chủ → **Phát gần đây**, vuốt ngang hàng nút chọn thời gian.
   2. Chọn lần lượt từng nút.
@@ -936,7 +981,8 @@
 - **Màn hình / Tính năng:** `GenreClassifier.kt`, `GenreCatalog.kt`, `GenreGuesser.kt`, `GenreDetailScreen.kt`, `MusicRepositoryImpl.kt`
 - **Loại:** `Chức năng`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** thể loại tự tạo, loại trừ thư mục (Pop 15 → 10 bài), cỡ chữ 200% đạt. Bước 12: thư viện 5.083 bài, thẻ Pop 2.510 bài mở sau khoảng 1–2 giây, cuộn không văng.
 - **Các bước thực hiện:**
   1. Mở **Tìm kiếm**, xem danh sách thẻ thể loại.
   2. Mở thẻ **Pop**, đếm bài; tìm một bài có nhãn "Pop/Rock; Pop".
@@ -974,7 +1020,8 @@
 - **Màn hình / Tính năng:** `GenreCategoriesGrid.kt`, `MusicRepositoryImpl.getGenres`
 - **Loại:** `Chức năng`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bước 4: đổi một bài Blues sang Jazz, Jazz lên 4 bài và nhảy lên trước các thẻ 3 bài; bước 6 đạt.
 - **Các bước thực hiện:**
   1. Mở **Tìm kiếm**, xem thứ tự thẻ và số bài ở góc dưới trái của thẻ.
   2. Mở lần lượt vài thẻ, so số bài trên thẻ với số bài trong trang.
@@ -996,7 +1043,8 @@
 - **Màn hình / Tính năng:** `SearchScreen.kt`, `SettingsAdaptiveScreen.kt`
 - **Loại:** `Giao diện`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** giao diện tối, điện thoại nằm ngang, bước 3 và bước 4 đạt; đầu phải thanh tìm kiếm đi theo khung thẻ.
 - **Các bước thực hiện:**
   1. So thanh ở tab **Tìm kiếm** với thanh ở **Cài đặt**, ở giao diện sáng và tối.
   2. Trên máy tính bảng, xem hai đầu thanh so với hai mép khung trắng chứa thẻ.
@@ -1021,7 +1069,8 @@
 - **Màn hình / Tính năng:** `SettingsComponents.kt`, `SettingsCategoryScreen.kt`, `BackupModuleSelectionDialog.kt`, `LibrarySortBottomSheet.kt`, `TimerOptionsBottomSheet.kt`, `EqualizerScreen.kt`
 - **Loại:** `Giao diện`
 - **Độ ưu tiên:** `P3`
-- **Trạng thái:** `Chưa chạy trên máy`
+- **Trạng thái:** `Đạt trên máy ảo`
+- **Kết quả máy ảo (31/12/2026):** cả 4 bước đạt ở giao diện sáng và tối.
 - **Các bước thực hiện:**
   1. Mở **Cài đặt**, gạt một mục đang tắt sang bật rồi gạt lại, ở giao diện sáng và tối.
   2. Mở bảng chọn mục của **Sao lưu & Khôi phục**.
@@ -1037,7 +1086,8 @@
 - **Màn hình / Tính năng:** `SettingsAdaptiveScreen.kt`, `SettingsCategoryScreen.kt`, `SettingsCategoryPages.kt`, `SettingsFeatureScreen.kt`, `SettingsPageScaffold.kt`, `SettingsComponents.kt`, `SettingsSearchIndex.kt`, `ArtistSettingsScreen.kt`, `ExperimentalSettingsScreen.kt`
 - **Loại:** `Giao diện / Chức năng`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt một phần trên Tab S10 Ultra (30/12/2026)`
+- **Trạng thái:** `Đạt một phần`: còn bước 11 và đổi quyền pin ở bước 7
+- **Kết quả máy ảo (31/12/2026):** bước 8, 9, 12, 13 đạt: khi đang quét, dòng xây dựng lại mờ đi và không bấm được.
 - **Các bước thực hiện:**
   1. Mở **Cài đặt** trên máy tính bảng và trên cửa sổ cỡ điện thoại, ở giao diện sáng và tối.
   2. Mở lần lượt cả 10 mục của trang chính.
@@ -1080,7 +1130,8 @@
 - **Màn hình / Tính năng:** `SetupScreen.kt`, `screens/setup/*`, `SetupViewModel.kt`
 - **Loại:** `Giao diện / Chức năng`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16 (30/12/2026), còn TalkBack và độ mượt`
+- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16`, còn độ mượt ở 120 Hz
+- **Kết quả máy ảo (31/12/2026):** đi hết phần thiết lập bằng TalkBack đạt.
 - **Điều kiện:** cài mới hoặc dùng bản debug (`.debug`) để không mất dữ liệu của bản đang dùng.
 - **Các bước thực hiện:**
   1. Mở ứng dụng lần đầu, xem màn chào khoảng 10 giây, ở cỡ điện thoại, máy tính bảng ngang và dọc, giao diện sáng và tối.
@@ -1113,7 +1164,8 @@
 - **Màn hình / Tính năng:** `BackupStrings.kt`, `BackupSection.kt`, `BackupManager.kt`, `RestoreExecutor.kt`, các bộ kiểm tra tệp, `BackupModuleSelectionDialog.kt`, `SettingsCategoryScreen.kt`, `AccountsScreen.kt`
 - **Loại:** `Giao diện / Chức năng`
 - **Độ ưu tiên:** `P2`
-- **Trạng thái:** `Đạt bước 1 đến 5 trên Tab S10 Ultra (30/12/2026), chưa chạy bước 6`
+- **Trạng thái:** `Đạt`
+- **Kết quả máy ảo (31/12/2026):** bước 6: đổi sang tiếng Anh, không khởi động lại, xuất rồi nhập bản sao lưu đều hiện tiếng Anh.
 - **Điều kiện:** ngôn ngữ ứng dụng là Tiếng Việt, có sẵn một tệp sao lưu cũ tạo trước bản sửa, một tệp hỏng và một tệp ảnh đổi đuôi thành `.pxpl`.
 - **Các bước thực hiện:**
   1. Vào **Cài đặt** → **Sao lưu và khôi phục** → xuất bản sao lưu, xem danh sách các mục rồi xem hộp tiến trình.
@@ -1133,7 +1185,8 @@
 - **Màn hình / Tính năng:** `SetupLanguagePage.kt`, `SetupLanguages.kt`, `SetupPages.kt`, `SetupScreen.kt`, `SetupViewModel.kt`
 - **Loại:** `Giao diện / Chức năng`
 - **Độ ưu tiên:** `P1`
-- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16 (30/12/2026), chưa chạy TalkBack`
+- **Trạng thái:** `Đạt trên Tab S10 Ultra và máy ảo Android 16`; chưa chạy Android 12 trở xuống
+- **Kết quả máy ảo (31/12/2026):** TalkBack đạt.
 - **Điều kiện:** cài mới hoặc xóa dữ liệu bản debug.
 - **Các bước thực hiện:**
   1. Mở ứng dụng, xem màn chào qua vài lần đổi lời chào.
@@ -1156,3 +1209,36 @@
 - **Đã sửa khi thử trên máy tính bảng:** 10 bản dịch có tên ngôn ngữ riêng (tiếng Đức hiện "Türkisch", tiếng Hàn hiện "영어"), giờ mọi bản dịch dùng chung tên gốc.
 - **Chưa chạy:** TalkBack, Android 12 trở xuống.
 - **Test tự động:** `SetupLanguagesTest`, `SetupFlowTest`.
+
+### TC-NEW-043: Các lỗi tìm ra khi chạy nốt bước còn thiếu
+- **Màn hình / Tính năng:** `PixelPlayApplication.kt`, `GenreCategoriesGrid.kt`, `SearchScreen.kt`, `SettingsAdaptiveScreen.kt`, `SettingsComponents.kt`, `LibraryActionRow.kt`, `StatsOverviewCard.kt`, `TightWrapText.kt`, `EnhancedSongListItem.kt`, `EditSongSheet.kt`, `EditMultipleSongsSheet.kt`, `SheetThemeState.kt`, `MusicService.kt`, `GenreDetailScreen.kt`, `OptimizedAlbumArt.kt`
+- **Loại:** `Giao diện / Trợ năng`
+- **Độ ưu tiên:** `P2`
+- **Trạng thái:** `Đạt trên máy ảo Android 16 (31/12/2026)`, trừ phần ghi ở "Chưa xem tận mắt"; `Đạt một phần trên Galaxy S25 Ultra và Tab S10 Ultra`
+- **Các bước thực hiện:**
+  1. Đổi ngôn ngữ ứng dụng, không khởi động lại, xem số bài hát và các nút.
+  2. Đặt cỡ chữ 200%, xem lưới thể loại, nút **Trộn bài**, tên mục Cài đặt và nhãn thứ trong thẻ Thống kê.
+  3. Bật TalkBack, chạm dòng bài hát, mục Cài đặt, nút trong menu bài hát và ô chọn bảng màu.
+  4. Phát một bài có ảnh bìa rồi một bài không có ảnh.
+  5. Mở **Chỉnh sửa thông tin bài hát**, cuộn xuống rồi cuộn lên.
+  6. Máy tính bảng: mở trang thể loại, album, nghệ sĩ và xem số bài.
+  7. Tiếng Việt: xem tab **Thư mục**, tên hàng đợi khi phát từ Tìm kiếm, tên nút trên thông báo phát nhạc và phần giải thích ở trang **Nghệ sĩ** của Cài đặt.
+  8. Tắt hẳn rồi mở lại ứng dụng, vào ngay tab **Tìm kiếm**.
+  9. Nền tối, mở thể loại **Unknown** từ Tìm kiếm, cuộn xuống rồi cuộn lên. Làm lại ở nền sáng và với một thể loại có màu.
+  10. Mở trình phát lớn với bài không có ảnh bìa.
+- **Kết quả kỳ vọng:**
+  - Bước 1: mọi chữ đổi theo ngôn ngữ mới ngay.
+  - Bước 2: chữ không bị cắt chân hoặc xuống dòng giữa từ.
+  - Bước 3: mỗi tên đọc một lần, có báo là nút hoặc đang chọn; trên điện thoại, mục Cài đặt không còn bị đọc "Not selected".
+  - Bước 4: bài không có ảnh về màu mặc định, không giữ màu của bài trước.
+  - Bước 5: thanh **Hủy / Lưu** ẩn hẳn khi cuộn xuống và hiện đủ khi cuộn lên.
+  - Bước 6: hiện "10 bài hát", không phải số trơ.
+  - Bước 7: "Bộ nhớ trong", "Tìm kiếm: …", "Yêu thích / Trộn bài / Lặp lại"; câu giải thích có đủ dấu `\`.
+  - Bước 8: không hiện thoáng dòng "Chưa có thể loại nào" lúc đang tải.
+  - Bước 9: tên thể loại luôn đọc được, không thành chữ đen trên nền tối; thể loại có màu giữ màu chữ cũ.
+  - Bước 10: chỉ một hình nốt nhạc ở giữa, không có hình thứ hai lấp ló phía sau.
+- **Kết quả điện thoại thật (31/12/2026, Galaxy S25 Ultra, bản release):** bước 4, 5 và tên hàng đợi, tên nút phát nhạc của bước 7 đạt. Bước 9 là lỗi tìm ra trên máy này, đã sửa trong `GenreDetailScreen.kt` và đạt trên máy ảo; điện thoại chưa cài lại bản có sửa. Bước 1, 2, 3 cần đổi cài đặt máy nên chỉ chạy trên máy ảo.
+- **Kết quả máy tính bảng thật (31/12/2026, Galaxy Tab S10 Ultra):** bước 4, 5, 6 (trang thể loại dạng hai cột "51 bài hát", trang nghệ sĩ "4 bài hát") và bước 9 đạt. Bước 10 là lỗi tìm ra trên máy này, đã sửa và đạt trên máy ảo; chưa cài lại lên máy thật.
+- **Chưa xem tận mắt:** trang nghệ sĩ dạng hai cột (mới xem dạng một cột); bước 8 chưa bắt được đúng khoảnh khắc đang tải.
+- **Test tự động:** `SheetThemeStateTest` (thêm 3 test cho bước 4).
+- **Ghi nhận, chưa sửa:** ở cỡ chữ 200% và cửa sổ cao 500 dp, mục cuối của thanh điều hướng dọc bị cắt chữ; tiếng Đức và tiếng Tây Ban Nha còn vài câu tiếng Anh; bản sao lưu tiếng Anh ghi "1 entries".

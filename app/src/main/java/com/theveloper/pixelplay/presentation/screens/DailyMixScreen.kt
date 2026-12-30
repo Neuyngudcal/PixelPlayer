@@ -348,7 +348,7 @@ fun DailyMixScreen(
                             ),
                             contentPadding = PaddingValues(horizontal = 10.dp),
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.common_play), modifier = Modifier.size(
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(
                                 ButtonDefaults.IconSize))
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                             TightWrapText(
@@ -381,7 +381,7 @@ fun DailyMixScreen(
                             ),
                             contentPadding = PaddingValues(horizontal = 10.dp),
                         ) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = shuffleLabel, modifier = Modifier.size(
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(
                                 ButtonDefaults.IconSize))
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                             TightWrapText(

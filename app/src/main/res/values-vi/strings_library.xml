@@ -75,6 +75,8 @@
     <string name="queue_source_all_songs_shuffled">Tất cả bài hát (trộn bài)</string>
     <string name="queue_source_liked_songs">Bài hát yêu thích</string>
     <string name="queue_source_liked_songs_shuffled">Bài hát yêu thích (trộn bài)</string>
+    <string name="queue_source_search">Tìm kiếm: %1$s</string>
+    <string name="queue_source_search_results">Kết quả tìm kiếm</string>
     <string name="library_storage_filter_online">ĐÁM MÂY</string>
     <string name="library_storage_filter_offline">CỤC BỘ</string>
     <string name="library_cd_sort_options">Tùy chọn sắp xếp</string>

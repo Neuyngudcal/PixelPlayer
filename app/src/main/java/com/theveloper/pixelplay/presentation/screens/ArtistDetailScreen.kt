@@ -427,7 +427,7 @@ fun ArtistDetailScreen(
                     if (isTwoPaneDetail) {
                         AdaptiveMediaDetailSplitLayout(
                             title = artist.name,
-                            subtitle = "${albumSections.size} • ${songs.size}",
+                            subtitle = formatSongCount(songs.size),
                             onBackClick = dropUnlessResumed { navController.popBackStackSafely() },
                             onPlayClick = {
                                 songs.firstOrNull()?.let { firstSong ->

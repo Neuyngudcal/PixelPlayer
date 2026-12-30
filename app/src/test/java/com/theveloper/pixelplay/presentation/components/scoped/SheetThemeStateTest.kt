@@ -49,4 +49,20 @@ class SheetThemeStateTest {
 
         assertThat(resolved).isSameInstanceAs(activeAlbumScheme)
     }
+
+    @Test
+    fun hasUsableAlbumArt_whileColorsAreLoading_isTrue() {
+        assertThat(hasUsableAlbumArt("content://art/2", "content://art/1", hasResolvedScheme = false)).isTrue()
+    }
+
+    @Test
+    fun hasUsableAlbumArt_whenExtractionFoundNothing_isFalse() {
+        assertThat(hasUsableAlbumArt("content://art/2", "content://art/2", hasResolvedScheme = false)).isFalse()
+        assertThat(hasUsableAlbumArt(null, null, hasResolvedScheme = false)).isFalse()
+    }
+
+    @Test
+    fun hasUsableAlbumArt_withResolvedColors_isTrue() {
+        assertThat(hasUsableAlbumArt("content://art/2", "content://art/2", hasResolvedScheme = true)).isTrue()
+    }
 }

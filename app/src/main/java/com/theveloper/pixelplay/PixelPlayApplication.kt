@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -82,7 +83,25 @@ class PixelPlayApplication : Application(), ImageLoaderFactory, Configuration.Pr
     }
 
     override fun attachBaseContext(base: Context) {
-        super.attachBaseContext(AppLocaleManager.wrapContext(base))
+        super.attachBaseContext(base)
+    }
+
+    private data class LocalizedResources(val languageTag: String, val resources: Resources)
+
+    @Volatile
+    private var localizedResources: LocalizedResources? = null
+
+    /**
+     * Texts read through the application context follow the language chosen in the app. Changing it
+     * restarts the activity but not the process, so the language cannot be fixed at startup.
+     */
+    override fun getResources(): Resources {
+        val languageTag = AppLocaleManager.currentLanguageTag(baseContext)
+        if (languageTag.isBlank()) return super.getResources()
+        localizedResources?.takeIf { it.languageTag == languageTag }?.let { return it.resources }
+        return AppLocaleManager.wrapContext(baseContext).resources.also {
+            localizedResources = LocalizedResources(languageTag, it)
+        }
     }
 
     override fun onCreate() {
@@ -137,6 +156,7 @@ class PixelPlayApplication : Application(), ImageLoaderFactory, Configuration.Pr
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        localizedResources = null
         startupScope.launch {
             if (LauncherIconSync.isOutdated(this@PixelPlayApplication)) {
                 LauncherIconSync.sync(this@PixelPlayApplication)

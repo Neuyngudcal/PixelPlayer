@@ -93,7 +93,7 @@
     <string name="multi_artist_info_body">
         PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (/, ;, &amp;) và từ khóa phân tách (feat., ft., vs., x) không phân biệt chữ hoa/thường.
         Tính năng \"Tách nghệ sĩ từ tên bài hát\" nhận diện các cụm như (feat. Artist) trong tiêu đề bài hát.
-        Có thể dùng dấu gạch chéo ngược (\) để bỏ qua ký tự phân tách.
+        Có thể dùng dấu gạch chéo ngược (\\) để bỏ qua ký tự phân tách.
     </string>
     <string name="multi_artist_examples_title">Ví dụ</string>
     <string name="multi_artist_example_arrow">\u2192</string>

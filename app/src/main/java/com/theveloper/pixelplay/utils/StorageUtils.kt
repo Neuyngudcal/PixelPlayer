@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
+import com.theveloper.pixelplay.R
 import java.io.File
 
 /**
@@ -51,8 +52,8 @@ object StorageUtils {
 
             val storageType = determineStorageType(context, volume)
             val displayName = when (storageType) {
-                StorageType.INTERNAL -> "Internal Storage"
-                StorageType.SD_CARD -> "SD Card"
+                StorageType.INTERNAL -> context.getString(R.string.library_storage_internal)
+                StorageType.SD_CARD -> context.getString(R.string.library_storage_sd_card)
                 StorageType.USB -> {
                     usbCounter++
                     if (usbCounter > 1) "USB Storage $usbCounter" else "USB Storage"

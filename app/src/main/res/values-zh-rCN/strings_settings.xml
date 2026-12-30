@@ -83,7 +83,7 @@
     <string name="multi_artist_info_body">
         PixelPlayer 使用字符分隔符（/、;、&amp;）和单词分隔符（feat.、ft.、vs.、x）来拆分艺术家标签。单词分隔符不区分大小写。
         “从标题提取艺术家”会检测歌曲标题中如 (feat. Artist) 的模式。
-        反斜杠 (\) 可用于转义字符分隔符。
+        反斜杠 (\\) 可用于转义字符分隔符。
     </string>
     <string name="multi_artist_examples_title">示例</string>
     <string name="multi_artist_example_arrow">\u2192</string>

@@ -1153,8 +1153,14 @@ class PlayerViewModel @Inject constructor(
     // Library State - delegated to LibraryStateHolder
     val allSongsFlow: StateFlow<ImmutableList<Song>> = libraryStateHolder.allSongs
 
+    private val _areGenresLoaded = MutableStateFlow(false)
+
+    /** False until [genres] has its first real value, so an empty list can be told from a pending one. */
+    val areGenresLoaded: StateFlow<Boolean> = _areGenresLoaded.asStateFlow()
+
     // Genres StateFlow - delegated to LibraryStateHolder
     val genres: StateFlow<ImmutableList<Genre>> = libraryStateHolder.genres
+        .onEach { _areGenresLoaded.value = true }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

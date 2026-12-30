@@ -10,6 +10,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -67,7 +70,8 @@ fun TightWrapText(
     val layoutContainer = remember { TextLayoutContainer() }
 
     Layout(
-        modifier = modifier.drawBehind {
+        // The text is drawn by hand, so screen readers only know it from here.
+        modifier = modifier.semantics { this.text = AnnotatedString(text) }.drawBehind {
             layoutContainer.result?.let { result ->
                 val minX = if (result.lineCount > 0) {
                     (0 until result.lineCount).minOf { result.getLineLeft(it) }

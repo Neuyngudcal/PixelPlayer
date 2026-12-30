@@ -13,6 +13,8 @@
     <string name="player_loading_audio">Đang tải âm thanh…</string>
     <string name="player_cd_open_queue">Mở hàng đợi phát</string>
     <string name="player_cd_playback_position">Vị trí phát</string>
+    <string name="lyrics_cd_show_controls">Hiện các nút điều khiển</string>
+    <string name="playlist_cd_ai_generated">Tạo bằng AI</string>
     <string name="player_toast_no_song_for_lyrics">Chưa chọn bài hát nào để nhập lời.</string>
     <string name="player_toast_error_reading_file">Lỗi khi đọc tệp.</string>
 

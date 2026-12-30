@@ -2998,7 +2998,7 @@ class MusicService : MediaLibraryService() {
         val likeButton = CommandButton.Builder(
             if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
         )
-            .setDisplayName("Like")
+            .setDisplayName(getString(R.string.common_favorite))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -3012,7 +3012,7 @@ class MusicService : MediaLibraryService() {
         val shuffleButton = CommandButton.Builder(
             if (shuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
         )
-            .setDisplayName("Shuffle")
+            .setDisplayName(getString(R.string.common_shuffle))
             .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -3024,7 +3024,7 @@ class MusicService : MediaLibraryService() {
                 else -> CommandButton.ICON_REPEAT_OFF
             }
         )
-            .setDisplayName("Repeat")
+            .setDisplayName(getString(R.string.common_repeat))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()

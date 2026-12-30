@@ -44,6 +44,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import coil.size.Size
@@ -288,6 +291,7 @@ fun EnhancedSongListItem(
                         Modifier
                     }
                 )
+                .semantics { if (!isSelectionMode) role = Role.Button }
                 .combinedClickable(
                     onClick = {
                         if (isSelectionMode) {
@@ -322,7 +326,7 @@ fun EnhancedSongListItem(
                     ) {
                         SmartImage(
                             model = song.albumArtUriString,
-                            contentDescription = song.title,
+                            contentDescription = null,
                             shape = albumShape,
                             targetSize = Size(albumArtTargetSizePx, albumArtTargetSizePx),
                             modifier = Modifier.fillMaxSize()

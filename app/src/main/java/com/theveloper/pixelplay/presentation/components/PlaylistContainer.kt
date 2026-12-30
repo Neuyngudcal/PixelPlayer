@@ -436,7 +436,7 @@ fun PlaylistItem(
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             painter = painterResource(R.drawable.gemini_ai),
-                            contentDescription = "AI Generated",
+                            contentDescription = stringResource(R.string.playlist_cd_ai_generated),
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(20.dp)
                         )

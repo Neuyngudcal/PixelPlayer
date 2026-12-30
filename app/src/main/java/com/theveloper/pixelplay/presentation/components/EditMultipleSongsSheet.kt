@@ -412,11 +412,12 @@ private fun EditMultipleSongsContent(
                 visible = !isKeyboardVisible,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut(),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarBottom + 24.dp)
+                modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 HorizontalFloatingToolbar(
+                    // Padding belongs to the toolbar: the scroll behavior hides it by its own bounds,
+                    // so with the padding outside it stopped halfway off the screen.
+                    modifier = Modifier.padding(bottom = navBarBottom + 24.dp),
                     expandedShadowElevation = 0.dp,
                     colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
                         toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow

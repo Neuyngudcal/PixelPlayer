@@ -4,7 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -215,6 +219,7 @@ fun PaletteStyleSettingsScreen(
                             rowStyles.forEach { style ->
                                 PaletteSwatchSquare(
                                     scheme = styleSchemes[style] ?: previewScheme,
+                                    label = albumArtPaletteStyleLabel(style),
                                     selected = style == pendingStyle,
                                     onClick = { pendingStyle = style },
                                     modifier = Modifier.weight(1f)
@@ -590,6 +595,7 @@ private fun MiniFullPlayerSkeletonPreview(
 @Composable
 private fun PaletteSwatchSquare(
     scheme: ColorScheme,
+    label: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -622,11 +628,17 @@ private fun PaletteSwatchSquare(
         )
 
         Surface(
+            selected = selected,
             onClick = onClick,
             color = scheme.surfaceContainerHighest,
             shape = RoundedCornerShape(outerCorner.coerceAtLeast(0.dp)),
             border = if (borderAlpha > 0f) BorderStroke(2.dp, scheme.primary.copy(alpha = borderAlpha)) else null,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics {
+                    contentDescription = label
+                    role = Role.RadioButton
+                }
         ) {
             Box(
                 modifier = Modifier
@@ -759,7 +771,7 @@ private fun PaletteContrastSelector(
                         .height(42.dp)
                         .clip(RoundedCornerShape(cornerRadius))
                         .background(containerColor)
-                        .clickable {
+                        .selectable(selected = isSelected, role = Role.RadioButton) {
                             if (!isSelected) {
                                 if (hapticsEnabled) {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)

@@ -44,7 +44,7 @@ fun PlaylistArtCollage(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                contentDescription = "Playlist",
+                contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(12.dp),

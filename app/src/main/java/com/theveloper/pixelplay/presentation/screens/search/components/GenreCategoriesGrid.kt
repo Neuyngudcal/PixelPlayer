@@ -84,6 +84,7 @@ fun GenreCategoriesGrid(
     isGridView: Boolean,
     navBarCompactMode: Boolean,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
     isSelectionMode: Boolean = false,
     selectedGenreIds: Set<String> = emptySet(),
     onGenreLongPress: (Genre) -> Unit = {},
@@ -95,7 +96,9 @@ fun GenreCategoriesGrid(
             modifier = modifier.fillMaxSize().padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(R.string.no_genres_available), style = MaterialTheme.typography.bodyLarge)
+            if (!isLoading) {
+                Text(stringResource(R.string.no_genres_available), style = MaterialTheme.typography.bodyLarge)
+            }
         }
         return
     }
@@ -112,8 +115,9 @@ fun GenreCategoriesGrid(
     }
 
     val gap = spacing.md
-    // Two title lines and the song count must still fit at large font scales.
-    val cardContentHeight = with(LocalDensity.current) { 76.sp.toDp() } + 28.dp
+    // Two title lines and the song count must still fit at large font scales. Each line is converted
+    // on its own: Android enlarges big sizes less than small ones, so 76.sp would come out too short.
+    val cardContentHeight = with(LocalDensity.current) { 28.sp.toDp() * 2 + 20.sp.toDp() + 8.sp.toDp() } + 20.dp
     val gridState = rememberLazyGridState()
     val dockedGridState = rememberSaveable { mutableStateOf(false) }
     val cardGrid = rememberAdaptiveCardGrid(
