@@ -1,4 +1,4 @@
-# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-043`)
+# 07. Test case của các bản sửa mới (`TC-NEW-001` .. `TC-NEW-044`)
 
 > File này gom test case của những bản sửa mới, đã chạy chung một lượt ngày **26/12/2026**.
 > Các case này **không tính** vào 229 case đã chốt ở `01`..`06`, nên số liệu trong `README.md` và báo cáo R3 giữ nguyên.
@@ -64,6 +64,7 @@
 | Thanh tìm kiếm, nút gạt và cách sắp xếp trang Cài đặt | `TC-NEW-037` đến `TC-NEW-039` |
 | Thiết lập lần đầu, chữ của phần sao lưu, chọn ngôn ngữ | `TC-NEW-040` đến `TC-NEW-042` |
 | Các lỗi tìm ra khi chạy nốt bước còn thiếu: đổi ngôn ngữ, chữ bị cắt, TalkBack, màu trình phát | `TC-NEW-043` |
+| Mở ứng dụng nhanh hơn: hoãn quét nhạc lúc mở, làm mới hồ sơ khởi động | `TC-NEW-044` |
 
 ---
 
@@ -1242,3 +1243,39 @@
 - **Chưa xem tận mắt:** trang nghệ sĩ dạng hai cột (mới xem dạng một cột); bước 8 chưa bắt được đúng khoảnh khắc đang tải.
 - **Test tự động:** `SheetThemeStateTest` (thêm 3 test cho bước 4).
 - **Ghi nhận, chưa sửa:** ở cỡ chữ 200% và cửa sổ cao 500 dp, mục cuối của thanh điều hướng dọc bị cắt chữ; tiếng Đức và tiếng Tây Ban Nha còn vài câu tiếng Anh; bản sao lưu tiếng Anh ghi "1 entries".
+
+### TC-NEW-044: Mở ứng dụng nhanh hơn sau khi cài hoặc khởi động lại máy
+- **Màn hình / Tính năng:** `SyncManager.kt`, `BaselineProfileGenerator.kt`, `baseline-prof.txt`, `startup-prof.txt`
+- **Loại:** `Hiệu năng`
+- **Độ ưu tiên:** `P1`
+- **Trạng thái:** `Đạt một phần trên Galaxy Tab S10 Ultra (01/01/2027)`
+- **Điều kiện:** bản `release` hoặc `benchmark`. Không đo trên bản `debug`.
+- **Các bước thực hiện:**
+  1. Cài mới, chạy `cmd package compile --reset <gói>`, mở lạnh 10 lần và ghi `TotalTime` của `am start -W`.
+  2. Chạy `cmd package compile -m speed-profile -f <gói>`, mở lạnh 10 lần.
+  3. Khởi động lại máy, đợi mở khóa rồi mở ứng dụng, đọc dòng `Displayed`, `Fully drawn` và `Skipped frames` trong logcat.
+  4. Mở ứng dụng, xem lúc nào logcat ghi `Foreground catch-up`.
+  5. Mở ứng dụng rồi về màn hình chính trong vòng 1 giây; đợi 5 giây rồi mở lại.
+  6. Để ứng dụng chạy nền hơn 1 phút, chép thêm một bài hát vào máy, mở lại ứng dụng.
+- **Kết quả kỳ vọng:**
+  - Bước 1, 2: bản mới không chậm hơn bản cũ; bước 2 nhanh hơn bước 1.
+  - Bước 3: màn hình đầu hiện ra, cuộn được ngay.
+  - Bước 4: lượt quét bắt đầu khoảng 1,8 giây sau khi mở, không trùng lúc vẽ màn hình đầu.
+  - Bước 5: lần mở đầu không quét; lần mở sau có quét.
+  - Bước 6: bài mới tự hiện trong Thư viện.
+- **Kết quả máy ảo Android 16 (01/01/2027):** `TotalTime` trung vị, mỗi bản 2 lượt × 7 lần mở lạnh. Chưa tối ưu: bản cũ 2142 / 1871 ms, bản mới 2110 / 2068 ms. Đã tối ưu theo hồ sơ: bản cũ 1929 / 1859 ms, bản mới 1897 / 1866 ms. Không thấy khác biệt rõ; máy ảo phải dịch mã ARM nên chỉ dùng để chắc bản mới không hỏng.
+- **Bước 4 đạt trên máy ảo:** `Foreground catch-up` ghi sau dòng `Displayed`.
+- **Hồ sơ mới:** thêm trình phát lớn, hàng đợi, lời bài hát, tìm kiếm, thư viện, trang album / nghệ sĩ / thể loại và thanh điều hướng của máy tính bảng. Trang Daily Mix chưa có vì bước ghi đó bị bỏ qua; công cụ ghi đã sửa và dựng được, nhưng chưa ghi lại.
+- **Kết quả máy tính bảng thật (01/01/2027, Galaxy Tab S10 Ultra, Android 17, 60 Hz, mỗi bản 2 lượt × 7 lần mở lạnh, `TotalTime` trung vị):**
+
+  | Trạng thái | Bản cũ | Bản mới |
+  | :--- | :---: | :---: |
+  | Release, vừa cài, chưa tối ưu (`verify`) | 275 / 275 ms | 271 / 265 ms |
+  | Release, đã tối ưu (`speed-profile`) | 214 / 192 ms | 180 / 191 ms |
+  | Khung hình từ 100 ms trở lên trong 2,5 giây đầu, chưa tối ưu | 7–9 | 9 |
+  | Khung hình từ 100 ms trở lên trong 2,5 giây đầu, đã tối ưu | 3 | 0–2 |
+  | Debug (chỉ để so sánh) | | 1138 ms, 19–23 khung hình |
+
+- **Bước 4, 5 đạt trên máy thật:** quét sau `onStart` 1,8 giây; thoát ra ngay thì không quét, mở lại thì có quét.
+- **Rút ra:** hồ sơ chỉ có tác dụng sau khi Android biên dịch. Cài qua `adb` thì chạy thêm `cmd package compile -m speed-profile -f <gói>` (sau khi gửi `androidx.profileinstaller.action.INSTALL_PROFILE`).
+- **Chưa chạy:** bước 3 (khởi động lại máy) với bản release, bước 6 (chép thêm bài hát).

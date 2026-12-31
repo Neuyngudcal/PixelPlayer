@@ -63,6 +63,8 @@ class SyncManager @Inject constructor(
     private val workManager = WorkManager.getInstance(context)
     private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var mediaStoreAutoSyncJob: Job? = null
+    // Only touched from the main thread, by the process lifecycle observer.
+    private var foregroundCatchUpJob: Job? = null
     private val autoSyncLock = Any()
     // In-memory only: lives in this @Singleton for the process lifetime, so no leak.
     @Volatile
@@ -306,7 +308,18 @@ class SyncManager @Inject constructor(
         // live for the whole process, so registering once here cannot leak.
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
-                maybeRunForegroundCatchUpSync()
+                // The app reaches the foreground before its first frame is drawn. Scanning at that
+                // moment makes the scan and the first screen compete for the CPU and the database.
+                foregroundCatchUpJob?.cancel()
+                foregroundCatchUpJob = sharingScope.launch {
+                    delay(FOREGROUND_SYNC_DELAY_MS)
+                    maybeRunForegroundCatchUpSync()
+                }
+            }
+
+            override fun onStop(owner: LifecycleOwner) {
+                // The next return to the foreground schedules the scan again.
+                foregroundCatchUpJob?.cancel()
             }
         })
     }
@@ -353,6 +366,7 @@ class SyncManager @Inject constructor(
         private const val MIN_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L // 6 hours
         private const val MEDIASTORE_CHANGE_DEBOUNCE_MS = 1_500L
         private const val FOREGROUND_SYNC_COOLDOWN_MS = 60_000L
+        private const val FOREGROUND_SYNC_DELAY_MS = 1_800L
 
         private val CHANGE_PHASES = setOf(
             SyncProgress.SyncPhase.IDLE,
